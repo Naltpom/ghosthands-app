@@ -1,0 +1,32 @@
+# Ghost Hands — app Android
+
+App d'entraînement à la batterie sur les morceaux de @ghosthands.music : notes qui tombent par élément (charley,
+caisse claire, toms, grosse caisse…), couleur par membre (main gauche, main droite, pied gauche, pied droit), choix de
+ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 30 % à 100 %, boucle sur une section, métronome,
+« Mute my part » pour jouer sa partie par-dessus l'app.
+
+- Expo SDK 58, expo-router, paquet `fr.chapote.ghosthands`, schéma de retour `ghosthands://`.
+- API : `https://music.chapote.fr/api/music/app/*` (dépôt Naltpom/ChatBot_SASS, `api/src/routers/music_app.py`).
+- Rendu : `@shopify/react-native-skia` + Reanimated (`src/ui/Highway.tsx`) ; son : `react-native-audio-api`
+  (`src/lib/drums.ts`), échantillons tirés de FluidR3_GM (licence MIT) dans `assets/drums/`.
+- Abonnement : Google Play Billing (`expo-iap`), produit `ghosthands_pro`, offres de base `monthly` et `yearly` ;
+  l'API vérifie et acquitte chaque achat.
+
+## Vérifications
+
+`npm ci && npm run typecheck && npm test` ; `npx expo config --type public`.
+
+## Build
+
+APK de test : `eas build -p android --profile preview`. Store : `eas build -p android --profile production` puis
+`eas submit -p android --profile production` (piste interne, brouillon), avec l'accord de Nathan.
+
+## À faire dans la Play Console (Nathan)
+
+1. Créer l'app `fr.chapote.ghosthands`.
+2. Abonnement `ghosthands_pro` avec deux offres de base : `monthly` et `yearly` (essai gratuit en option sur `yearly`).
+3. Compte de service Google Cloud avec accès à l'API Android Publisher, invité dans la Play Console (droits
+   « Voir les données financières » et « Gérer les commandes et les abonnements ») ; sa clé JSON va dans
+   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` de l'API.
+4. Notifications en temps réel : sujet Pub/Sub avec un abonnement push vers
+   `https://music.chapote.fr/api/music/app/billing/google/rtdn?token=<GOOGLE_PLAY_RTDN_TOKEN>`.

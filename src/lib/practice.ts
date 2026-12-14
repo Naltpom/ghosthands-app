@@ -1,0 +1,127 @@
+export type Limb = 'LH' | 'RH' | 'LF' | 'RF'
+export type NoteRow = [number, number, number, number, number, number, string?, string?]
+
+export interface SheetNotes {
+  id: number
+  title: string
+  composer: string | null
+  instrument: string
+  duration: number
+  full_duration?: number
+  bpm: number | null
+  time_signature?: string
+  sections?: [number, string][]
+  tempos?: [number, number][]
+  notes: NoteRow[]
+  full: boolean
+}
+
+export interface Hit { t: number; lane: number; limb: Limb; pitch: number; velocity: number }
+
+export const LIMBS: Limb[] = ['LH', 'RH', 'LF', 'RF']
+export const LIMB_COLORS: Record<Limb, string> = { LH: '#22D3EE', RH: '#FBBF24', LF: '#A78BFA', RF: '#FB7185' }
+export const LIMB_LABELS: Record<Limb, string> = { LH: 'L hand', RH: 'R hand', LF: 'L foot', RF: 'R foot' }
+
+export const LANES = ['HH pedal', 'Hi-hat', 'Snare', 'Tom 1', 'Tom 2', 'Floor', 'Crash', 'Ride', 'Kick'] as const
+
+const ELEMENT_LANE: Record<string, number> = {
+  charleston_pied: 0, charleston: 1, charleston_ouvert: 1, charleston_mi_ouvert: 1, caisse_claire: 2,
+  tom_aigu: 3, tom_medium: 4, tom_basse: 5, crash: 6, ride: 7, grosse_caisse: 8,
+}
+const PITCH_LANE: Record<number, number> = {
+  44: 0, 42: 1, 46: 1, 38: 2, 40: 2, 37: 2, 48: 3, 50: 3, 47: 4, 45: 4, 43: 5, 41: 5, 49: 6, 57: 6, 51: 7, 59: 7,
+  36: 8, 35: 8,
+}
+
+export function laneOf(row: NoteRow): number | null {
+  const element = row[6]
+  if (element && element in ELEMENT_LANE) return ELEMENT_LANE[element]
+  return PITCH_LANE[row[2]] ?? null
+}
+
+export function limbOf(row: NoteRow): Limb {
+  const limb = row[7]
+  if (limb === 'LH' || limb === 'RH' || limb === 'LF' || limb === 'RF') return limb
+  const lane = laneOf(row)
+  if (lane === 8) return 'RF'
+  if (lane === 0) return 'LF'
+  return row[4] === 1 ? 'RH' : 'LH'
+}
+
+export function buildHits(notes: NoteRow[]): Hit[] {
+  const hits: Hit[] = []
+  for (const row of notes) {
+    if (row[5] !== 1) continue
+    const lane = laneOf(row)
+    if (lane === null) continue
+    hits.push({ t: row[0], lane, limb: limbOf(row), pitch: row[2], velocity: row[3] })
+  }
+  return hits.sort((a, b) => a.t - b.t)
+}
+
+export type Mode = 'all' | 'hands' | 'feet' | Limb
+export const MODES: { id: Mode; label: string }[] = [
+  { id: 'all', label: 'All' }, { id: 'hands', label: 'Hands' }, { id: 'feet', label: 'Feet' },
+  { id: 'LH', label: 'L hand' }, { id: 'RH', label: 'R hand' }, { id: 'LF', label: 'L foot' }, { id: 'RF', label: 'R foot' },
+]
+
+export function limbsFor(mode: Mode): Limb[] {
+  if (mode === 'all') return LIMBS
+  if (mode === 'hands') return ['LH', 'RH']
+  if (mode === 'feet') return ['LF', 'RF']
+  return [mode]
+}
+
+export function countByLimb(hits: Hit[]): Record<Limb, number> {
+  const out: Record<Limb, number> = { LH: 0, RH: 0, LF: 0, RF: 0 }
+  for (const h of hits) out[h.limb]++
+  return out
+}
+
+/** Index du premier coup à t ou après (recherche dichotomique). */
+export function firstAt(hits: { t: number }[], t: number): number {
+  let lo = 0
+  let hi = hits.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (hits[mid].t < t) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
+export function baseBpm(data: Pick<SheetNotes, 'bpm' | 'tempos'>): number {
+  return data.bpm ?? data.tempos?.[0]?.[1] ?? 120
+}
+
+/** Temps des battements du morceau (secondes du morceau), d'après les changements de tempo. */
+export function beatTimes(data: Pick<SheetNotes, 'bpm' | 'tempos' | 'duration'>): number[] {
+  const tempos = data.tempos?.length ? data.tempos : [[0, baseBpm(data)] as [number, number]]
+  const beats: number[] = []
+  for (let i = 0; i < tempos.length; i++) {
+    const [start, bpm] = tempos[i]
+    const end = i + 1 < tempos.length ? tempos[i + 1][0] : data.duration
+    const step = 60 / bpm
+    for (let t = start; t < end - 1e-6 && beats.length < 20000; t += step) beats.push(Math.round(t * 1000) / 1000)
+  }
+  return beats
+}
+
+export interface Section { name: string; start: number; end: number }
+
+export function sectionsOf(data: Pick<SheetNotes, 'sections' | 'duration'>): Section[] {
+  const raw = (data.sections ?? []).filter(([t]) => t < data.duration)
+  if (!raw.length) return [{ name: 'Whole song', start: 0, end: data.duration }]
+  const list = raw[0][0] > 0.5 ? [[0, 'Intro'] as [number, string], ...raw] : raw
+  return list.map(([start, name], i) => ({ name: name || `Part ${i + 1}`, start, end: i + 1 < list.length ? list[i + 1][0] : data.duration }))
+}
+
+export function formatTime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+export const MIN_RATE = 0.3
+export function clampBpm(bpm: number, base: number): number {
+  return Math.round(Math.min(base, Math.max(base * MIN_RATE, bpm)))
+}

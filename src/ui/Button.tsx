@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react'
+import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
+import { colors } from './theme'
+
+interface Props {
+  label: string
+  onPress: () => void
+  kind?: 'primary' | 'chip' | 'chipOn' | 'ghost'
+  disabled?: boolean
+  style?: StyleProp<ViewStyle>
+  icon?: ReactNode
+  accessibilityLabel?: string
+}
+
+export function Button({ label, onPress, kind = 'primary', disabled, style, icon, accessibilityLabel }: Props) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled, selected: kind === 'chipOn' }}
+      disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.base, styles[kind], disabled && styles.disabled, pressed && styles.pressed, style]}>
+      {icon}
+      <Text style={[styles.text, styles[`${kind}Text`]]}>{label}</Text>
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  base: { minHeight: 44, borderRadius: 999, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  primary: { backgroundColor: colors.accent, borderRadius: 16, minHeight: 56 },
+  chip: { borderWidth: 1, borderColor: colors.border },
+  chipOn: { backgroundColor: colors.text },
+  ghost: { backgroundColor: colors.card, borderRadius: 14 },
+  disabled: { opacity: 0.4 },
+  pressed: { opacity: 0.75 },
+  text: { fontSize: 15, fontWeight: '600' },
+  primaryText: { color: colors.bg, fontSize: 17, fontWeight: '700' },
+  chipText: { color: '#CBD5E1' },
+  chipOnText: { color: colors.bg },
+  ghostText: { color: colors.text },
+})

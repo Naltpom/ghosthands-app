@@ -1,0 +1,123 @@
+import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
+import { firstAt, type Hit, type Limb } from './practice'
+
+const SAMPLES: Record<number, number> = {
+  36: require('../../assets/drums/36.wav'), 37: require('../../assets/drums/37.wav'), 38: require('../../assets/drums/38.wav'),
+  42: require('../../assets/drums/42.wav'), 43: require('../../assets/drums/43.wav'), 44: require('../../assets/drums/44.wav'),
+  46: require('../../assets/drums/46.wav'), 47: require('../../assets/drums/47.wav'), 48: require('../../assets/drums/48.wav'),
+  49: require('../../assets/drums/49.wav'), 51: require('../../assets/drums/51.wav'), 76: require('../../assets/drums/76.wav'),
+}
+const FALLBACK: Record<number, number> = { 35: 36, 40: 38, 41: 43, 45: 47, 50: 48, 57: 49, 59: 51 }
+const CLICK = 76
+const LOOKAHEAD = 0.2
+const TICK_MS = 40
+
+export interface PlayOptions {
+  from: number
+  loopStart: number
+  to: number
+  rate: number
+  muted: Limb[]
+  metronome: boolean
+  loop: boolean
+}
+
+/** Lecteur de batterie : chaque coup est programmé sur l'horloge audio un peu en avance (pas de dérive avec le BPM). */
+export class DrumPlayer {
+  private ctx = new AudioContext()
+  private buffers = new Map<number, AudioBuffer>()
+  private timer: ReturnType<typeof setInterval> | null = null
+  private opts: PlayOptions | null = null
+  private startCtx = 0
+  private startSong = 0
+  private nextHit = 0
+  private nextBeat = 0
+
+  constructor(private hits: Hit[], private beats: number[]) {}
+
+  async load(): Promise<void> {
+    await Promise.all(Object.entries(SAMPLES).map(async ([pitch, asset]) => {
+      this.buffers.set(Number(pitch), await this.ctx.decodeAudioData(asset))
+    }))
+  }
+
+  get playing(): boolean {
+    return this.timer !== null
+  }
+
+  /** Position dans le morceau (secondes du morceau, pas du monde réel). */
+  songTime(): number {
+    if (!this.opts || !this.timer) return this.startSong
+    return this.startSong + (this.ctx.currentTime - this.startCtx) * this.opts.rate
+  }
+
+  /** Correspondance horloge murale -> morceau, pour l'affichage sur le fil de l'interface. */
+  clock(): { wallMs: number; song: number; rate: number } {
+    return { wallMs: Date.now(), song: this.songTime(), rate: this.opts && this.timer ? this.opts.rate : 0 }
+  }
+
+  async play(opts: PlayOptions): Promise<void> {
+    this.stop()
+    await this.ctx.resume()
+    this.opts = opts
+    this.startSong = opts.from
+    this.startCtx = this.ctx.currentTime + 0.08
+    this.nextHit = firstAt(this.hits, opts.from)
+    this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
+    this.timer = setInterval(() => this.tick(), TICK_MS)
+    this.tick()
+  }
+
+  stop(): void {
+    if (!this.timer) return
+    this.startSong = this.songTime()
+    clearInterval(this.timer)
+    this.timer = null
+  }
+
+  seek(song: number): void {
+    const wasPlaying = this.playing
+    const opts = this.opts
+    this.stop()
+    this.startSong = song
+    if (wasPlaying && opts) void this.play({ ...opts, from: song })
+  }
+
+  release(): void {
+    this.stop()
+    void this.ctx.close()
+  }
+
+  private at(song: number): number {
+    return this.startCtx + (song - this.startSong) / (this.opts?.rate ?? 1)
+  }
+
+  private sound(pitch: number, when: number, velocity: number): void {
+    const buffer = this.buffers.get(pitch) ?? this.buffers.get(FALLBACK[pitch] ?? -1)
+    if (!buffer) return
+    const source = this.ctx.createBufferSource()
+    const gain = this.ctx.createGain()
+    source.buffer = buffer
+    gain.gain.value = Math.min(1, Math.max(0.15, velocity / 110))
+    source.connect(gain)
+    gain.connect(this.ctx.destination)
+    source.start(Math.max(when, this.ctx.currentTime))
+  }
+
+  private tick(): void {
+    const o = this.opts
+    if (!o) return
+    const horizon = this.songTime() + LOOKAHEAD * o.rate
+    while (this.nextHit < this.hits.length && this.hits[this.nextHit].t < Math.min(horizon, o.to)) {
+      const h = this.hits[this.nextHit++]
+      if (!o.muted.includes(h.limb)) this.sound(h.pitch, this.at(h.t), h.velocity)
+    }
+    while (o.metronome && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < Math.min(horizon, o.to)) {
+      this.sound(CLICK, this.at(this.beats[this.nextBeat++]), 70)
+    }
+    if (this.songTime() >= o.to) {
+      if (o.loop) void this.play({ ...o, from: o.loopStart })
+      else { this.stop(); this.startSong = o.to }
+    }
+  }
+}

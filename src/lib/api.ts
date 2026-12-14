@@ -1,0 +1,80 @@
+import * as SecureStore from 'expo-secure-store'
+import { API_URL } from './config'
+
+const REFRESH_KEY = 'gh.refresh'
+
+export interface User { id: number; email: string | null; name: string | null }
+export interface Entitlement { pro: boolean; source: 'google' | 'web' | null; expires_at: string | null; product_id?: string; renewing?: boolean }
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message) }
+}
+
+let access: { token: string; until: number } | null = null
+let refreshing: Promise<string | null> | null = null
+
+async function raw<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...(init.headers as Record<string, string>) }
+  if (init.body) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'omit' })
+  if (res.status === 204) return undefined as T
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const detail = (body as { detail?: unknown }).detail
+    throw new ApiError(res.status, typeof detail === 'string' ? detail : `HTTP ${res.status}`)
+  }
+  return body as T
+}
+
+export async function saveSession(refreshToken: string, accessToken: string, expiresIn: number): Promise<void> {
+  await SecureStore.setItemAsync(REFRESH_KEY, refreshToken)
+  access = { token: accessToken, until: Date.now() + (expiresIn - 60) * 1000 }
+}
+
+export async function hasSession(): Promise<boolean> {
+  return !!(await SecureStore.getItemAsync(REFRESH_KEY).catch(() => null))
+}
+
+async function accessToken(force = false): Promise<string | null> {
+  if (!force && access && access.until > Date.now()) return access.token
+  refreshing ??= (async () => {
+    const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY).catch(() => null)
+    if (!refreshToken) return null
+    try {
+      const out = await raw<{ access_token: string; expires_in: number }>('/api/music/app/refresh', {
+        method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }),
+      })
+      access = { token: out.access_token, until: Date.now() + (out.expires_in - 60) * 1000 }
+      return out.access_token
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) await clearSession()
+      return null
+    }
+  })().finally(() => { refreshing = null })
+  return refreshing
+}
+
+export async function clearSession(): Promise<void> {
+  access = null
+  await SecureStore.deleteItemAsync(REFRESH_KEY).catch(() => {})
+}
+
+export async function signOut(): Promise<void> {
+  const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY).catch(() => null)
+  if (refreshToken) await raw('/api/music/app/logout', { method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }) }).catch(() => {})
+  await clearSession()
+}
+
+/** Appel de l'API avec le compte s'il y en a un ; jeton refusé : un seul renouvellement puis nouvel essai. */
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await accessToken()
+  try {
+    return await raw<T>(path, init, token)
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 401 || !token) throw e
+    return raw<T>(path, init, await accessToken(true))
+  }
+}
+
+export const publicCall = raw

@@ -1,0 +1,27 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { beatTimes, buildHits, clampBpm, firstAt, limbOf, limbsFor, sectionsOf, type NoteRow } from './practice.ts'
+
+test('limb from the API, else from the element and the hand', () => {
+  assert.equal(limbOf([0, 0.1, 36, 90, 1, 1, 'grosse_caisse', 'LF']), 'LF')
+  assert.equal(limbOf([0, 0.1, 36, 90, 1, 1, 'grosse_caisse']), 'RF')
+  assert.equal(limbOf([0, 0.1, 44, 90, 0, 1, 'charleston_pied']), 'LF')
+  assert.equal(limbOf([0, 0.1, 38, 90, 0, 1, 'caisse_claire']), 'LH')
+  assert.equal(limbOf([0, 0.1, 42, 90, 1, 1]), 'RH')
+})
+
+test('hits keep drum notes only, sorted, on their lane', () => {
+  const rows: NoteRow[] = [[1, 0.1, 38, 90, 0, 1, 'caisse_claire', 'LH'], [0.5, 0.2, 60, 80, 0, 0], [0, 0.1, 42, 90, 1, 1, 'charleston', 'RH'], [2, 0.1, 99, 90, 1, 1]]
+  const hits = buildHits(rows)
+  assert.deepEqual(hits.map(h => [h.t, h.lane, h.limb]), [[0, 1, 'RH'], [1, 2, 'LH']])
+  assert.equal(firstAt(hits, 0.5), 1)
+  assert.equal(firstAt(hits, 5), 2)
+})
+
+test('modes, beats, sections, tempo bounds', () => {
+  assert.deepEqual(limbsFor('feet'), ['LF', 'RF'])
+  assert.deepEqual(beatTimes({ bpm: 120, tempos: [[0, 120], [2, 60]], duration: 4 }), [0, 0.5, 1, 1.5, 2, 3])
+  assert.deepEqual(sectionsOf({ sections: [[10, 'Verse']], duration: 30 }).map(s => [s.name, s.start, s.end]), [['Intro', 0, 10], ['Verse', 10, 30]])
+  assert.equal(clampBpm(20, 200), 60)
+  assert.equal(clampBpm(250, 200), 200)
+})
