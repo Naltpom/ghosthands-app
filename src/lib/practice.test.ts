@@ -13,7 +13,7 @@ test('limb from the API, else from the element and the hand', () => {
 test('hits keep drum notes only, sorted, on their lane', () => {
   const rows: NoteRow[] = [[1, 0.1, 38, 90, 0, 1, 'caisse_claire', 'LH'], [0.5, 0.2, 60, 80, 0, 0], [0, 0.1, 42, 90, 1, 1, 'charleston', 'RH'], [2, 0.1, 99, 90, 1, 1]]
   const hits = buildHits(rows)
-  assert.deepEqual(hits.map(h => [h.t, h.lane, h.limb]), [[0, 1, 'RH'], [1, 2, 'LH']])
+  assert.deepEqual(hits.map(h => [h.t, h.lane, h.limb]), [[0, 1, 'RH'], [1, 3, 'LH']])
   assert.equal(firstAt(hits, 0.5), 1)
   assert.equal(firstAt(hits, 5), 2)
 })

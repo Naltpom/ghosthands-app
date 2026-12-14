@@ -22,14 +22,14 @@ export const LIMBS: Limb[] = ['LH', 'RH', 'LF', 'RF']
 export const LIMB_COLORS: Record<Limb, string> = { LH: '#22D3EE', RH: '#FBBF24', LF: '#A78BFA', RF: '#FB7185' }
 export const LIMB_LABELS: Record<Limb, string> = { LH: 'L hand', RH: 'R hand', LF: 'L foot', RF: 'R foot' }
 
-export const LANES = ['HH pedal', 'Hi-hat', 'Snare', 'Tom 1', 'Tom 2', 'Floor', 'Crash', 'Ride', 'Kick'] as const
+export const LANES = ['HH pedal', 'Hi-hat', 'Crash', 'Snare', 'Tom 1', 'Tom 2', 'Floor', 'Ride', 'Kick'] as const
 
 const ELEMENT_LANE: Record<string, number> = {
-  charleston_pied: 0, charleston: 1, charleston_ouvert: 1, charleston_mi_ouvert: 1, caisse_claire: 2,
-  tom_aigu: 3, tom_medium: 4, tom_basse: 5, crash: 6, ride: 7, grosse_caisse: 8,
+  charleston_pied: 0, charleston: 1, charleston_ouvert: 1, charleston_mi_ouvert: 1, crash: 2, caisse_claire: 3,
+  tom_aigu: 4, tom_medium: 5, tom_basse: 6, ride: 7, grosse_caisse: 8,
 }
 const PITCH_LANE: Record<number, number> = {
-  44: 0, 42: 1, 46: 1, 38: 2, 40: 2, 37: 2, 48: 3, 50: 3, 47: 4, 45: 4, 43: 5, 41: 5, 49: 6, 57: 6, 51: 7, 59: 7,
+  44: 0, 42: 1, 46: 1, 49: 2, 57: 2, 38: 3, 40: 3, 37: 3, 48: 4, 50: 4, 47: 5, 45: 5, 43: 6, 41: 6, 51: 7, 59: 7,
   36: 8, 35: 8,
 }
 

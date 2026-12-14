@@ -107,7 +107,7 @@ export default function Play() {
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
   const highwayW = width - 32
-  const highwayH = Math.max(260, Math.min(height * 0.5, 460))
+  const highwayH = Math.max(340, Math.min(height * 0.56, 540))
   const pct = Math.round((bpm / base) * 100)
 
   return (
