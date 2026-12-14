@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { call, hasSession, signOut as apiSignOut, type Entitlement, type User } from './api'
+import * as WebBrowser from 'expo-web-browser'
 import { signIn as browserSignIn } from './auth'
+import { DELETE_ACCOUNT_URL } from './config'
 
 interface SessionValue {
   user: User | null
@@ -9,6 +11,7 @@ interface SessionValue {
   reload: () => Promise<void>
   signIn: () => Promise<boolean>
   signOut: () => Promise<void>
+  deleteAccount: () => Promise<void>
 }
 
 const NONE: Entitlement = { pro: false, source: null, expires_at: null }
@@ -43,6 +46,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return !!signed
     },
     signOut: async () => { await apiSignOut(); setUser(null); setEntitlement(NONE) },
+    // La suppression se confirme sur le site (mot de passe ou connexion Google récente) ; un compte fermé y refuse
+    // ensuite le jeton de l'app, ce qui déconnecte au rechargement.
+    deleteAccount: async () => {
+      await WebBrowser.openBrowserAsync(DELETE_ACCOUNT_URL)
+      await reload()
+    },
   }), [user, entitlement, ready, reload])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
