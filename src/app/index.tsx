@@ -35,7 +35,9 @@ export default function Catalog() {
       <View style={styles.header}>
         <Text style={styles.h1} accessibilityRole="header">Ghost Hands</Text>
         {entitlement.pro
-          ? <Text style={styles.pro}>PRO</Text>
+          ? <Pressable accessibilityRole="button" accessibilityLabel="Pro and account" onPress={() => router.push('/pro')} hitSlop={12}>
+              <Text style={styles.pro}>PRO</Text>
+            </Pressable>
           : <Button label="Go Pro" kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
       </View>
       <TextInput value={query} onChangeText={setQuery} placeholder="Song, artist…" placeholderTextColor={colors.mute}
@@ -57,7 +59,11 @@ export default function Catalog() {
               <Pressable accessibilityRole="button" onPress={() => void signIn()} style={styles.signIn}>
                 <Text style={styles.signInText}>Already Pro on music.chapote.fr? Sign in</Text>
               </Pressable>
-            ) : undefined}
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.signIn}>
+                <Text style={styles.signInText}>{user.email ?? user.name} · Account</Text>
+              </Pressable>
+            )}
             renderItem={({ item }) => (
               <Pressable accessibilityRole="button" onPress={() => router.push(`/song/${item.id}`)}
                 style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>

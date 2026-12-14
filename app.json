@@ -16,8 +16,15 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
       },
-      "permissions": ["com.android.vending.BILLING"],
-      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
+      "permissions": [
+        "com.android.vending.BILLING",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "ios": {
@@ -28,11 +35,46 @@
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
-      ["expo-splash-screen", { "backgroundColor": "#0B0E14", "image": "./assets/adaptive-icon.png", "imageWidth": 160 }],
-      ["react-native-audio-api", { "iosBackgroundMode": false, "androidForegroundService": false }],
-      "expo-iap"
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B0E14",
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "androidForegroundService": false
+        }
+      ],
+      "expo-iap",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "arm64-v8a"
+            ]
+          }
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": false },
-    "extra": { "apiUrl": "https://music.chapote.fr" }
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "apiUrl": "https://music.chapote.fr",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6b91be7e-73f4-494c-907e-4b15817999db"
+      }
+    }
   }
 }
