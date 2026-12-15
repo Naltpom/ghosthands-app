@@ -8,7 +8,7 @@ import { colors } from './theme'
 
 const TIERS: Tier[] = ['player', 'creator']
 
-/** Offres Joueur et Créateur de Google Play (mensuelle, annuelle avec essai) ; un joueur ne voit que Créateur. */
+/** Offres Joueur et Créateur de la boutique (mensuelle, annuelle avec essai) ; un joueur ne voit que Créateur. */
 export function Offers({ tier = 'player', onDone }: { tier?: Tier; onDone?: () => void }) {
   const { user, entitlement, signIn, reload } = useSession()
   const { t } = useT()

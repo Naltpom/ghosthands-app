@@ -39,3 +39,30 @@ export function plansFrom(offers: StoreOffer[], t: Translate = translator('en'))
   })
   return plans.sort((a, b) => (a.basePlanId === 'yearly' ? -1 : b.basePlanId === 'yearly' ? 1 : 0))
 }
+
+export interface StoreProductIOS {
+  id: string
+  displayPrice: string
+  subscriptionPeriodUnitIOS?: string | null
+  introductoryPricePaymentModeIOS?: string | null
+  introductoryPriceSubscriptionPeriodIOS?: string | null
+  introductoryPriceNumberOfPeriodsIOS?: string | null
+}
+
+const UNIT: Record<string, string> = { day: 'D', week: 'W', month: 'M', year: 'Y' }
+
+/** App Store : un produit par durée (`….monthly`, `….yearly`), l'essai gratuit est son offre de bienvenue. StoreKit
+ * ne l'applique qu'aux comptes qui y ont droit. */
+export function plansFromIOS(products: StoreProductIOS[], t: Translate = translator('en')): Plan[] {
+  const plans = products.map(p => {
+    const basePlanId = p.id.slice(p.id.lastIndexOf('.') + 1)
+    const per = p.subscriptionPeriodUnitIOS === 'year' ? 'P1Y' : p.subscriptionPeriodUnitIOS === 'month' ? 'P1M' : ''
+    const unit = UNIT[p.introductoryPriceSubscriptionPeriodIOS ?? '']
+    const n = Number(p.introductoryPriceNumberOfPeriodsIOS) || 1
+    const trial = p.introductoryPricePaymentModeIOS === 'free-trial' && unit
+      ? t((n > 1 ? `plan.trial${unit}` : `plan.trial${unit}1`) as Key, { n }) : null
+    return { basePlanId, offerToken: '', price: p.displayPrice + (PER[per] ? t(PER[per]) : ''),
+      label: LABELS[basePlanId] ? t(LABELS[basePlanId]) : basePlanId, trial }
+  })
+  return plans.sort((a, b) => (a.basePlanId === 'yearly' ? -1 : b.basePlanId === 'yearly' ? 1 : 0))
+}

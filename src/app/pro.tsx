@@ -13,7 +13,7 @@ import { colors, fonts } from '../ui/theme'
 
 const PERKS = ['pro.perk1', 'pro.perk2', 'pro.perk3', 'pro.perk4', 'pro.perk5'] as const
 
-const PRO_SOURCE = { google: 'pro.manageGoogle', web: 'pro.fromWeb', gift: 'pro.gift' } as const
+const PRO_SOURCE = { google: 'pro.manageGoogle', apple: 'pro.manageApple', web: 'pro.fromWeb', gift: 'pro.gift' } as const
 
 /** Ce qui amène à l'abonnement, pour le titre : la fenêtre s'ouvre quand on en a besoin, jamais au lancement. */
 const WHY: Record<string, Key> = { create: 'pro.why.create', song: 'pro.why.song', remix: 'pro.why.remix' }
@@ -58,6 +58,7 @@ export default function Pro() {
         <Text style={styles.link} onPress={() => void restorePurchases()}>{t('pro.restore')}</Text>
         {user && <Text style={styles.link} onPress={() => router.push('/settings')}>{t('pro.accountSettings')}</Text>}
         <Text style={styles.link} onPress={() => void Linking.openURL('https://music.chapote.fr/legal/terms')}>{t('pro.terms')}</Text>
+        <Text style={styles.link} onPress={() => void Linking.openURL('https://music.chapote.fr/legal/privacy')}>{t('pro.privacy')}</Text>
       </View>
     </SafeAreaView>
   )

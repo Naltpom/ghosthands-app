@@ -1,7 +1,10 @@
+import * as AppleAuthentication from 'expo-apple-authentication'
 import { router } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useSession } from '../lib/session'
+import { appleAvailable } from '../lib/apple'
+import { useSession, type SignInMethod } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import { BackButton } from '../ui/BackButton'
 import { Button } from '../ui/Button'
@@ -13,9 +16,11 @@ const PERKS = ['welcome.perk1', 'welcome.perk2', 'welcome.perk3'] as const
 export default function Welcome() {
   const { t } = useT()
   const { signIn } = useSession()
+  const [apple, setApple] = useState(false)
+  useEffect(() => { void appleAvailable().then(setApple) }, [])
 
-  const go = async () => {
-    if (await signIn()) router.back()
+  const go = async (method: SignInMethod) => {
+    if (await signIn(method)) router.back()
   }
 
   return (
@@ -31,14 +36,26 @@ export default function Welcome() {
         </View>
       </View>
       <View style={{ gap: 10 }}>
-        <Button label={t('welcome.go')} onPress={() => void go()} />
+        {apple && (
+          <AppleAuthenticationButton onPress={() => void go('apple')} />
+        )}
+        <Button label={t('welcome.go')} kind={apple ? 'ghost' : undefined} onPress={() => void go('web')} />
         <Button label={t('welcome.later')} kind="ghost" onPress={() => router.back()} />
       </View>
     </SafeAreaView>
   )
 }
 
+function AppleAuthenticationButton({ onPress }: { onPress: () => void }) {
+  return (
+    <AppleAuthentication.AppleAuthenticationButton style={styles.apple} cornerRadius={999} onPress={onPress}
+      buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+      buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE} />
+  )
+}
+
 const styles = StyleSheet.create({
+  apple: { height: 52 },
   screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 16 },
   h1: { color: colors.strong, fontSize: 32, lineHeight: 36, fontFamily: fonts.title, letterSpacing: -0.5 },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 22 },

@@ -2,20 +2,29 @@ import {
   endConnection, fetchProducts, finishTransaction, getAvailablePurchases, initConnection, purchaseErrorListener,
   purchaseUpdatedListener, requestPurchase, type Purchase,
 } from 'expo-iap'
+import { Platform } from 'react-native'
 import { call, type Entitlement } from './api'
-import { PRODUCTS } from './config'
+import { IOS_PRODUCTS, PRODUCTS } from './config'
 import type { Translate } from './i18n'
-import { plansFrom, type Plan, type StoreOffer } from './plans'
+import { plansFrom, plansFromIOS, type Plan, type StoreOffer, type StoreProductIOS } from './plans'
 
 export type Tier = keyof typeof PRODUCTS
 export interface TierPlan extends Plan { productId: string }
 
-const IDS: string[] = Object.values(PRODUCTS)
+const IOS = Platform.OS === 'ios'
+const IDS: string[] = IOS ? [...IOS_PRODUCTS.player, ...IOS_PRODUCTS.creator] : Object.values(PRODUCTS)
 
-/** Offres de chaque abonnement, par niveau ; un abonnement absent de Google Play n'a simplement pas d'offre. */
+/** Offres de chaque abonnement, par niveau ; un abonnement absent de la boutique n'a simplement pas d'offre. */
 export async function loadPlans(t: Translate): Promise<Record<Tier, TierPlan[]>> {
   await initConnection()
   const products = (await fetchProducts({ skus: IDS, type: 'subs' })) ?? []
+  if (IOS) {
+    const of = (ids: readonly string[]): TierPlan[] => {
+      const list = products.filter(p => ids.includes((p as { id: string }).id)) as unknown as StoreProductIOS[]
+      return plansFromIOS(list, t).map(plan => ({ ...plan, productId: ids.find(id => id.endsWith(`.${plan.basePlanId}`))! }))
+    }
+    return { player: of(IOS_PRODUCTS.player), creator: of(IOS_PRODUCTS.creator) }
+  }
   const of = (productId: string): TierPlan[] => {
     const p = products.find(x => (x as { id?: string }).id === productId) as { subscriptionOffers?: StoreOffer[] | null } | undefined
     return plansFrom(p?.subscriptionOffers ?? [], t).map(plan => ({ ...plan, productId }))
@@ -26,9 +35,13 @@ export async function loadPlans(t: Translate): Promise<Record<Tier, TierPlan[]>>
 async function confirm(purchase: Purchase): Promise<Entitlement> {
   const token = purchase.purchaseToken
   if (!token) throw new Error('No purchase token')
-  const out = await call<{ entitlement: Entitlement }>('/api/music/app/billing/google', {
-    method: 'POST', body: JSON.stringify({ purchase_token: token, product_id: purchase.productId }),
-  })
+  const out = IOS
+    ? await call<{ entitlement: Entitlement }>('/api/music/app/billing/apple', {
+      method: 'POST', body: JSON.stringify({ signed_transaction: token }),
+    })
+    : await call<{ entitlement: Entitlement }>('/api/music/app/billing/google', {
+      method: 'POST', body: JSON.stringify({ purchase_token: token, product_id: purchase.productId }),
+    })
   await finishTransaction({ purchase, isConsumable: false }).catch(() => {})
   return out.entitlement
 }
@@ -40,10 +53,11 @@ async function replaced(productId: string): Promise<{ purchaseToken: string; old
   return other ? { purchaseToken: other.purchaseToken!, oldProductId: other.productId } : null
 }
 
-/** Achat : Google Play affiche sa feuille de paiement ; l'achat est confirmé par l'API, qui le rattache au compte.
- * Passer de Joueur à Créateur remplace l'abonnement (différence au prorata, même date de renouvellement). */
+/** Achat : la boutique affiche sa feuille de paiement ; l'achat est confirmé par l'API, qui le rattache au compte.
+ * Passer de Joueur à Créateur remplace l'abonnement : sur Google Play par le jeton de l'ancien, sur l'App Store par le
+ * groupe d'abonnements commun. */
 export async function buy(plan: TierPlan): Promise<Entitlement> {
-  const old = await replaced(plan.productId)
+  const old = IOS ? null : await replaced(plan.productId)
   return new Promise((resolve, reject) => {
     const done = purchaseUpdatedListener(purchase => {
       if (purchase.productId !== plan.productId) return
@@ -54,7 +68,7 @@ export async function buy(plan: TierPlan): Promise<Entitlement> {
     function cleanup() { done.remove(); failed.remove() }
     requestPurchase({
       type: 'subs',
-      request: { google: {
+      request: IOS ? { apple: { sku: plan.productId } } : { google: {
         skus: [plan.productId],
         subscriptionOffers: [{ sku: plan.productId, offerToken: plan.offerToken }],
         ...(old && {
@@ -76,7 +90,7 @@ export async function restore(): Promise<Entitlement | null> {
 
 let holders = 0
 
-/** La connexion à Google Play reste ouverte tant qu'un écran d'offres est affiché (Pro, Moi). */
+/** La connexion à la boutique reste ouverte tant qu'un écran d'offres est affiché (Pro, Moi). */
 export function holdStore(): () => void {
   holders++
   return () => { if (--holders === 0) void endConnection().catch(() => {}) }

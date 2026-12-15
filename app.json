@@ -29,12 +29,18 @@
     },
     "ios": {
       "bundleIdentifier": "fr.chapote.ghosthands",
-      "supportsTablet": false
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
+      "expo-apple-authentication",
       [
         "expo-splash-screen",
         {
@@ -47,7 +53,8 @@
         "react-native-audio-api",
         {
           "iosBackgroundMode": false,
-          "androidForegroundService": false
+          "androidForegroundService": false,
+          "iosMicrophonePermission": "Ghost Hands only plays sound and never records; iOS asks for this text because the audio engine can also record."
         }
       ],
       "expo-iap",
@@ -68,9 +75,9 @@
           "cameraPermission": "Ghost Hands uses the camera to photograph a score and turn it into notes.",
           "microphonePermission": false,
           "photosPermission": "Ghost Hands opens your photos to import a score."
-          }
-        ],
-        [
+        }
+      ],
+      [
         "expo-font",
         {
           "fonts": [
