@@ -10,6 +10,8 @@ import { colors } from '../ui/theme'
 
 const PERKS = ['Every drum song, in full', 'Tempo from 30% to 100%', 'Hands, feet or a single limb', 'Loop any section']
 
+const PRO_SOURCE = { google: 'Manage it in Google Play.', web: 'Subscription from music.chapote.fr.', gift: 'Pro offered by Ghost Hands.' } as const
+
 export default function Pro() {
   const { user, entitlement, signIn, signOut, deleteAccount, reload } = useSession()
   const [plans, setPlans] = useState<Plan[] | null>(null)
@@ -66,7 +68,7 @@ export default function Pro() {
       <View style={{ flex: 1 }} />
       {message && <Text style={styles.error}>{message}</Text>}
       {entitlement.pro
-        ? <Text style={styles.sub}>{entitlement.source === 'web' ? 'Subscription from music.chapote.fr.' : 'Manage it in Google Play.'}</Text>
+        ? <Text style={styles.sub}>{PRO_SOURCE[entitlement.source ?? 'google']}</Text>
         : <Button label={busy ? 'Please wait…' : user ? 'Subscribe' : 'Sign in and subscribe'} disabled={busy || !picked} onPress={() => void subscribe()} />}
       <View style={styles.links}>
         <Text style={styles.link} onPress={() => void run(async () => { if (!user && !(await signIn())) return; await restore(); await reload() })}>Restore purchases</Text>

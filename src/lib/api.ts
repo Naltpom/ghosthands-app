@@ -4,7 +4,7 @@ import { API_URL } from './config'
 const REFRESH_KEY = 'gh.refresh'
 
 export interface User { id: number; email: string | null; name: string | null }
-export interface Entitlement { pro: boolean; source: 'google' | 'web' | null; expires_at: string | null; product_id?: string; renewing?: boolean }
+export interface Entitlement { pro: boolean; source: 'google' | 'web' | 'gift' | null; expires_at: string | null; product_id?: string; renewing?: boolean }
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
