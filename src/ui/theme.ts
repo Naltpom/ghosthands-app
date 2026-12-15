@@ -1,15 +1,19 @@
 export const colors = {
-  bg: '#0B0E14',
-  card: '#111827',
-  line: '#1E293B',
-  border: '#334155',
-  text: '#E2E8F0',
+  bg: '#0D1220',
+  card: '#161D30',
+  raised: '#1A2236',
+  line: '#1E2740',
+  border: '#2A3550',
+  text: '#EEF1F8',
   strong: '#F8FAFC',
-  mute: '#94A3B8',
+  mute: '#A9B4CC',
   accent: '#7DD3FC',
-  free: '#86EFAC',
-  highway: '#0F172A',
+  primary: '#EEF1F8',
+  pro: '#F2E6B8',
+  free: '#6EE7B7',
+  highway: '#0A0F1B',
   danger: '#FCA5A5',
 }
 
-export const fonts = { title: 'System' }
+/** Police des titres, embarquée par le plugin expo-font (nom = nom du fichier). */
+export const fonts = { title: 'BricolageGrotesque-Bold' }
