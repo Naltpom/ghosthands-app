@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { formatTime, seekTime } from '../lib/practice'
 import type { Clock } from './Highway'
 import { colors } from './theme'
+import { useT } from '../lib/usePrefs'
 
 interface Props {
   clock: Clock
@@ -21,6 +22,7 @@ const THUMB = 16
 
 /** Barre de progression du morceau, déplaçable ; la position avance sur le fil de l'interface. */
 export function Scrubber({ clock, start, end, total, onSeek }: Props) {
+  const { t } = useT()
   const width = useSharedValue(0)
   const wall = useSharedValue(clock.wallMs)
   const song = useSharedValue(clock.song)
@@ -98,8 +100,8 @@ export function Scrubber({ clock, start, end, total, onSeek }: Props) {
     <View style={styles.wrap}>
       <GestureDetector gesture={pan}>
         <View style={styles.hit} onLayout={e => { width.value = e.nativeEvent.layout.width }}
-          accessible accessibilityRole="adjustable" accessibilityLabel="Song position"
-          accessibilityValue={{ text: `${formatTime(second)} of ${formatTime(total)}` }}
+          accessible accessibilityRole="adjustable" accessibilityLabel={t('play.songPosition')}
+          accessibilityValue={{ text: t('play.position', { at: formatTime(second), total: formatTime(total) }) }}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={e => step(e.nativeEvent.actionName === 'increment' ? 5 : -5)}>
           <View style={styles.track}>

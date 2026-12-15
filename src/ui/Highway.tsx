@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated'
 import { LANES, LIMB_COLORS, LIMBS, type Hit, type Limb } from '../lib/practice'
 import { colors } from './theme'
+import { useT } from '../lib/usePrefs'
+import type { Key } from '../lib/i18n'
 
 export interface Clock { wallMs: number; song: number; rate: number }
 
@@ -27,6 +29,7 @@ const RING = ['#A78BFA', '#E8B931', '#E8B931', '#E2E8F0', '#CBD5E1', '#CBD5E1', 
 
 /** Piste qui défile : l'heure du morceau est recalculée à chaque image sur le fil de l'interface. */
 export function Highway({ hits, beats, beatsPerBar, clock, active, viewRate, width, height }: Props) {
+  const { t } = useT()
   const times = useSharedValue<number[]>([])
   const lanes = useSharedValue<number[]>([])
   const limbs = useSharedValue<number[]>([])
@@ -189,7 +192,7 @@ export function Highway({ hits, beats, beatsPerBar, clock, active, viewRate, wid
         <Picture picture={picture} />
       </Canvas>
       <View style={styles.labels} importantForAccessibility="no-hide-descendants">
-        {LANES.map(name => <Text key={name} style={[styles.label, { width: laneW }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>)}
+        {LANES.map((name, i) => <Text key={name} style={[styles.label, { width: laneW }]} numberOfLines={1} adjustsFontSizeToFit>{t(`lane.${i}` as Key)}</Text>)}
       </View>
     </View>
   )
