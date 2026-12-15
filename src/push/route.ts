@@ -1,0 +1,5 @@
+/** Chemin de l'app porté par une notification ; tout autre lien est ignoré. */
+export function routeOf(data: unknown): string | null {
+  const url = (data as { url?: unknown } | null)?.url
+  return typeof url === 'string' && /^\/(community|inbox|u)\/[\w.-]+$/.test(url) ? url : null
+}
