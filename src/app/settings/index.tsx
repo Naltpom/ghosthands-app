@@ -96,8 +96,7 @@ export default function Settings() {
 
         {user && (
           <Group title="Account">
-            <Row label="Email" value={user.password_login === false ? `${user.email} · Google account` : user.email}
-              onPress={user.password_login === false ? undefined : () => router.push('/settings/email')} />
+            <Row label="Email" value={user.password_login === false ? `${user.email} · Google account` : user.email} />
             {user.password_login !== false && <Row label="Password" value="Change your password" onPress={() => router.push('/settings/password')} />}
             <Row label="Sign out" onPress={() => void run(signOut)} last />
           </Group>
