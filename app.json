@@ -29,7 +29,7 @@
     },
     "ios": {
       "bundleIdentifier": "fr.chapote.ghosthands",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "config": {
