@@ -54,7 +54,10 @@ export default function Pro() {
           {plans?.map(p => (
             <Pressable key={p.basePlanId} accessibilityRole="radio" accessibilityState={{ checked: picked === p.basePlanId }}
               onPress={() => setPicked(p.basePlanId)} style={[styles.plan, picked === p.basePlanId && styles.planOn]}>
-              <Text style={styles.planName}>{p.label}</Text>
+              <View>
+                <Text style={styles.planName}>{p.label}</Text>
+                {p.trial && <Text style={styles.trial}>{p.trial}</Text>}
+              </View>
               <Text style={styles.planName}>{p.price}</Text>
             </Pressable>
           ))}
@@ -87,6 +90,7 @@ const styles = StyleSheet.create({
   plan: { minHeight: 60, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   planOn: { borderWidth: 2, borderColor: colors.accent },
   planName: { color: colors.strong, fontSize: 16, fontWeight: '600' },
+  trial: { color: colors.free, fontSize: 13, marginTop: 2 },
   error: { color: '#FCA5A5', textAlign: 'center' },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 20 },
   link: { color: colors.mute, fontSize: 13, textDecorationLine: 'underline', paddingVertical: 8 },
