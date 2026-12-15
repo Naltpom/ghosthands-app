@@ -7,8 +7,9 @@ caisse claire, toms, grosse caisse…), couleur par membre (main gauche, main dr
 ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 30 % à 100 %, boucle sur une section, métronome,
 « Mute my part » pour jouer sa partie par-dessus l'app.
 
-Pro : éditeur de morceaux (« My songs ») — grille de batterie où le temps descend et chaque colonne est un élément,
-comme la piste du lecteur ; nuances (ghost, normal, accent), annuler/rétablir, mesures à dupliquer, triolets,
+Pro : éditeur de morceaux (« My songs ») pour les quatre instruments — grille où le temps descend et chaque colonne est
+un élément de batterie ou une note (une octave à la fois, flèches pour changer d'octave ; main droite ou mélodie au-dessus
+du do 4 au piano, du mi 3 à la guitare ; une note tient jusqu'à la suivante de la même main) ; nuances (ghost, normal, accent), annuler/rétablir, mesures à dupliquer, triolets,
 enregistrement automatique, écoute en boucle sans blanc, puis entraînement dans le lecteur. Une composition peut être
 proposée pour les comptes Ghost Hands (accord explicite de l'auteur, nom à créditer) ; la sélection se fait dans
 l'admin de music.chapote.fr (onglet Propositions).

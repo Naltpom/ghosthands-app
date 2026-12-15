@@ -1,9 +1,13 @@
+import { pitchedRows } from '../instruments/compose.ts'
+import { isPitched, PITCHED } from '../instruments/index.ts'
 import { LANES, type Limb, type NoteRow, type SheetNotes } from './practice.ts'
 
-/** Case de la grille : [pas, piste (index de LANES), vélocité]. */
+/** Case de la grille : [pas, piste (index de LANES) ou note MIDI (piano, guitare, violon), vélocité]. */
 export type Cell = [number, number, number]
 
 export interface Draft {
+  /** Clé d'instrument de l'API ; batterie par défaut. */
+  instrument?: string
   title: string
   bpm: number
   beats_per_bar: number
@@ -15,7 +19,7 @@ export interface Draft {
 export type SubmissionStatus = 'pending' | 'selected' | 'declined'
 export interface Submission { status: SubmissionStatus; credit_name: string; version: number; created_at: string; reviewed_at: string | null }
 
-export interface CompositionSummary extends Omit<Draft, 'notes'> {
+export interface CompositionSummary extends Omit<Draft, 'notes' | 'instrument'> {
   id: number
   instrument: string
   note_count: number
@@ -135,10 +139,13 @@ export function toSheetNotes(d: Draft & { id?: number }, barsLabel = (a: number,
   const step = stepSeconds(d)
   const perBar = stepsPerBar(d)
   const duration = d.bars * perBar * step
-  const notes: NoteRow[] = d.notes
-    .filter(([, lane]) => lane >= 0 && lane < LANES.length)
-    .map(([s, lane, v]) => [Math.round(s * step * 1000) / 1000, 0.1, LANE_PITCH[lane], v, LANE_LIMB[lane] === 'RH' || LANE_LIMB[lane] === 'RF' ? 1 : 0, 1,
-      LANE_ELEMENT[lane], LANE_LIMB[lane]])
+  const instrument = d.instrument && isPitched(d.instrument) ? d.instrument : 'batterie'
+  const notes: NoteRow[] = instrument !== 'batterie'
+    ? pitchedRows(d.notes, PITCHED[instrument], step, perBar, d.bars * perBar)
+    : d.notes
+      .filter(([, lane]) => lane >= 0 && lane < LANES.length)
+      .map(([s, lane, v]) => [Math.round(s * step * 1000) / 1000, 0.1, LANE_PITCH[lane], v, LANE_LIMB[lane] === 'RH' || LANE_LIMB[lane] === 'RF' ? 1 : 0, 1,
+        LANE_ELEMENT[lane], LANE_LIMB[lane]])
   const sections: [number, string][] = []
   if (d.bars > 4) {
     for (let bar = 0; bar < d.bars; bar += 4) {
@@ -146,7 +153,7 @@ export function toSheetNotes(d: Draft & { id?: number }, barsLabel = (a: number,
     }
   }
   return {
-    id: d.id ?? 0, title: d.title, composer: null, instrument: 'batterie', duration, bpm: d.bpm,
+    id: d.id ?? 0, title: d.title, composer: null, instrument, duration, bpm: d.bpm,
     time_signature: `${d.beats_per_bar}/4`, sections, tempos: [[0, d.bpm]], notes, full: true,
   }
 }

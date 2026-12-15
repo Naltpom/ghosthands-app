@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { INSTRUMENTS, isInstrument } from '../instruments'
 import { LANE_LIMB, type CompositionSummary } from '../lib/compose'
 import { listCompositions } from '../lib/compositions'
 import { LIMB_COLORS } from '../lib/practice'
@@ -99,7 +100,7 @@ export function MySongs() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
             <Text style={styles.sub} numberOfLines={1}>
-              {t('compose.meta', { bpm: item.bpm, beats: item.beats_per_bar, ago: ago(item.updated_at, t, LOCALES[lang]),
+              {isInstrument(item.instrument) ? `${t(INSTRUMENTS[item.instrument].label)} · ` : ''}{t('compose.meta', { bpm: item.bpm, beats: item.beats_per_bar, ago: ago(item.updated_at, t, LOCALES[lang]),
                 bars: item.bars > 1 ? t('compose.barsN', { n: item.bars }) : t('compose.bars1') })}
             </Text>
           </View>

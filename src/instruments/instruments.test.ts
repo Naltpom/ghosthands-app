@@ -62,3 +62,11 @@ test('a finger leaves the string when the next note on it starts', () => {
   const notes = guitarNotes([[0, 2.5, 64, 70, 1, 1, [1, 0, 0, 4]], [0.5, 2.5, 66, 70, 1, 1, [1, 2, 1, 4]], [0.5, 1, 52, 70, 0, 1, [5, 7, 4, 1]]])
   assert.deepEqual(heldDurations(notes), [0.5, 1, 2.5])
 })
+
+test('editor cells hold until the next note of the same hand, like the API export', async () => {
+  const { pitchedRows, pitchWindow, noteName } = await import('./compose.ts')
+  const rows = pitchedRows([[0, 60, 90], [4, 64, 90], [8, 48, 80]], { split: 60 }, 0.15625, 16, 32)
+  assert.deepEqual(rows.map(r => [r[2], r[4], r[1]]), [[60, 1, 0.625], [64, 1, 2.5], [48, 0, 2.5]])
+  assert.deepEqual(pitchWindow({ range: [55, 103] }, 100), [92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103])
+  assert.equal(noteName(60), 'C4')
+})
