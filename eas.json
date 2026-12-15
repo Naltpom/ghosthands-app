@@ -19,8 +19,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "CMAKE_BUILD_PARALLEL_LEVEL": "1",
-        "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1 -Dkotlin.daemon.jvm.options=-Xmx2g"
+        "CMAKE_BUILD_PARALLEL_LEVEL": "2",
+        "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=2"
       }
     }
   },
