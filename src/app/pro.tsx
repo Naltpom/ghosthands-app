@@ -11,7 +11,7 @@ import { colors } from '../ui/theme'
 const PERKS = ['Every drum song, in full', 'Tempo from 30% to 100%', 'Hands, feet or a single limb', 'Loop any section']
 
 export default function Pro() {
-  const { user, entitlement, signIn, signOut, deleteAccount, reload } = useSession()
+  const { user, entitlement, signIn, reload } = useSession()
   const [plans, setPlans] = useState<Plan[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -71,10 +71,7 @@ export default function Pro() {
       <View style={styles.links}>
         <Text style={styles.link} onPress={() => void run(async () => { if (!user && !(await signIn())) return; await restore(); await reload() })}>Restore purchases</Text>
         {user
-          ? <>
-              <Text style={styles.link} onPress={() => void signOut()}>Sign out</Text>
-              <Text style={styles.link} onPress={() => void deleteAccount()}>Delete account</Text>
-            </>
+          ? <Text style={styles.link} onPress={() => router.push('/settings')}>Account settings</Text>
           : <Text style={styles.link} onPress={() => void run(async () => { await signIn() })}>Sign in</Text>}
         <Text style={styles.link} onPress={() => void Linking.openURL('https://music.chapote.fr/legal/terms')}>Terms</Text>
       </View>

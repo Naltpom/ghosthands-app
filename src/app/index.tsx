@@ -6,6 +6,7 @@ import { fetchCatalog, type SheetSummary } from '../lib/catalog'
 import { useSession } from '../lib/session'
 import { Button } from '../ui/Button'
 import { MySongs } from '../ui/MySongs'
+import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
 
 export default function Catalog() {
@@ -36,11 +37,17 @@ export default function Catalog() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.h1} accessibilityRole="header">Ghost Hands</Text>
-        {entitlement.pro
-          ? <Pressable accessibilityRole="button" accessibilityLabel="Pro and account" onPress={() => router.push('/pro')} hitSlop={12}>
-              <Text style={styles.pro}>PRO</Text>
-            </Pressable>
-          : <Button label="Go Pro" kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
+        <View style={styles.actions}>
+          {entitlement.pro
+            ? <Pressable accessibilityRole="button" accessibilityLabel="Pro" onPress={() => router.push('/pro')} hitSlop={12}>
+                <Text style={styles.pro}>PRO</Text>
+              </Pressable>
+            : <Button label="Go Pro" kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}
+            style={({ pressed }) => [styles.account, pressed && { opacity: 0.75 }]}>
+            <Icon name="user" size={22} color={colors.text} />
+          </Pressable>
+        </View>
       </View>
       <View style={styles.segments} accessibilityRole="tablist">
         {([['library', 'Ghost Hands'], ['mine', 'My songs']] as const).map(([id, label]) => (
@@ -71,8 +78,8 @@ export default function Catalog() {
                 <Text style={styles.signInText}>Already Pro on music.chapote.fr? Sign in</Text>
               </Pressable>
             ) : (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.signIn}>
-                <Text style={styles.signInText}>{user.email ?? user.name} · Account</Text>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={styles.signIn}>
+                <Text style={styles.signInText}>{user.email ?? user.name} · Settings</Text>
               </Pressable>
             )}
             renderItem={({ item }) => (
@@ -96,6 +103,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, gap: 16, paddingTop: 12 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   h1: { color: colors.strong, fontSize: 28, fontWeight: '700' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  account: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   goPro: { backgroundColor: colors.accent },
   pro: { color: colors.accent, fontWeight: '700', letterSpacing: 1 },
   segments: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },

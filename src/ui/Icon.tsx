@@ -14,6 +14,7 @@ const PATHS = {
   trash: { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', stroke: true },
   send: { d: 'M4 12l16-8-6 16-3-7z', stroke: true },
   close: { d: 'M6 6l12 12M18 6L6 18', stroke: true },
+  user: { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.4-3.3 4.2-5 7.5-5s6.1 1.7 7.5 5', stroke: true },
 } as const
 
 export type IconName = keyof typeof PATHS
