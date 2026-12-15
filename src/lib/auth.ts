@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto'
+import { Platform } from 'react-native'
 import * as WebBrowser from 'expo-web-browser'
 import { publicCall, saveSession, type User } from './api'
 import { API_URL, RETURN_URL } from './config'
@@ -30,7 +31,7 @@ export async function signIn(): Promise<User | null> {
   const code = param(result.url, 'code')
   if (!code || param(result.url, 'state') !== state) return null
   const out = await publicCall<{ refresh_token: string; access_token: string; expires_in: number; user: User }>(
-    '/api/music/app/token', { method: 'POST', body: JSON.stringify({ code, verifier, platform: 'android' }) })
+    '/api/music/app/token', { method: 'POST', body: JSON.stringify({ code, verifier, platform: Platform.OS }) })
   await saveSession(out.refresh_token, out.access_token, out.expires_in)
   return out.user
 }

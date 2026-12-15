@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { restore } from '../../lib/billing'
-import { CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL } from '../../lib/config'
+import { APPLE_SUBSCRIPTIONS_URL, CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL } from '../../lib/config'
 import { LANG_NAMES, LOCALES, type Lang, type Translate } from '../../lib/i18n'
 import { INSTRUMENT_KEYS, INSTRUMENTS } from '../../instruments'
 import { LANG_PREFS, styleOf, TEMPOS, VISUAL_STYLES } from '../../lib/prefs'
@@ -69,7 +69,8 @@ export default function Settings() {
     try { setNote((await task()) ?? null) } catch (e) { setNote(e instanceof Error ? e.message : t('common.error')) } finally { setBusy(false) }
   }
 
-  const manage = () => (entitlement.source === 'web' ? open(`${SITE_URL}/account`) : void Linking.openURL(playSubscriptionsUrl(entitlement.product_id)))
+  const manage = () => (entitlement.source === 'web' ? open(`${SITE_URL}/account`)
+    : void Linking.openURL(entitlement.source === 'apple' ? APPLE_SUBSCRIPTIONS_URL : playSubscriptionsUrl(entitlement.product_id)))
   const version = [Application.nativeApplicationVersion, Application.nativeBuildVersion && `(${Application.nativeBuildVersion})`].filter(Boolean).join(' ')
 
   return (
@@ -107,7 +108,7 @@ export default function Settings() {
           <Row label={t(subscribed ? 'settings.pro' : 'settings.free')}
             value={subscribed ? (entitlement.source === 'gift' ? t('settings.gift') : entitlement.source === 'web' ? t('settings.fromWeb') : renewal(t, lang, entitlement.expires_at, entitlement.renewing)) : t('settings.freeHint')}
             onPress={subscribed ? undefined : () => router.push('/pro')} right={subscribed ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
-          {subscribed && <Row label={t('settings.manage')} value={t(entitlement.source === 'web' ? 'settings.manageWeb' : 'settings.manageGoogle')} onPress={manage} />}
+          {subscribed && <Row label={t('settings.manage')} value={t(entitlement.source === 'web' ? 'settings.manageWeb' : entitlement.source === 'apple' ? 'settings.manageApple' : 'settings.manageGoogle')} onPress={manage} />}
           <Row label={t('settings.restore')} last onPress={() => void run(async () => {
             if (!user && !(await signIn())) return
             await restore()
