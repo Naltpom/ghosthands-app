@@ -3,7 +3,8 @@ import { isPitched, PITCHED } from '../instruments/index.ts'
 import { LANES, type Limb, type NoteRow, type SheetNotes } from './practice.ts'
 
 /** Case de la grille : [pas, piste (index de LANES) ou note MIDI (piano, guitare, violon), vélocité]. */
-export type Cell = [number, number, number]
+/** [pas, piste ou note MIDI, vélocité, main imposée ?] : 1 gauche, 2 droite (piano, guitare). */
+export type Cell = [number, number, number, number?]
 
 export interface Draft {
   /** Clé d'instrument de l'API ; batterie par défaut. */
@@ -63,13 +64,15 @@ export const stepsPerBar = (d: Pick<Draft, 'beats_per_bar' | 'steps_per_beat'>) 
 export const stepSeconds = (d: Pick<Draft, 'bpm' | 'steps_per_beat'>) => 60 / d.bpm / d.steps_per_beat
 
 const sorted = (cells: Cell[]) => cells.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+const moved = (c: Cell, step: number): Cell => (c[3] ? [step, c[1], c[2], c[3]] : [step, c[1], c[2]])
+const withVelocity = (c: Cell, v: number): Cell => (c[3] ? [c[0], c[1], v, c[3]] : [c[0], c[1], v])
 
 /** Pose la case, ou la retire si la même nuance y est déjà ; une autre nuance la remplace. */
 export function toggleCell(notes: Cell[], step: number, lane: number, velocity: number): Cell[] {
   const i = notes.findIndex(c => c[0] === step && c[1] === lane)
   if (i < 0) return sorted([...notes, [step, lane, velocity]])
   if (dynamicOf(notes[i][2]) === dynamicOf(velocity)) return notes.filter((_, j) => j !== i)
-  return notes.map((c, j) => (j === i ? [step, lane, velocity] : c))
+  return notes.map((c, j) => (j === i ? withVelocity(c, velocity) : c))
 }
 
 /** Pinceau : pose (velocity) ou efface (null) sans jamais commuter. */
@@ -77,7 +80,17 @@ export function paintCell(notes: Cell[], step: number, lane: number, velocity: n
   const i = notes.findIndex(c => c[0] === step && c[1] === lane)
   if (velocity === null) return i < 0 ? notes : notes.filter((_, j) => j !== i)
   if (i >= 0 && notes[i][2] === velocity) return notes
-  return sorted([...notes.filter((_, j) => j !== i), [step, lane, velocity]])
+  return sorted([...notes.filter((_, j) => j !== i), i >= 0 ? withVelocity(notes[i], velocity) : [step, lane, velocity]])
+}
+
+/** Change la main d'une note ; revenir à la main de la note de partage retire le choix. */
+export function flipHand(notes: Cell[], step: number, lane: number, split: number): Cell[] {
+  const i = notes.findIndex(c => c[0] === step && c[1] === lane)
+  if (i < 0) return notes
+  const c = notes[i]
+  const auto = lane >= split ? 2 : 1
+  const next = (c[3] ?? auto) === 2 ? 1 : 2
+  return notes.map((x, j) => (j === i ? (next === auto ? [c[0], c[1], c[2]] : [c[0], c[1], c[2], next]) : x))
 }
 
 export function cellsOfBar(notes: Cell[], bar: number, perBar: number): Cell[] {
@@ -88,8 +101,8 @@ export function cellsOfBar(notes: Cell[], bar: number, perBar: number): Cell[] {
 /** Insère une copie de la mesure `bar` juste après elle. */
 export function duplicateBar(notes: Cell[], bar: number, perBar: number): Cell[] {
   const end = (bar + 1) * perBar
-  const shifted = notes.map((c): Cell => (c[0] >= end ? [c[0] + perBar, c[1], c[2]] : c))
-  return sorted([...shifted, ...cellsOfBar(notes, bar, perBar).map((c): Cell => [c[0] + perBar, c[1], c[2]])])
+  const shifted = notes.map(c => (c[0] >= end ? moved(c, c[0] + perBar) : c))
+  return sorted([...shifted, ...cellsOfBar(notes, bar, perBar).map(c => moved(c, c[0] + perBar))])
 }
 
 export function clearBar(notes: Cell[], bar: number, perBar: number): Cell[] {
@@ -97,15 +110,15 @@ export function clearBar(notes: Cell[], bar: number, perBar: number): Cell[] {
 }
 
 export function deleteBar(notes: Cell[], bar: number, perBar: number): Cell[] {
-  return clearBar(notes, bar, perBar).map((c): Cell => (c[0] >= (bar + 1) * perBar ? [c[0] - perBar, c[1], c[2]] : c))
+  return clearBar(notes, bar, perBar).map(c => (c[0] >= (bar + 1) * perBar ? moved(c, c[0] - perBar) : c))
 }
 
 /** Change la grille (doubles croches ou triolets) en gardant chaque note au plus près de sa place. */
 export function regrid(notes: Cell[], from: number, to: number): Cell[] {
   const out = new Map<string, Cell>()
-  for (const [s, lane, v] of notes) {
-    const step = Math.floor(s / from) * to + Math.round(((s % from) * to) / from)
-    out.set(`${step}:${lane}`, [step, lane, v])
+  for (const c of notes) {
+    const step = Math.floor(c[0] / from) * to + Math.round(((c[0] % from) * to) / from)
+    out.set(`${step}:${c[1]}`, moved(c, step))
   }
   return sorted([...out.values()])
 }
@@ -113,10 +126,10 @@ export function regrid(notes: Cell[], from: number, to: number): Cell[] {
 /** Nouvelle mesure de temps : chaque mesure garde ses premiers temps, les notes au-delà sont retirées. */
 export function rebar(notes: Cell[], spb: number, fromBeats: number, toBeats: number): Cell[] {
   const out: Cell[] = []
-  for (const [s, lane, v] of notes) {
-    const bar = Math.floor(s / (fromBeats * spb))
-    const inBar = s % (fromBeats * spb)
-    if (inBar < toBeats * spb) out.push([bar * toBeats * spb + inBar, lane, v])
+  for (const c of notes) {
+    const bar = Math.floor(c[0] / (fromBeats * spb))
+    const inBar = c[0] % (fromBeats * spb)
+    if (inBar < toBeats * spb) out.push(moved(c, bar * toBeats * spb + inBar))
   }
   return sorted(out)
 }
