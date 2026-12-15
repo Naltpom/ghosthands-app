@@ -101,7 +101,7 @@ export default function Settings() {
 
         <Group title={t('settings.subscription')}>
           <Row label={t(entitlement.pro ? 'settings.pro' : 'settings.free')}
-            value={entitlement.pro ? (entitlement.source === 'web' ? t('settings.fromWeb') : renewal(t, lang, entitlement.expires_at, entitlement.renewing)) : t('settings.freeHint')}
+            value={entitlement.pro ? (entitlement.source === 'gift' ? t('settings.gift') : entitlement.source === 'web' ? t('settings.fromWeb') : renewal(t, lang, entitlement.expires_at, entitlement.renewing)) : t('settings.freeHint')}
             onPress={entitlement.pro ? undefined : () => router.push('/pro')} right={entitlement.pro ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
           {entitlement.pro && <Row label={t('settings.manage')} value={t(entitlement.source === 'web' ? 'settings.manageWeb' : 'settings.manageGoogle')} onPress={manage} />}
           <Row label={t('settings.restore')} last onPress={() => void run(async () => {

@@ -11,6 +11,8 @@ import { useT } from '../lib/usePrefs'
 
 const PERKS = ['pro.perk1', 'pro.perk2', 'pro.perk3', 'pro.perk4'] as const
 
+const PRO_SOURCE = { google: 'pro.manageGoogle', web: 'pro.fromWeb', gift: 'pro.gift' } as const
+
 export default function Pro() {
   const { user, entitlement, signIn, reload } = useSession()
   const { t } = useT()
@@ -68,7 +70,7 @@ export default function Pro() {
       <View style={{ flex: 1 }} />
       {message && <Text style={styles.error}>{message}</Text>}
       {entitlement.pro
-        ? <Text style={styles.sub}>{t(entitlement.source === 'web' ? 'pro.fromWeb' : 'pro.manageGoogle')}</Text>
+        ? <Text style={styles.sub}>{t(PRO_SOURCE[entitlement.source ?? 'google'])}</Text>
         : <Button label={t(busy ? 'common.wait' : user ? 'pro.subscribe' : 'pro.signInSubscribe')} disabled={busy || !picked} onPress={() => void subscribe()} />}
       <View style={styles.links}>
         <Text style={styles.link} onPress={() => void run(async () => { if (!user && !(await signIn())) return; await restore(); await reload() })}>{t('pro.restore')}</Text>
