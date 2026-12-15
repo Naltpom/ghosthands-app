@@ -44,7 +44,7 @@ export default function Me() {
               <Text style={styles.name} numberOfLines={1}>{handle ? `@${handle}` : t('me.noHandle')}</Text>
               <Text style={styles.sub} numberOfLines={1}>{profile?.display_name ?? user.email ?? ''}</Text>
             </View>
-            {entitlement.pro && <Text style={styles.pro}>PRO</Text>}
+            {entitlement.pro ? <Text style={styles.pro}>PRO</Text> : entitlement.plan === 'player' ? <Text style={styles.pro}>PLAYER</Text> : null}
           </View>
         ) : (
           <View style={[styles.card, { flexDirection: 'column', alignItems: 'stretch' }]}>
@@ -58,13 +58,13 @@ export default function Me() {
               <Text style={styles.h2} accessibilityRole="header">{t('me.offers')}</Text>
               <Text style={styles.sub}>{t('pro.sub')}</Text>
             </View>
-            <Offers />
+            <Offers tier="player" />
           </View>
         )}
         <View style={styles.group}>
           {user && <Row label={t('profile.edit')} onPress={() => router.push('/profile')} />}
           {!!handle && <Row label={t('me.page')} onPress={() => router.push(`/u/${handle}`)} />}
-          {entitlement.pro && <Row label={t('pro.titlePro')} onPress={() => router.push('/pro')} />}
+          {(entitlement.pro || entitlement.plan === 'player') && <Row label={t(entitlement.pro ? 'pro.titlePro' : 'pro.titlePlayer')} onPress={() => router.push('/pro')} />}
           <Row label={t('settings.title')} onPress={() => router.push('/settings')} />
         </View>
       </ScrollView>

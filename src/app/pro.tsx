@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { restore } from '../lib/billing'
+import type { Tier } from '../lib/billing'
 import type { Key } from '../lib/i18n'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
@@ -16,6 +17,7 @@ const PRO_SOURCE = { google: 'pro.manageGoogle', web: 'pro.fromWeb', gift: 'pro.
 
 /** Ce qui amène à l'abonnement, pour le titre : la fenêtre s'ouvre quand on en a besoin, jamais au lancement. */
 const WHY: Record<string, Key> = { create: 'pro.why.create', song: 'pro.why.song', remix: 'pro.why.remix' }
+const TIER_FOR: Record<string, Tier> = { create: 'creator', remix: 'creator', song: 'player' }
 
 export default function Pro() {
   const { why } = useLocalSearchParams<{ why?: string }>()
@@ -40,7 +42,7 @@ export default function Pro() {
       <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 8 }}>
         <View style={{ gap: 8 }}>
           <Text style={styles.h1} accessibilityRole="header">
-            {t(entitlement.pro ? 'pro.titlePro' : (why && WHY[why]) || 'pro.title')}
+            {t(entitlement.pro ? 'pro.titlePro' : (why && WHY[why]) || (entitlement.plan === 'player' ? 'pro.titlePlayer' : 'pro.title'))}
           </Text>
           <Text style={styles.sub}>{t('pro.sub')}</Text>
         </View>
@@ -49,7 +51,7 @@ export default function Pro() {
         </View>
         {entitlement.pro
           ? <Text style={styles.sub}>{t(PRO_SOURCE[entitlement.source ?? 'google'])}</Text>
-          : <Offers onPro={() => router.back()} />}
+          : <Offers tier={(why && TIER_FOR[why]) || 'player'} onDone={() => router.back()} />}
         {message && <Text style={styles.error}>{message}</Text>}
       </ScrollView>
       <View style={styles.links}>
