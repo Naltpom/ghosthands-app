@@ -11,6 +11,9 @@ ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 30 % à 100 %, bouc
   (`src/lib/drums.ts`), échantillons tirés de FluidR3_GM (licence MIT) dans `assets/drums/`.
 - Abonnement : Google Play Billing (`expo-iap`), produit `ghosthands_pro`, offres de base `monthly` et `yearly` ;
   l'API vérifie et acquitte chaque achat.
+- Langues : anglais et français (`src/lib/i18n.ts`), langue du téléphone par défaut, choix dans Réglages. Tout texte
+  affiché passe par une clé : `const { t } = useT()` puis `t('play.tempo')` ou `t('play.loop', { name })` ; une clé
+  ajoutée à `en` doit l'être à `fr` (vérifié par `tsc` et `src/lib/i18n.test.ts`).
 
 ## Vérifications
 
@@ -31,4 +34,4 @@ APK de test : `eas build -p android --profile preview`. Store : `eas build -p an
 4. Notifications en temps réel : sujet Pub/Sub avec un abonnement push vers
    `https://music.chapote.fr/api/music/app/billing/google/rtdn?token=<GOOGLE_PLAY_RTDN_TOKEN>`.
 5. Sécurité des données, URL de suppression du compte : `https://music.chapote.fr/account/delete` (dans l'app :
-   écran Pro, « Delete account », qui ouvre cette page).
+   Réglages, « Delete account », qui ouvre cette page).
