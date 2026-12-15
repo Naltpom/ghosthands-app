@@ -6,7 +6,8 @@ import { fetchNotes } from '../../lib/catalog'
 import { DrumPlayer } from '../../lib/drums'
 import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
-import { loadPrefs, useT } from '../../lib/usePrefs'
+import { styleOf } from '../../lib/prefs'
+import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
@@ -19,6 +20,7 @@ export default function Play() {
   const { id, section } = useLocalSearchParams<{ id: string; section?: string }>()
   const { entitlement } = useSession()
   const { t } = useT()
+  const prefs = usePrefs()
   const insets = useSafeAreaInsets()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
@@ -138,7 +140,7 @@ export default function Play() {
           </View>
         </View>
         <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          {stage.w > 0 && <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} active={active} viewRate={bpm / base} width={stage.w} height={stage.h} />}
+          {stage.w > 0 && <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} active={active} viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />}
         </View>
         {!data.full && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
