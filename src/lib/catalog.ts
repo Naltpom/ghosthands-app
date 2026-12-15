@@ -1,4 +1,5 @@
 import { call } from './api'
+import { API_URL } from './config'
 import type { SheetNotes } from './practice'
 
 export interface SheetSummary {
@@ -10,13 +11,23 @@ export interface SheetSummary {
   instrument_label: string
   free: boolean
   likes: number | null
+  /** Chemin de l'image du morceau sur l'API, versionné. */
+  cover: string | null
 }
 
 const notesCache = new Map<string, SheetNotes>()
+const covers = new Map<number, string>()
+
+/** Image du morceau en URL complète, connue dès que le catalogue a été chargé. */
+export function coverUri(id: number): string | null {
+  return covers.get(id) ?? null
+}
 
 /** Tout le catalogue en une requête : l'onglet d'instrument filtre sur place. */
 export async function fetchCatalog(): Promise<SheetSummary[]> {
   const out = await call<{ sheets: SheetSummary[] }>('/api/music/app/catalog')
+  covers.clear()
+  for (const s of out.sheets) if (s.cover) covers.set(s.id, API_URL + s.cover)
   return out.sheets
 }
 

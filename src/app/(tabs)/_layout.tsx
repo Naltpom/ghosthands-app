@@ -9,19 +9,13 @@ import { colors } from '../../ui/theme'
 
 const icon = (name: IconName) => ({ focused }: { focused: boolean }) => <Icon name={name} size={24} color={focused ? colors.text : colors.mute} />
 
-/** Navigation principale : morceaux, communauté, création, messages, compte. */
+/** Hors connexion : Morceaux, Communauté et Rejoindre ; connecté : Créer, Messages et Moi en plus. */
 export default function TabsLayout() {
   const { t } = useT()
-  const { user, signIn } = useSession()
+  const { user, entitlement } = useSession()
   const unread = useInboxCount()
   const insets = useSafeAreaInsets()
-  const needsAccount = (href: '/inbox') => ({
-    tabPress: (e: { preventDefault: () => void }) => {
-      if (user) return
-      e.preventDefault()
-      void signIn().then(ok => { if (ok) router.navigate(href) })
-    },
-  })
+  const signedIn = !!user
 
   return (
     <Tabs screenOptions={{
@@ -34,16 +28,23 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.library'), tabBarIcon: icon('library') }} />
       <Tabs.Screen name="community" options={{ title: t('tabs.community'), tabBarIcon: icon('heart') }} />
-      <Tabs.Screen name="create" options={{
+      <Tabs.Screen name="create" listeners={{ tabPress: () => { if (!entitlement.pro) router.push('/pro?why=create') } }} options={{
+        href: signedIn ? undefined : null,
         title: t('tabs.create'),
         tabBarIcon: () => <View style={styles.create}><Icon name="plus" size={18} color={colors.bg} /></View>,
       }} />
-      <Tabs.Screen name="inbox" listeners={needsAccount('/inbox')} options={{
+      <Tabs.Screen name="inbox" options={{
+        href: signedIn ? undefined : null,
         title: t('tabs.inbox'), tabBarIcon: icon('chat'),
         tabBarBadge: unread ? (unread > 9 ? '9+' : unread) : undefined,
         tabBarBadgeStyle: styles.badge,
       }} />
-      <Tabs.Screen name="me" options={{ title: t('tabs.me'), tabBarIcon: icon('user') }} />
+      <Tabs.Screen name="me" options={{ href: signedIn ? undefined : null, title: t('tabs.me'), tabBarIcon: icon('user') }} />
+      <Tabs.Screen name="join" listeners={{ tabPress: e => { e.preventDefault(); router.push('/welcome') } }} options={{
+        href: signedIn ? null : undefined,
+        title: t('tabs.join'),
+        tabBarIcon: () => <View style={styles.create}><Icon name="user" size={18} color={colors.bg} /></View>,
+      }} />
     </Tabs>
   )
 }

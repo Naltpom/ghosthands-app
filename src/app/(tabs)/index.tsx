@@ -3,11 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchCatalog, type SheetSummary } from '../../lib/catalog'
-import { seededCover } from '../../lib/cover'
 import { useSession } from '../../lib/session'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
-import { NoteCover } from '../../ui/NoteCover'
+import { SongThumb } from '../../ui/SongThumb'
 import { ScreenTitle } from '../../ui/ScreenTitle'
 import { colors, fonts } from '../../ui/theme'
 import { INSTRUMENT_KEYS, INSTRUMENTS, isInstrument } from '../../instruments'
@@ -17,7 +16,6 @@ const open = (id: number) => router.push(`/song/${id}`)
 
 function Latest({ sheet }: { sheet: SheetSummary }) {
   const { t } = useT()
-  const cover = useMemo(() => seededCover(sheet.id, 10), [sheet.id])
   return (
     <Pressable accessibilityRole="button" onPress={() => open(sheet.id)} style={({ pressed }) => [styles.latest, pressed && { opacity: 0.85 }]}>
       <View style={styles.latestBody}>
@@ -31,18 +29,17 @@ function Latest({ sheet }: { sheet: SheetSummary }) {
           <Text style={styles.playText}>{t('catalog.play')}</Text>
         </View>
       </View>
-      <NoteCover notes={cover} width={116} height={176} radius={0} noteHeight={6} hitLine />
+      <SongThumb id={sheet.id} width={116} height={176} radius={0} noteHeight={6} hitLine />
     </Pressable>
   )
 }
 
 function Row({ sheet }: { sheet: SheetSummary }) {
   const { t } = useT()
-  const cover = useMemo(() => seededCover(sheet.id, 9), [sheet.id])
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${sheet.title}${sheet.composer ? `, ${sheet.composer}` : ''}, ${t(sheet.free ? 'catalog.free' : 'catalog.pro')}`}
       onPress={() => open(sheet.id)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
-      <NoteCover notes={cover} width={56} height={56} noteHeight={3} />
+      <SongThumb id={sheet.id} instrument={sheet.instrument} width={56} height={56} badge />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.title} numberOfLines={1}>{sheet.title}</Text>
         {!!sheet.composer && <Text style={styles.sub} numberOfLines={1}>{sheet.composer}</Text>}
@@ -101,7 +98,8 @@ export default function Catalog() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}
               accessibilityLabel={t('catalog.instruments')}>
               {INSTRUMENT_KEYS.map(key => (
-                <Button key={key} label={t(INSTRUMENTS[key].label)} kind={instrument === key ? 'chipOn' : 'chip'} onPress={() => savePrefs({ instrument: key })} />
+                <Button key={key} label={t(INSTRUMENTS[key].label)} kind={instrument === key ? 'chipOn' : 'chip'} onPress={() => savePrefs({ instrument: key })}
+                  icon={<Icon name={key} size={18} color={instrument === key ? colors.bg : colors.mute} />} />
               ))}
             </ScrollView>
             {error && <Text style={styles.error}>{t(error)}</Text>}

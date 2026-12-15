@@ -8,7 +8,7 @@ import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectio
 import { useSession } from '../../lib/session'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
-import { NoteCover } from '../../ui/NoteCover'
+import { SongThumb } from '../../ui/SongThumb'
 import { colors, fonts } from '../../ui/theme'
 import { countByPart, INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
 import type { Key } from '../../lib/i18n'
@@ -56,7 +56,7 @@ export default function Song() {
       {data && (
         <>
           <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 16 }}>
-            <NoteCover notes={cover} width={width} height={180} radius={20} noteHeight={7} hitLine />
+            <SongThumb id={data.id} width={width} height={180} radius={20} noteHeight={7} notes={cover} hitLine />
             <View style={{ gap: 4 }}>
               <Text style={styles.kicker}>{t(INSTRUMENTS[key].label)}</Text>
               <Text style={styles.h1} accessibilityRole="header">{data.title}</Text>
@@ -81,7 +81,7 @@ export default function Song() {
               </View>
             )}
             {!data.full && (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.preview}>
                 <Text style={styles.previewText}>{t('song.preview', { s: Math.round(data.duration) })}</Text>
               </Pressable>
             )}
@@ -107,7 +107,10 @@ export default function Song() {
             )}
             {!!data.piece_slug && <Versions piece={data.piece_slug} />}
           </ScrollView>
-          <Button label={t('song.practice')} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
+          <View style={{ gap: 10 }}>
+            {!data.full && <Button label={t('song.unlock')} kind="ghost" onPress={() => router.push('/pro?why=song')} />}
+            <Button label={t('song.practice')} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
+          </View>
         </>
       )}
     </SafeAreaView>
