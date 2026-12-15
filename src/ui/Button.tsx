@@ -25,15 +25,15 @@ export function Button({ label, onPress, kind = 'primary', disabled, style, icon
 
 const styles = StyleSheet.create({
   base: { minHeight: 44, borderRadius: 999, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  primary: { backgroundColor: colors.accent, borderRadius: 16, minHeight: 56 },
-  chip: { borderWidth: 1, borderColor: colors.border },
-  chipOn: { backgroundColor: colors.text },
+  primary: { backgroundColor: colors.primary, borderRadius: 28, minHeight: 56 },
+  chip: { borderWidth: 1, borderColor: colors.border, minHeight: 40 },
+  chipOn: { backgroundColor: colors.text, minHeight: 40 },
   ghost: { backgroundColor: colors.card, borderRadius: 14 },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.75 },
   text: { fontSize: 15, fontWeight: '600' },
-  primaryText: { color: colors.bg, fontSize: 17, fontWeight: '700' },
-  chipText: { color: '#CBD5E1' },
+  primaryText: { color: colors.bg, fontSize: 17, fontWeight: '600' },
+  chipText: { color: '#C9D2E5' },
   chipOnText: { color: colors.bg },
   ghostText: { color: colors.text },
 })
