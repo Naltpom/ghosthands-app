@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { FlatList } from 'react-native-gesture-handler'
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -10,7 +10,7 @@ import {
   paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
   type Cell, type Draft, type Dynamic, type Submission,
 } from '../../lib/compose'
-import { deleteComposition, getComposition, saveComposition } from '../../lib/compositions'
+import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
 import { handOf, isSharp, noteName, pitchWindow } from '../../instruments/compose'
 import { isPitched, PITCHED } from '../../instruments'
 import type { Note } from '../../instruments/common/notes'
@@ -51,6 +51,7 @@ export default function Compose() {
   const insets = useSafeAreaInsets()
   const [doc, setDoc] = useState<Draft | null>(null)
   const [submission, setSubmission] = useState<Submission | null>(null)
+  const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [save, setSave] = useState<SaveState>('saved')
   const [retry, setRetry] = useState(0)
@@ -91,6 +92,7 @@ export default function Compose() {
       version.current = c.version
       setDoc(draftOf(c))
       setSubmission(c.submission)
+      setShareUrl(c.share_url)
     }, () => setError(true))
   }, [compId])
 
@@ -470,12 +472,22 @@ export default function Compose() {
         </Pressable>
         <View style={styles.row}>
           <Button label={t('compose.practice')} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
-            onPress={() => void leave(() => router.push({ pathname: '/play/[id]', params: { id, mine: '1' } }))} />
+            onPress={() => void leave(() => router.push({ pathname: '/play/[id]', params: { id, source: 'mine' } }))} />
           {!readOnly && (
             <Button label={submission ? 'Ghost Hands' : t('compose.suggest')} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
               icon={<Icon name="send" size={16} color={colors.text} />} accessibilityLabel={t('compose.suggestLabel')}
               onPress={() => void leave(() => router.push({ pathname: '/compose/submit', params: { id } }))} />
           )}
+        </View>
+        <View style={styles.row}>
+          <Button label={t('share.share')} kind="ghost" style={{ flex: 1 }} icon={<Icon name="share" size={16} color={colors.text} />}
+            onPress={() => void leave(async () => {
+              const url = shareUrl ?? await shareComposition(compId).catch(() => null)
+              if (!url) return
+              setShareUrl(url)
+              await Share.share({ message: t('share.message', { title: doc.title, url }) }).catch(() => {})
+            })} />
+          {shareUrl && <Button label={t('share.stop')} kind="chip" onPress={() => void unshareComposition(compId).then(() => setShareUrl(null), () => {})} />}
         </View>
         <Button label={t('compose.delete')} kind="chip" onPress={confirmDelete} icon={<Icon name="trash" size={16} color={colors.text} />} />
       </Sheet>

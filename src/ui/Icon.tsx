@@ -14,6 +14,8 @@ const PATHS = {
   trash: { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', stroke: true },
   send: { d: 'M4 12l16-8-6 16-3-7z', stroke: true },
   close: { d: 'M6 6l12 12M18 6L6 18', stroke: true },
+  up: { d: 'M12 19V5M5 12l7-7 7 7', stroke: true },
+  share: { d: 'M12 15V3M7 8l5-5 5 5M5 13v6h14v-6', stroke: true },
   user: { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.4-3.3 4.2-5 7.5-5s6.1 1.7 7.5 5', stroke: true },
 } as const
 
