@@ -33,8 +33,17 @@ async function confirm(purchase: Purchase): Promise<Entitlement> {
   return out.entitlement
 }
 
-/** Achat : Google Play affiche sa feuille de paiement ; l'achat est confirmé par l'API, qui le rattache au compte. */
-export function buy(plan: TierPlan): Promise<Entitlement> {
+/** Abonnement Google Play en cours d'un autre niveau, que l'achat doit remplacer au lieu de s'y ajouter. */
+async function replaced(productId: string): Promise<{ purchaseToken: string; oldProductId: string } | null> {
+  const current = (await getAvailablePurchases().catch(() => [])) ?? []
+  const other = current.find(p => IDS.includes(p.productId) && p.productId !== productId && p.purchaseToken)
+  return other ? { purchaseToken: other.purchaseToken!, oldProductId: other.productId } : null
+}
+
+/** Achat : Google Play affiche sa feuille de paiement ; l'achat est confirmé par l'API, qui le rattache au compte.
+ * Passer de Joueur à Créateur remplace l'abonnement (différence au prorata, même date de renouvellement). */
+export async function buy(plan: TierPlan): Promise<Entitlement> {
+  const old = await replaced(plan.productId)
   return new Promise((resolve, reject) => {
     const done = purchaseUpdatedListener(purchase => {
       if (purchase.productId !== plan.productId) return
@@ -45,7 +54,14 @@ export function buy(plan: TierPlan): Promise<Entitlement> {
     function cleanup() { done.remove(); failed.remove() }
     requestPurchase({
       type: 'subs',
-      request: { google: { skus: [plan.productId], subscriptionOffers: [{ sku: plan.productId, offerToken: plan.offerToken }] } },
+      request: { google: {
+        skus: [plan.productId],
+        subscriptionOffers: [{ sku: plan.productId, offerToken: plan.offerToken }],
+        ...(old && {
+          purchaseToken: old.purchaseToken,
+          subscriptionProductReplacementParams: { oldProductId: old.oldProductId, replacementMode: 'charge-prorated-price' as const },
+        }),
+      } },
     }).catch(e => { cleanup(); reject(e) })
   })
 }
