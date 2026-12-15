@@ -1,0 +1,226 @@
+<!doctype html>
+<html><body style="margin:0;background:#0F1729">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+const P = new URLSearchParams(location.search)
+const W = Number(P.get('w') || 1440), H = Number(P.get('h') || 800)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(1)
+renderer.setSize(W, H)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 0.85
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+renderer.setClearColor(0x000000, 0)
+document.body.appendChild(renderer.domElement)
+
+const scene = new THREE.Scene()
+const pmrem = new THREE.PMREMGenerator(renderer)
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+scene.environmentIntensity = 0.55
+
+const key = new THREE.DirectionalLight(0xfff1e0, 2.4)
+key.position.set(-1.6, 3.2, 1.4)
+key.castShadow = true
+key.shadow.mapSize.set(2048, 2048)
+key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 2; key.shadow.camera.bottom = -2
+key.shadow.radius = 6
+key.shadow.bias = -0.0004
+scene.add(key)
+const rim = new THREE.DirectionalLight(0x7dd3fc, 1.6)
+rim.position.set(1.8, 1.6, -2.2)
+scene.add(rim)
+const fill = new THREE.DirectionalLight(0xc4b5fd, 0.5)
+fill.position.set(2, 1, 2)
+scene.add(fill)
+
+// --- matières
+function sparkleTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256
+  const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256)
+  for (let i = 0; i < 2600; i++) { const v = 120 + Math.random() * 135; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1.2, 1.2) }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); return t
+}
+function latheTexture() {
+  const c = document.createElement('canvas'); c.width = 8; c.height = 1024
+  const g = c.getContext('2d')
+  for (let y = 0; y < 1024; y++) { const v = 128 + Math.sin(y * 1.3) * 30 + (Math.random() - 0.5) * 40; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 8, 1) }
+  const t = new THREE.CanvasTexture(c); return t
+}
+const sparkle = sparkleTexture()
+const shell = new THREE.MeshPhysicalMaterial({ color: 0x0d2c5c, metalness: 0.6, roughness: 0.3, roughnessMap: sparkle,
+  clearcoat: 1, clearcoatRoughness: 0.04, sheen: 0.3, sheenColor: new THREE.Color(0x7dd3fc) })
+const chrome = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 1, roughness: 0.16 })
+const darkMetal = new THREE.MeshStandardMaterial({ color: 0x5b6474, metalness: 0.9, roughness: 0.3 })
+const head = new THREE.MeshStandardMaterial({ color: 0xd8d2c3, roughness: 0.82, metalness: 0 })
+const resoHead = new THREE.MeshPhysicalMaterial({ color: 0x0b0e14, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })
+const lathe = latheTexture()
+const bronze = new THREE.MeshPhysicalMaterial({ color: 0xd9a54a, metalness: 1, roughness: 0.26, bumpMap: lathe, bumpScale: 0.25,
+  clearcoat: 0.4, clearcoatRoughness: 0.2, side: THREE.DoubleSide })
+const felt = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.95 })
+const rubber = new THREE.MeshStandardMaterial({ color: 0x0d0f13, roughness: 0.9 })
+
+// lathe UV : u le long du profil (rayon) -> anneaux concentriques
+function cymbalGeom(r, bell = 0.22, dome = 0.035) {
+  const pts = []
+  const n = 64
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, x = u * r
+    let y
+    if (u < bell) y = dome * 1.0 + 0.012 - Math.pow(u / bell, 2) * 0.014
+    else y = dome * (1 - Math.pow((u - bell) / (1 - bell), 0.85))
+    pts.push(new THREE.Vector2(Math.max(x, 0.0001), y))
+  }
+  for (let i = n; i >= 0; i--) { const p = pts[i]; pts.push(new THREE.Vector2(p.x, p.y - 0.003)) }
+  const g = new THREE.LatheGeometry(pts.slice(0, n + 1), 128)
+  return g
+}
+
+function mesh(geom, mat, cast = true) { const m = new THREE.Mesh(geom, mat); m.castShadow = cast; m.receiveShadow = true; return m }
+
+function rod(a, b, r, mat = chrome) {
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b)
+  const len = va.distanceTo(vb)
+  const m = mesh(new THREE.CylinderGeometry(r, r, len, 16), mat)
+  m.position.copy(va).add(vb).multiplyScalar(0.5)
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize())
+  return m
+}
+
+function tripod(group, x, z, top, spread = 0.26) {
+  group.add(rod([x, 0.32, z], [x, top, z], 0.011))
+  group.add(rod([x, 0.12, z], [x, 0.36, z], 0.016))
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.5
+    const fx = x + Math.cos(a) * spread, fz = z + Math.sin(a) * spread
+    group.add(rod([x, 0.3, z], [fx, 0.02, fz], 0.009))
+    const f = mesh(new THREE.SphereGeometry(0.018, 12, 8), rubber); f.position.set(fx, 0.018, fz); group.add(f)
+  }
+}
+
+// tambour : axe Y local, peau de frappe en haut
+function drum(r, depth, lugs, opts = {}) {
+  const g = new THREE.Group()
+  const s = mesh(new THREE.CylinderGeometry(r, r, depth, 96, 1, true), opts.shell ?? shell); g.add(s)
+  const top = mesh(new THREE.CircleGeometry(r * 0.985, 96), head); top.rotation.x = -Math.PI / 2; top.position.y = depth / 2 + 0.004; g.add(top)
+  const bot = mesh(new THREE.CircleGeometry(r * 0.985, 96), opts.bottom ?? head); bot.rotation.x = Math.PI / 2; bot.position.y = -depth / 2 - 0.004; g.add(bot)
+  for (const y of [depth / 2 + 0.006, -depth / 2 - 0.006]) {
+    const hoop = mesh(new THREE.TorusGeometry(r + 0.004, 0.007, 12, 120), chrome); hoop.rotation.x = Math.PI / 2; hoop.position.y = y; g.add(hoop)
+  }
+  for (let i = 0; i < lugs; i++) {
+    const a = (i / lugs) * Math.PI * 2
+    const lug = mesh(new RoundedBoxGeometry(0.022, Math.min(depth * 0.5, 0.09), 0.02, 2, 0.006), chrome)
+    lug.position.set(Math.cos(a) * (r + 0.012), 0, Math.sin(a) * (r + 0.012)); lug.rotation.y = -a; g.add(lug)
+    for (const sgn of [1, -1]) {
+      const tr = rod([Math.cos(a) * (r + 0.012), sgn * depth * 0.25, Math.sin(a) * (r + 0.012)], [Math.cos(a) * (r + 0.012), sgn * (depth / 2 + 0.012), Math.sin(a) * (r + 0.012)], 0.0035)
+      g.add(tr)
+    }
+  }
+  return g
+}
+
+const parts = {}
+const add = (name, obj) => { parts[name] = obj; scene.add(obj); return obj }
+const hardware = add('hardware', new THREE.Group())
+
+// grosse caisse : couchée, peau de frappe vers le batteur (+z)
+const kick = drum(0.28, 0.42, 10, { bottom: resoHead })
+kick.rotation.x = Math.PI / 2
+kick.position.set(0.02, 0.29, -0.62)
+add('kick', kick)
+for (const sx of [-1, 1]) hardware.add(rod([0.02 + sx * 0.2, 0.2, -0.72], [0.02 + sx * 0.36, 0.01, -0.62], 0.008))
+// pédale de grosse caisse
+const kp = new THREE.Group()
+kp.add(mesh(new RoundedBoxGeometry(0.09, 0.012, 0.26, 2, 0.004), darkMetal).translateX(0.05).translateY(0.03).translateZ(-0.2))
+kp.children[0].rotation.x = -0.18
+kp.add(rod([0.05, 0.03, -0.33], [0.05, 0.28, -0.36], 0.006))
+const beater = mesh(new THREE.SphereGeometry(0.028, 20, 14), felt); beater.position.set(0.05, 0.3, -0.37); kp.add(beater)
+hardware.add(kp)
+
+// toms sur la grosse caisse
+const tom1 = drum(0.14, 0.2, 6); tom1.position.set(-0.15, 0.78, -0.5); tom1.rotation.set(0.42, 0, 0.12); add('tom1', tom1)
+const tom2 = drum(0.155, 0.22, 6); tom2.position.set(0.24, 0.8, -0.52); tom2.rotation.set(0.42, 0, -0.14); add('tom2', tom2)
+hardware.add(rod([0.02, 0.57, -0.6], [-0.15, 0.7, -0.53], 0.012))
+hardware.add(rod([0.02, 0.57, -0.6], [0.24, 0.71, -0.55], 0.012))
+
+// tom basse sur pieds
+const floor = drum(0.2, 0.36, 8); floor.position.set(0.5, 0.5, -0.12); floor.rotation.set(0.12, 0, -0.08); add('floor', floor)
+for (let i = 0; i < 3; i++) {
+  const a = (i / 3) * Math.PI * 2 + 1
+  const x = 0.5 + Math.cos(a) * 0.24, z = -0.12 + Math.sin(a) * 0.24
+  hardware.add(rod([x, 0.55, z], [x + Math.cos(a) * 0.05, 0.02, z + Math.sin(a) * 0.05], 0.009))
+}
+
+// caisse claire sur son pied, fût chromé
+const snare = drum(0.17, 0.14, 10, { shell: chrome }); snare.position.set(-0.33, 0.62, -0.06); snare.rotation.set(0.16, 0, 0.1); add('snare', snare)
+tripod(hardware, -0.33, -0.08, 0.55, 0.2)
+
+// charleston : pied, cymbales, pédale
+const hhX = -0.66, hhZ = -0.2
+tripod(hardware, hhX, hhZ, 0.9, 0.22)
+const hh = new THREE.Group()
+const hhBottom = mesh(cymbalGeom(0.18, 0.2, 0.022), bronze); hhBottom.position.y = 0
+const hhTop = mesh(cymbalGeom(0.18, 0.2, 0.022), bronze); hhTop.rotation.x = Math.PI; hhTop.position.y = 0.035
+hh.add(hhBottom, hhTop)
+hh.add(rod([0, -0.02, 0], [0, 0.14, 0], 0.005))
+hh.position.set(hhX, 0.86, hhZ)
+add('hihat', hh)
+const pedal = new THREE.Group()
+const board = mesh(new RoundedBoxGeometry(0.09, 0.012, 0.26, 2, 0.004), darkMetal); board.rotation.x = -0.2; pedal.add(board)
+pedal.position.set(hhX - 0.2, 0.045, hhZ + 0.3)
+add('pedal', pedal)
+
+// crash et ride
+function cymbalOnStand(name, x, z, h, r, tiltX, tiltZ) {
+  tripod(hardware, x, z, h - 0.02, 0.26)
+  const g = new THREE.Group()
+  const c = mesh(cymbalGeom(r, 0.18, 0.03), bronze); g.add(c)
+  const nut = mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.03, 12), felt); nut.position.y = 0.045; g.add(nut)
+  g.position.set(x, h, z); g.rotation.set(tiltX, 0, tiltZ)
+  return add(name, g)
+}
+cymbalOnStand('crash', -0.5, -0.8, 1.2, 0.23, 0.3, 0.18)
+cymbalOnStand('ride', 0.82, -0.6, 1.08, 0.27, 0.3, -0.2)
+
+// sol qui reçoit les ombres
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.5 }))
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true
+add('ground', ground)
+
+const camera = new THREE.PerspectiveCamera(Number(P.get('fov') || 32), W / H, 0.1, 20)
+camera.position.set(0, Number(P.get('cy') || 2.35), Number(P.get('cz') || 2.05))
+camera.lookAt(0.04, Number(P.get('ly') || 0.55), -0.36)
+
+function setOnly(name) {
+  scene.traverse(o => { if (o.isMesh) o.material = o.userData.mat ?? o.material })
+  for (const [n, obj] of Object.entries(parts)) {
+    obj.traverse(o => {
+      if (!o.isMesh) return
+      o.userData.mat ??= o.material
+      if (name === null || n === name) { o.material = o.userData.mat }
+      else {
+        o.userData.hide ??= new THREE.MeshBasicMaterial({ colorWrite: false })
+        o.material = o.userData.hide
+      }
+    })
+  }
+}
+
+function project(name) {
+  const box = new THREE.Box3().setFromObject(parts[name])
+  const c = box.getCenter(new THREE.Vector3()).project(camera)
+  const pivot = parts[name].getWorldPosition(new THREE.Vector3()).project(camera)
+  return { cx: (c.x + 1) / 2 * W, cy: (1 - c.y) / 2 * H, px: (pivot.x + 1) / 2 * W, py: (1 - pivot.y) / 2 * H }
+}
+
+window.renderAll = () => { setOnly(null); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png') }
+window.renderPart = name => { setOnly(name); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png') }
+window.parts = Object.keys(parts)
+window.project = project
+window.ready = true
+</script></body></html>
