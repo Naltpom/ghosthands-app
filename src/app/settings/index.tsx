@@ -6,19 +6,15 @@ import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { restore } from '../../lib/billing'
 import { CONTACT_EMAIL, PLAY_SUBSCRIPTIONS_URL, SITE_URL } from '../../lib/config'
-import { TEMPOS } from '../../lib/prefs'
+import { LANG_NAMES, LOCALES, type Lang, type Translate } from '../../lib/i18n'
+import { LANG_PREFS, TEMPOS } from '../../lib/prefs'
 import { useSession } from '../../lib/session'
-import { savePrefs, usePrefs } from '../../lib/usePrefs'
+import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 import { TopBar } from '../../ui/TopBar'
 
-const LEGAL = [
-  { label: 'Terms of sale', path: 'terms' },
-  { label: 'Terms of use', path: 'use' },
-  { label: 'Privacy policy', path: 'privacy' },
-  { label: 'Legal notice', path: 'notice' },
-] as const
+const LEGAL = ['terms', 'use', 'privacy', 'notice'] as const
 
 const open = (url: string) => void WebBrowser.openBrowserAsync(url)
 
@@ -50,15 +46,16 @@ function Row({ label, value, onPress, danger, last, right }: {
     : <View style={style}>{body}</View>
 }
 
-function renewal(expires: string | null, renewing?: boolean): string | null {
+function renewal(t: Translate, lang: Lang, expires: string | null, renewing?: boolean): string | null {
   if (!expires) return null
-  const day = new Date(expires).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-  return renewing === false ? `Ends on ${day}` : `Renews on ${day}`
+  const day = new Date(expires).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'long', year: 'numeric' })
+  return t(renewing === false ? 'settings.ends' : 'settings.renews', { day })
 }
 
 export default function Settings() {
   const { user, entitlement, signIn, signOut, deleteAccount, reload } = useSession()
   const prefs = usePrefs()
+  const { t, lang } = useT()
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -66,7 +63,7 @@ export default function Settings() {
     if (busy) return
     setBusy(true)
     setNote(null)
-    try { setNote((await task()) ?? null) } catch (e) { setNote(e instanceof Error ? e.message : 'Something went wrong.') } finally { setBusy(false) }
+    try { setNote((await task()) ?? null) } catch (e) { setNote(e instanceof Error ? e.message : t('common.error')) } finally { setBusy(false) }
   }
 
   const manage = () => (entitlement.source === 'web' ? open(`${SITE_URL}/account`) : void Linking.openURL(PLAY_SUBSCRIPTIONS_URL))
@@ -74,55 +71,64 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title="Settings" />
+      <TopBar title={t('settings.title')} />
       <ScrollView contentContainerStyle={styles.content}>
         {user ? (
           <View style={styles.profile}>
             <View style={styles.avatar}><Text style={styles.avatarText}>{(user.name || user.email || '?').slice(0, 1).toUpperCase()}</Text></View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.name} numberOfLines={1}>{user.name || 'Your account'}</Text>
+              <Text style={styles.name} numberOfLines={1}>{user.name || t('settings.yourAccount')}</Text>
               <Text style={styles.rowValue} numberOfLines={1}>{user.email}</Text>
             </View>
             {entitlement.pro && <Text style={styles.pro}>PRO</Text>}
           </View>
         ) : (
           <View style={styles.signedOut}>
-            <Text style={styles.rowLabel}>Sign in to keep Pro on every device and manage your account.</Text>
-            <Button label={busy ? 'Please wait…' : 'Sign in'} disabled={busy} onPress={() => void run(async () => { await signIn() })} />
+            <Text style={styles.rowLabel}>{t('settings.signInText')}</Text>
+            <Button label={t(busy ? 'common.wait' : 'common.signIn')} disabled={busy} onPress={() => void run(async () => { await signIn() })} />
           </View>
         )}
 
         {note && <Text style={styles.note} accessibilityLiveRegion="polite">{note}</Text>}
 
         {user && (
-          <Group title="Account">
-            <Row label="Email" value={user.password_login === false ? `${user.email} · Google account` : user.email} />
-            {user.password_login !== false && <Row label="Password" value="Change your password" onPress={() => router.push('/settings/password')} />}
-            <Row label="Sign out" onPress={() => void run(signOut)} last />
+          <Group title={t('settings.account')}>
+            <Row label={t('settings.email')} value={user.password_login === false ? t('settings.googleAccount', { email: user.email ?? '' }) : user.email} />
+            {user.password_login !== false && <Row label={t('settings.password')} value={t('settings.passwordHint')} onPress={() => router.push('/settings/password')} />}
+            <Row label={t('settings.signOut')} onPress={() => void run(signOut)} last />
           </Group>
         )}
 
-        <Group title="Subscription">
-          <Row label={entitlement.pro ? 'Ghost Hands Pro' : 'Free plan'}
-            value={entitlement.pro ? (entitlement.source === 'web' ? 'From music.chapote.fr' : renewal(entitlement.expires_at, entitlement.renewing)) : 'Previews of Pro songs'}
-            onPress={entitlement.pro ? undefined : () => router.push('/pro')} right={entitlement.pro ? undefined : <Text style={styles.goPro}>Go Pro</Text>} />
-          {entitlement.pro && <Row label="Manage subscription" value={entitlement.source === 'web' ? 'On music.chapote.fr' : 'In Google Play'} onPress={manage} />}
-          <Row label="Restore purchases" last onPress={() => void run(async () => {
+        <Group title={t('settings.subscription')}>
+          <Row label={t(entitlement.pro ? 'settings.pro' : 'settings.free')}
+            value={entitlement.pro ? (entitlement.source === 'web' ? t('settings.fromWeb') : renewal(t, lang, entitlement.expires_at, entitlement.renewing)) : t('settings.freeHint')}
+            onPress={entitlement.pro ? undefined : () => router.push('/pro')} right={entitlement.pro ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
+          {entitlement.pro && <Row label={t('settings.manage')} value={t(entitlement.source === 'web' ? 'settings.manageWeb' : 'settings.manageGoogle')} onPress={manage} />}
+          <Row label={t('settings.restore')} last onPress={() => void run(async () => {
             if (!user && !(await signIn())) return
             await restore()
             await reload()
-            return 'Purchases restored.'
+            return t('settings.restored')
           })} />
         </Group>
 
-        <Group title="Practice">
-          <Row label="Metronome" value="Click on by default" right={
-            <Switch value={prefs.metronome} onValueChange={v => savePrefs({ metronome: v })} accessibilityLabel="Metronome on by default"
+        <Group title={t('settings.preferences')}>
+          <View style={[styles.row, styles.rowLine, styles.stack]}>
+            <Text style={styles.rowLabel}>{t('settings.language')}</Text>
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              {LANG_PREFS.map(l => (
+                <Button key={l} label={l === 'system' ? t('settings.langSystem') : LANG_NAMES[l]} kind={prefs.lang === l ? 'chipOn' : 'chip'}
+                  style={{ flex: 1, paddingHorizontal: 8 }} onPress={() => savePrefs({ lang: l })} />
+              ))}
+            </View>
+          </View>
+          <Row label={t('settings.metronome')} value={t('settings.metronomeHint')} right={
+            <Switch value={prefs.metronome} onValueChange={v => savePrefs({ metronome: v })} accessibilityLabel={t('settings.metronomeLabel')}
               trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.strong} />} />
-          <View style={[styles.row, { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}>
+          <View style={[styles.row, styles.stack]}>
             <View>
-              <Text style={styles.rowLabel}>Starting tempo</Text>
-              <Text style={styles.rowValue}>Speed of a song when you open it</Text>
+              <Text style={styles.rowLabel}>{t('settings.tempo')}</Text>
+              <Text style={styles.rowValue}>{t('settings.tempoHint')}</Text>
             </View>
             <View style={styles.chips} accessibilityRole="radiogroup">
               {TEMPOS.map(t => (
@@ -133,15 +139,15 @@ export default function Settings() {
           </View>
         </Group>
 
-        <Group title="About">
-          {LEGAL.map(l => <Row key={l.path} label={l.label} onPress={() => open(`${SITE_URL}/legal/${l.path}`)} />)}
-          <Row label="Contact" value={CONTACT_EMAIL} onPress={() => void Linking.openURL(`mailto:${CONTACT_EMAIL}`)} />
-          <Row label="Version" value={version || null} last />
+        <Group title={t('settings.about')}>
+          {LEGAL.map(l => <Row key={l} label={t(`settings.${l}`)} onPress={() => open(`${SITE_URL}/legal/${l}`)} />)}
+          <Row label={t('settings.contact')} value={CONTACT_EMAIL} onPress={() => void Linking.openURL(`mailto:${CONTACT_EMAIL}`)} />
+          <Row label={t('settings.version')} value={version || null} last />
         </Group>
 
         {user && (
-          <Group title="Danger zone">
-            <Row label="Delete account" value="Confirmed on music.chapote.fr" danger last onPress={() => void deleteAccount()} />
+          <Group title={t('settings.danger')}>
+            <Row label={t('settings.delete')} value={t('settings.deleteHint')} danger last onPress={() => void deleteAccount()} />
           </Group>
         )}
       </ScrollView>
@@ -168,4 +174,5 @@ const styles = StyleSheet.create({
   chevron: { color: colors.mute, fontSize: 22 },
   goPro: { color: colors.accent, fontWeight: '700' },
   chips: { flexDirection: 'row', gap: 8 },
+  stack: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
 })

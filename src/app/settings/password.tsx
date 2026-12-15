@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { changePassword } from '../../lib/account'
+import { ApiError } from '../../lib/api'
+import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
 import { colors } from '../../ui/theme'
@@ -14,6 +16,7 @@ export default function Password() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const { t } = useT()
 
   const submit = async () => {
     setBusy(true)
@@ -22,7 +25,8 @@ export default function Password() {
       await changePassword(current, next)
       setDone(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.')
+      const status = e instanceof ApiError ? e.status : 0
+      setError(t(status === 403 ? 'password.wrong' : status === 422 ? 'password.short' : status === 429 ? 'password.tooMany' : 'common.error'))
     } finally {
       setBusy(false)
     }
@@ -30,22 +34,22 @@ export default function Password() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <TopBar title="Password" />
+      <TopBar title={t('password.title')} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {done ? (
           <>
-            <Text style={styles.text} accessibilityLiveRegion="polite">Your password was changed. Your other devices were signed out.</Text>
-            <Button label="Done" onPress={() => router.back()} />
+            <Text style={styles.text} accessibilityLiveRegion="polite">{t('password.changed')}</Text>
+            <Button label={t('common.done')} onPress={() => router.back()} />
           </>
         ) : (
           <>
-            <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password"
+            <Field label={t('password.current')} value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password"
               textContentType="password" autoFocus />
-            <Field label="New password" value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password"
-              textContentType="newPassword" hint="At least 8 characters." onSubmitEditing={() => void submit()} />
+            <Field label={t('password.new')} value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password"
+              textContentType="newPassword" hint={t('password.newHint')} onSubmitEditing={() => void submit()} />
             {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
-            <Button label={busy ? 'Please wait…' : 'Change password'} disabled={busy || !current || next.length < 8} onPress={() => void submit()} />
-            <Text style={styles.small}>Forgot it? Reset it on music.chapote.fr from the sign-in page.</Text>
+            <Button label={t(busy ? 'common.wait' : 'password.submit')} disabled={busy || !current || next.length < 8} onPress={() => void submit()} />
+            <Text style={styles.small}>{t('password.forgot')}</Text>
           </>
         )}
       </ScrollView>

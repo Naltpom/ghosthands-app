@@ -8,11 +8,13 @@ import { Button } from '../ui/Button'
 import { MySongs } from '../ui/MySongs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
+import { useT } from '../lib/usePrefs'
 
 export default function Catalog() {
   const { user, entitlement, signIn } = useSession()
+  const { t } = useT()
   const [sheets, setSheets] = useState<SheetSummary[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<'catalog.error' | null>(null)
   const [query, setQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [tab, setTab] = useState<'library' | 'mine'>('library')
@@ -22,7 +24,7 @@ export default function Catalog() {
       setSheets(await fetchCatalog('batterie'))
       setError(null)
     } catch {
-      setError('Could not load the songs. Check your connection.')
+      setError('catalog.error')
     }
   }, [])
 
@@ -42,44 +44,44 @@ export default function Catalog() {
             ? <Pressable accessibilityRole="button" accessibilityLabel="Pro" onPress={() => router.push('/pro')} hitSlop={12}>
                 <Text style={styles.pro}>PRO</Text>
               </Pressable>
-            : <Button label="Go Pro" kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
-          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}
+            : <Button label={t('common.goPro')} kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
+          <Pressable accessibilityRole="button" accessibilityLabel={t('catalog.settings')} onPress={() => router.push('/settings')}
             style={({ pressed }) => [styles.account, pressed && { opacity: 0.75 }]}>
             <Icon name="user" size={22} color={colors.text} />
           </Pressable>
         </View>
       </View>
       <View style={styles.segments} accessibilityRole="tablist">
-        {([['library', 'Ghost Hands'], ['mine', 'My songs']] as const).map(([id, label]) => (
+        {([['library', 'compose.tabLibrary'], ['mine', 'compose.tabMine']] as const).map(([id, label]) => (
           <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)}
             style={[styles.segment, tab === id && styles.segmentOn]}>
-            <Text style={[styles.segmentText, tab === id && styles.segmentTextOn]}>{label}</Text>
+            <Text style={[styles.segmentText, tab === id && styles.segmentTextOn]}>{t(label)}</Text>
           </Pressable>
         ))}
       </View>
       {tab === 'mine' ? <MySongs /> : (<>
-      <TextInput value={query} onChangeText={setQuery} placeholder="Song, artist…" placeholderTextColor={colors.mute}
-        accessibilityLabel="Search" style={styles.search} autoCorrect={false} />
+      <TextInput value={query} onChangeText={setQuery} placeholder={t('catalog.searchHint')} placeholderTextColor={colors.mute}
+        accessibilityLabel={t('catalog.search')} style={styles.search} autoCorrect={false} />
       <View style={styles.tabs}>
-        <Button label="Drums" kind="chipOn" onPress={() => {}} />
-        <Button label="Piano · soon" kind="chip" disabled onPress={() => {}} />
-        <Button label="Violin · soon" kind="chip" disabled onPress={() => {}} />
+        <Button label={t('common.drums')} kind="chipOn" onPress={() => {}} />
+        <Button label={t('catalog.piano')} kind="chip" disabled onPress={() => {}} />
+        <Button label={t('catalog.violin')} kind="chip" disabled onPress={() => {}} />
       </View>
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={styles.error}>{t(error)}</Text>}
       {!sheets && !error
         ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
         : (
           <FlatList data={shown} keyExtractor={s => String(s.id)} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}
             refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
               onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
-            ListEmptyComponent={sheets ? <Text style={styles.empty}>No song found.</Text> : undefined}
+            ListEmptyComponent={sheets ? <Text style={styles.empty}>{t('catalog.empty')}</Text> : undefined}
             ListFooterComponent={!user ? (
               <Pressable accessibilityRole="button" onPress={() => void signIn()} style={styles.signIn}>
-                <Text style={styles.signInText}>Already Pro on music.chapote.fr? Sign in</Text>
+                <Text style={styles.signInText}>{t('catalog.signIn')}</Text>
               </Pressable>
             ) : (
               <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={styles.signIn}>
-                <Text style={styles.signInText}>{user.email ?? user.name} · Settings</Text>
+                <Text style={styles.signInText}>{t('catalog.account', { name: user.email ?? user.name ?? '' })}</Text>
               </Pressable>
             )}
             renderItem={({ item }) => (
@@ -90,7 +92,7 @@ export default function Catalog() {
                   <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
                   {!!item.composer && <Text style={styles.sub} numberOfLines={1}>{item.composer}</Text>}
                 </View>
-                <Text style={[styles.tag, { color: item.free ? colors.free : colors.mute }]}>{item.free ? 'Free' : 'Pro'}</Text>
+                <Text style={[styles.tag, { color: item.free ? colors.free : colors.mute }]}>{t(item.free ? 'catalog.free' : 'catalog.pro')}</Text>
               </Pressable>
             )} />
         )}

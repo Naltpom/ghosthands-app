@@ -6,23 +6,21 @@ import { ApiError } from '../../lib/api'
 import type { Composition } from '../../lib/compose'
 import { getComposition, submitComposition, withdrawSubmission } from '../../lib/compositions'
 import { useSession } from '../../lib/session'
+import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 
-const CONSENT = 'I wrote this drum part myself. Ghost Hands may play it, record it and publish it in its videos on its own '
-  + 'accounts (Instagram, TikTok, YouTube and others), for free and with no time limit, credited under the name above. '
-  + 'I can withdraw it until it is selected; videos already published stay online.'
-
 const STATUS = {
-  pending: { title: 'Suggested', text: 'Ghost Hands listens to every suggestion. If yours is picked, it becomes a video on the Ghost Hands accounts.' },
-  selected: { title: 'Selected', text: 'Your song was picked for the Ghost Hands accounts. It will be credited under your name.' },
-  declined: { title: 'Not selected this time', text: 'You can change your song and suggest it again.' },
-}
+  pending: ['submit.pendingTitle', 'submit.pendingText'],
+  selected: ['submit.selectedTitle', 'submit.selectedText'],
+  declined: ['submit.declinedTitle', 'submit.declinedText'],
+} as const
 
 export default function Submit() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { user } = useSession()
+  const { t } = useT()
   const [comp, setComp] = useState<Composition | null>(null)
   const [credit, setCredit] = useState('')
   const [agreed, setAgreed] = useState(false)
@@ -33,14 +31,14 @@ export default function Submit() {
     getComposition(Number(id)).then(c => {
       setComp(c)
       setCredit(c.submission?.credit_name ?? user?.name ?? '')
-    }, () => setMessage('This song could not be loaded.'))
-  }, [id, user?.name])
+    }, () => setMessage(t('common.songError')))
+  }, [id, user?.name, t])
 
   const run = async (task: () => Promise<void>) => {
     setBusy(true)
     setMessage(null)
     try { await task() } catch (e) {
-      setMessage(e instanceof ApiError && e.status === 403 ? 'Suggesting songs is part of Pro.' : 'Something went wrong. Try again.')
+      setMessage(t(e instanceof ApiError && e.status === 403 ? 'submit.proOnly' : 'common.error'))
     } finally { setBusy(false) }
   }
 
@@ -60,45 +58,43 @@ export default function Submit() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label="Close" glyph="×" /></View>
+      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
       {!comp ? (message ? <Text style={styles.sub}>{message}</Text> : <ActivityIndicator color={colors.accent} />) : (
         <>
           <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8 }}>
-              <Text style={styles.kicker}>GHOST HANDS</Text>
-              <Text style={styles.h1} accessibilityRole="header">Get your song played</Text>
-              <Text style={styles.sub}>
-                Suggest “{comp.title}” for the Ghost Hands accounts. The best songs become videos, played by the ghost hands, with your name on them.
-              </Text>
+              <Text style={styles.kicker}>{t('submit.kicker')}</Text>
+              <Text style={styles.h1} accessibilityRole="header">{t('submit.title')}</Text>
+              <Text style={styles.sub}>{t('submit.intro', { title: comp.title })}</Text>
             </View>
 
             {sub && (
               <View style={[styles.state, sub.status === 'selected' && { borderColor: colors.free }]} accessibilityLiveRegion="polite">
-                <Text style={[styles.stateTitle, sub.status === 'selected' && { color: colors.free }]}>{STATUS[sub.status].title}</Text>
-                <Text style={styles.stateText}>{STATUS[sub.status].text}</Text>
-                {changed && <Text style={styles.stateText}>You changed the song since: suggest it again to send this version.</Text>}
-                {sub.status === 'pending' && <Button label="Withdraw" kind="chip" disabled={busy} onPress={() => void withdraw()} />}
+                <Text style={[styles.stateTitle, sub.status === 'selected' && { color: colors.free }]}>{t(STATUS[sub.status][0])}</Text>
+                <Text style={styles.stateText}>{t(STATUS[sub.status][1])}</Text>
+                {changed && <Text style={styles.stateText}>{t('submit.changed')}</Text>}
+                {sub.status === 'pending' && <Button label={t('submit.withdraw')} kind="chip" disabled={busy} onPress={() => void withdraw()} />}
               </View>
             )}
 
             {canSend && (
               <>
                 <View style={{ gap: 10 }}>
-                  <Text style={styles.label} nativeID="credit-label">Credit me as</Text>
-                  <TextInput value={credit} onChangeText={setCredit} maxLength={80} placeholder="Your name or alias" placeholderTextColor={colors.mute}
+                  <Text style={styles.label} nativeID="credit-label">{t('submit.credit')}</Text>
+                  <TextInput value={credit} onChangeText={setCredit} maxLength={80} placeholder={t('submit.creditHint')} placeholderTextColor={colors.mute}
                     accessibilityLabelledBy="credit-label" style={styles.input} />
                 </View>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={styles.consent}>
                   <View style={[styles.box, agreed && styles.boxOn]}>{agreed && <Text style={styles.tick}>✓</Text>}</View>
-                  <Text style={styles.consentText}>{CONSENT}</Text>
+                  <Text style={styles.consentText}>{t('submit.consent')}</Text>
                 </Pressable>
               </>
             )}
             {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
           </ScrollView>
           {canSend
-            ? <Button label={busy ? 'Sending…' : sub ? 'Suggest again' : 'Suggest my song'} disabled={busy || !agreed || !credit.trim()} onPress={() => void submit()} />
-            : <Button label="Back to my song" kind="ghost" onPress={() => router.back()} />}
+            ? <Button label={t(busy ? 'submit.sending' : sub ? 'submit.again' : 'submit.send')} disabled={busy || !agreed || !credit.trim()} onPress={() => void submit()} />
+            : <Button label={t('submit.back')} kind="ghost" onPress={() => router.back()} />}
         </>
       )}
     </SafeAreaView>

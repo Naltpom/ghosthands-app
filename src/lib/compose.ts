@@ -32,15 +32,12 @@ export const MAX_BPM = 240
 export const TIME_SIGNATURES = [2, 3, 4, 5, 6, 7]
 export const CONSENT_TERMS = '2026-12-15'
 
-export const LANE_SHORT = ['Pedal', 'HH', 'Crash', 'Snare', 'Tom 1', 'Tom 2', 'Floor', 'Ride', 'Kick'] as const
 export const LANE_PITCH = [44, 42, 49, 38, 48, 47, 43, 51, 36]
 const LANE_ELEMENT = ['charleston_pied', 'charleston', 'crash', 'caisse_claire', 'tom_aigu', 'tom_medium', 'tom_basse', 'ride', 'grosse_caisse']
 export const LANE_LIMB: Limb[] = ['LF', 'RH', 'RH', 'LH', 'RH', 'RH', 'RH', 'RH', 'RF']
 
 export type Dynamic = 'ghost' | 'normal' | 'accent'
-export const DYNAMICS: { id: Dynamic; label: string; velocity: number }[] = [
-  { id: 'ghost', label: 'Ghost', velocity: 50 }, { id: 'normal', label: 'Normal', velocity: 96 }, { id: 'accent', label: 'Accent', velocity: 124 },
-]
+export const DYNAMICS: { id: Dynamic; velocity: number }[] = [{ id: 'ghost', velocity: 50 }, { id: 'normal', velocity: 96 }, { id: 'accent', velocity: 124 }]
 export const velocityOf = (d: Dynamic) => DYNAMICS.find(x => x.id === d)!.velocity
 export const dynamicOf = (velocity: number): Dynamic => (velocity < 70 ? 'ghost' : velocity < 115 ? 'normal' : 'accent')
 
@@ -134,7 +131,7 @@ export function tapTempo(taps: number[]): number | null {
 }
 
 /** La composition au format du lecteur : mêmes pistes, membres, sections de 4 mesures. */
-export function toSheetNotes(d: Draft & { id?: number }): SheetNotes {
+export function toSheetNotes(d: Draft & { id?: number }, barsLabel = (a: number, b: number) => `Bars ${a}–${b}`): SheetNotes {
   const step = stepSeconds(d)
   const perBar = stepsPerBar(d)
   const duration = d.bars * perBar * step
@@ -145,7 +142,7 @@ export function toSheetNotes(d: Draft & { id?: number }): SheetNotes {
   const sections: [number, string][] = []
   if (d.bars > 4) {
     for (let bar = 0; bar < d.bars; bar += 4) {
-      sections.push([Math.round(bar * perBar * step * 1000) / 1000, `Bars ${bar + 1}–${Math.min(d.bars, bar + 4)}`])
+      sections.push([Math.round(bar * perBar * step * 1000) / 1000, barsLabel(bar + 1, Math.min(d.bars, bar + 4))])
     }
   }
   return {

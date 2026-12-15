@@ -3,15 +3,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
-import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMB_LABELS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
+import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
+import { useT } from '../../lib/usePrefs'
 
 export default function Song() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { entitlement } = useSession()
+  const { t } = useT()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
 
@@ -26,13 +28,13 @@ export default function Song() {
   return (
     <SafeAreaView style={styles.screen}>
       <BackButton />
-      {error && <Text style={styles.sub}>This song could not be loaded.</Text>}
+      {error && <Text style={styles.sub}>{t('common.songError')}</Text>}
       {!data && !error && <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
       {data && (
         <>
           <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }}>
             <View style={{ gap: 6 }}>
-              <Text style={styles.kicker}>DRUMS</Text>
+              <Text style={styles.kicker}>{t('song.kicker')}</Text>
               <Text style={styles.h1} accessibilityRole="header">{data.title}</Text>
               <Text style={styles.sub}>
                 {[data.composer, `${Math.round(baseBpm(data))} BPM`, data.time_signature, formatTime(total)].filter(Boolean).join(' · ')}
@@ -42,18 +44,18 @@ export default function Song() {
               {LIMBS.map(l => (
                 <View key={l} style={styles.limb}>
                   <View style={[styles.dot, { backgroundColor: LIMB_COLORS[l] }]} />
-                  <Text style={styles.limbLabel}>{LIMB_LABELS[l]}</Text>
+                  <Text style={styles.limbLabel}>{t(`limb.${l}`)}</Text>
                   <Text style={styles.limbCount}>{counts[l]}</Text>
                 </View>
               ))}
             </View>
             {!data.full && (
               <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
-                <Text style={styles.previewText}>Preview: the first {Math.round(data.duration)} s. Go Pro for the whole song.</Text>
+                <Text style={styles.previewText}>{t('song.preview', { s: Math.round(data.duration) })}</Text>
               </Pressable>
             )}
             <View style={{ gap: 8 }}>
-              <Text style={styles.h2}>Sections</Text>
+              <Text style={styles.h2}>{t('song.sections')}</Text>
               {sections.map((s, i) => (
                 <Pressable key={`${s.start}-${i}`} accessibilityRole="button" style={styles.section}
                   onPress={() => router.push({ pathname: '/play/[id]', params: { id, section: String(i) } })}>
@@ -63,7 +65,7 @@ export default function Song() {
               ))}
             </View>
           </ScrollView>
-          <Button label="Practice" onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
+          <Button label={t('song.practice')} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
         </>
       )}
     </SafeAreaView>

@@ -8,7 +8,7 @@ import { getComposition } from '../../lib/compositions'
 import { DrumPlayer } from '../../lib/drums'
 import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
-import { loadPrefs } from '../../lib/usePrefs'
+import { loadPrefs, useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
@@ -20,6 +20,7 @@ import { colors } from '../../ui/theme'
 export default function Play() {
   const { id, section, mine } = useLocalSearchParams<{ id: string; section?: string; mine?: string }>()
   const { entitlement } = useSession()
+  const { t } = useT()
   const insets = useSafeAreaInsets()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
@@ -35,7 +36,7 @@ export default function Play() {
   const player = useRef<DrumPlayer | null>(null)
 
   useEffect(() => {
-    const load = mine ? getComposition(Number(id)).then(toSheetNotes) : fetchNotes(Number(id), entitlement.pro)
+    const load = mine ? getComposition(Number(id)).then(c => toSheetNotes(c, (a, b) => t('compose.barsRange', { a, b }))) : fetchNotes(Number(id), entitlement.pro)
     Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
       setData(d)
       setBpm(clampBpm((baseBpm(d) * prefs.tempo) / 100, baseBpm(d)))
@@ -117,13 +118,13 @@ export default function Play() {
     else { p.seek(to); setClock({ wallMs: Date.now(), song: to, rate: 0 }) }
   }
 
-  if (error) return <SafeAreaView style={styles.screen}><BackButton /><Text style={styles.sub}>This song could not be loaded.</Text></SafeAreaView>
+  if (error) return <SafeAreaView style={styles.screen}><BackButton /><Text style={styles.sub}>{t('common.songError')}</Text></SafeAreaView>
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
   const pct = Math.round((bpm / base) * 100)
-  const modeLabel = MODES.find(m => m.id === mode)?.label ?? 'All'
+  const modeLabel = t(MODES.find(m => m.id === mode)?.label ?? 'mode.all')
   const summary = [
-    sectionIdx === null ? 'Whole song' : `${sections[sectionIdx].name} (loop)`,
+    sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
     `${pct}%`,
     mode === 'all' ? null : modeLabel,
   ].filter(Boolean).join(' · ')
@@ -136,7 +137,7 @@ export default function Play() {
           <BackButton />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
-            <Text style={styles.sub} numberOfLines={1}>{data.composer ?? 'Drums'}</Text>
+            <Text style={styles.sub} numberOfLines={1}>{data.composer ?? t('common.drums')}</Text>
           </View>
         </View>
         <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -144,12 +145,12 @@ export default function Play() {
         </View>
         {!data.full && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
-            <Text style={styles.previewText}>Preview: first {Math.round(data.duration)} s</Text>
-            <Text style={styles.previewCta}>Go Pro ›</Text>
+            <Text style={styles.previewText}>{t('play.preview', { s: Math.round(data.duration) })}</Text>
+            <Text style={styles.previewCta}>{t('play.goPro')}</Text>
           </Pressable>
         )}
         <View style={styles.bar}>
-          <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} accessibilityState={{ disabled: !ready, busy: !ready }}
+          <Pressable accessibilityRole="button" accessibilityLabel={t(playing ? 'play.pause' : 'play.play')} accessibilityState={{ disabled: !ready, busy: !ready }}
             disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))}
             style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
             {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
@@ -157,12 +158,12 @@ export default function Play() {
           <Scrubber clock={clock} start={range.start} end={range.end} total={total} onSeek={seekTo} />
         </View>
       </SafeAreaView>
-      <Sheet title="Practice settings" summary={summary}>
+      <Sheet title={t('play.settings')} summary={summary}>
         {sections.length > 1 && (
           <View style={styles.group}>
-            <Text style={styles.label}>Section</Text>
+            <Text style={styles.label}>{t('play.section')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-              <Button label="Whole song" kind={sectionIdx === null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
+              <Button label={t('play.wholeSong')} kind={sectionIdx === null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
               {sections.map((s, i) => (
                 <Button key={`${s.start}-${i}`} label={s.name} kind={sectionIdx === i ? 'chipOn' : 'chip'} onPress={() => pickSection(i)} />
               ))}
@@ -170,29 +171,29 @@ export default function Play() {
           </View>
         )}
         <View style={styles.group}>
-          <Text style={styles.label}>You play</Text>
+          <Text style={styles.label}>{t('play.youPlay')}</Text>
           <View style={styles.wrap}>
-            {MODES.map(m => <Button key={m.id} label={m.label} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
+            {MODES.map(m => <Button key={m.id} label={t(m.label)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
           </View>
         </View>
         <View style={styles.group}>
           <View style={styles.between}>
-            <Text style={styles.label}>Tempo</Text>
+            <Text style={styles.label}>{t('play.tempo')}</Text>
             <Text style={styles.bpm}>{bpm} BPM <Text style={styles.sub}>{pct}%</Text></Text>
           </View>
           <View style={styles.row}>
-            <Button label="−" kind="chip" accessibilityLabel="Slower" style={styles.round} onPress={() => changeBpm(bpm - 5)} />
+            <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => changeBpm(bpm - 5)} />
             {[50, 75, 100].map(p => (
               <Button key={p} label={`${p}%`} kind={pct === p ? 'chipOn' : 'chip'} style={{ flex: 1, paddingHorizontal: 0 }}
                 onPress={() => changeBpm((base * p) / 100)} />
             ))}
-            <Button label="+" kind="chip" accessibilityLabel="Faster" style={styles.round} onPress={() => changeBpm(bpm + 5)} />
+            <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => changeBpm(bpm + 5)} />
           </View>
         </View>
         <View style={styles.toggles}>
-          <Toggle label="Mute my part" hint="Hear only the other limbs" value={muteMine} onChange={setMuteMine} />
+          <Toggle label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine} onChange={setMuteMine} />
           <View style={styles.divider} />
-          <Toggle label="Metronome" value={metronome} onChange={setMetronome} />
+          <Toggle label={t('play.metronome')} value={metronome} onChange={setMetronome} />
         </View>
       </Sheet>
     </View>

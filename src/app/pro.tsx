@@ -7,25 +7,27 @@ import { useSession } from '../lib/session'
 import { BackButton } from '../ui/BackButton'
 import { Button } from '../ui/Button'
 import { colors } from '../ui/theme'
+import { useT } from '../lib/usePrefs'
 
-const PERKS = ['Every drum song, in full', 'Tempo from 30% to 100%', 'Hands, feet or a single limb', 'Loop any section']
+const PERKS = ['pro.perk1', 'pro.perk2', 'pro.perk3', 'pro.perk4'] as const
 
 export default function Pro() {
   const { user, entitlement, signIn, reload } = useSession()
+  const { t } = useT()
   const [plans, setPlans] = useState<Plan[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    loadPlans().then(p => { setPlans(p); setPicked(p[0]?.basePlanId ?? null) }, () => setPlans([]))
+    loadPlans(t).then(p => { setPlans(p); setPicked(p[0]?.basePlanId ?? null) }, () => setPlans([]))
     return closeStore
-  }, [])
+  }, [t])
 
   const run = async (task: () => Promise<void>) => {
     setBusy(true)
     setMessage(null)
-    try { await task() } catch (e) { setMessage(e instanceof Error ? e.message : 'Something went wrong.') } finally { setBusy(false) }
+    try { await task() } catch (e) { setMessage(e instanceof Error ? e.message : t('common.error')) } finally { setBusy(false) }
   }
 
   const subscribe = () => run(async () => {
@@ -39,18 +41,18 @@ export default function Pro() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label="Close" glyph="×" /></View>
+      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
       <View style={{ gap: 8 }}>
-        <Text style={styles.h1} accessibilityRole="header">{entitlement.pro ? 'You are Pro' : 'Play every song'}</Text>
-        <Text style={styles.sub}>Full songs, your tempo, one limb at a time.</Text>
+        <Text style={styles.h1} accessibilityRole="header">{t(entitlement.pro ? 'pro.titlePro' : 'pro.title')}</Text>
+        <Text style={styles.sub}>{t('pro.sub')}</Text>
       </View>
       <View style={{ gap: 14 }}>
-        {PERKS.map(p => <Text key={p} style={styles.perk}><Text style={{ color: colors.free }}>✓  </Text>{p}</Text>)}
+        {PERKS.map(p => <Text key={p} style={styles.perk}><Text style={{ color: colors.free }}>✓  </Text>{t(p)}</Text>)}
       </View>
       {!entitlement.pro && (
         <View style={{ gap: 10 }}>
           {plans === null && <ActivityIndicator color={colors.accent} />}
-          {plans?.length === 0 && <Text style={styles.sub}>Subscriptions are not available on this device yet.</Text>}
+          {plans?.length === 0 && <Text style={styles.sub}>{t('pro.unavailable')}</Text>}
           {plans?.map(p => (
             <Pressable key={p.basePlanId} accessibilityRole="radio" accessibilityState={{ checked: picked === p.basePlanId }}
               onPress={() => setPicked(p.basePlanId)} style={[styles.plan, picked === p.basePlanId && styles.planOn]}>
@@ -66,14 +68,14 @@ export default function Pro() {
       <View style={{ flex: 1 }} />
       {message && <Text style={styles.error}>{message}</Text>}
       {entitlement.pro
-        ? <Text style={styles.sub}>{entitlement.source === 'web' ? 'Subscription from music.chapote.fr.' : 'Manage it in Google Play.'}</Text>
-        : <Button label={busy ? 'Please wait…' : user ? 'Subscribe' : 'Sign in and subscribe'} disabled={busy || !picked} onPress={() => void subscribe()} />}
+        ? <Text style={styles.sub}>{t(entitlement.source === 'web' ? 'pro.fromWeb' : 'pro.manageGoogle')}</Text>
+        : <Button label={t(busy ? 'common.wait' : user ? 'pro.subscribe' : 'pro.signInSubscribe')} disabled={busy || !picked} onPress={() => void subscribe()} />}
       <View style={styles.links}>
-        <Text style={styles.link} onPress={() => void run(async () => { if (!user && !(await signIn())) return; await restore(); await reload() })}>Restore purchases</Text>
+        <Text style={styles.link} onPress={() => void run(async () => { if (!user && !(await signIn())) return; await restore(); await reload() })}>{t('pro.restore')}</Text>
         {user
-          ? <Text style={styles.link} onPress={() => router.push('/settings')}>Account settings</Text>
-          : <Text style={styles.link} onPress={() => void run(async () => { await signIn() })}>Sign in</Text>}
-        <Text style={styles.link} onPress={() => void Linking.openURL('https://music.chapote.fr/legal/terms')}>Terms</Text>
+          ? <Text style={styles.link} onPress={() => router.push('/settings')}>{t('pro.accountSettings')}</Text>
+          : <Text style={styles.link} onPress={() => void run(async () => { await signIn() })}>{t('common.signIn')}</Text>}
+        <Text style={styles.link} onPress={() => void Linking.openURL('https://music.chapote.fr/legal/terms')}>{t('pro.terms')}</Text>
       </View>
     </SafeAreaView>
   )

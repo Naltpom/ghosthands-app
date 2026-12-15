@@ -5,18 +5,21 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import { MAX_BPM, MIN_BPM, starterBeat, tapTempo, TIME_SIGNATURES, type Draft } from '../../lib/compose'
 import { createComposition } from '../../lib/compositions'
+import type { Key } from '../../lib/i18n'
+import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 
-const INSTRUMENTS = [
-  { id: 'drums', label: 'Drums', ready: true },
-  { id: 'piano', label: 'Piano', ready: false },
-  { id: 'guitar', label: 'Guitar', ready: false },
+const INSTRUMENTS: { id: string; label: Key; ready: boolean }[] = [
+  { id: 'drums', label: 'common.drums', ready: true },
+  { id: 'piano', label: 'compose.piano', ready: false },
+  { id: 'guitar', label: 'compose.guitar', ready: false },
 ]
 const BARS = 4
 
 export default function NewSong() {
+  const { t } = useT()
   const [title, setTitle] = useState('')
   const [bpm, setBpm] = useState(100)
   const [beats, setBeats] = useState(4)
@@ -39,83 +42,82 @@ export default function NewSong() {
     setBusy(true)
     setMessage(null)
     const shape = { beats_per_bar: beats, steps_per_beat: spb, bars: BARS }
-    const draft: Draft = { title: title.trim() || 'Untitled', bpm, ...shape, notes: starter ? starterBeat(shape) : [] }
+    const draft: Draft = { title: title.trim() || t('compose.untitled'), bpm, ...shape, notes: starter ? starterBeat(shape) : [] }
     try {
       const c = await createComposition(draft)
       router.replace(`/compose/${c.id}`)
     } catch (e) {
-      setMessage(e instanceof ApiError && e.status === 403 ? 'Writing songs is part of Pro.'
-        : e instanceof ApiError && e.status === 409 ? 'You reached the number of songs you can keep. Delete one first.'
-          : 'Could not create the song. Check your connection.')
+      setMessage(t(e instanceof ApiError && e.status === 403 ? 'compose.proOnly'
+        : e instanceof ApiError && e.status === 409 ? 'compose.tooMany' : 'compose.createError'))
       setBusy(false)
     }
   }
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label="Close" glyph="×" /></View>
+      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
       <ScrollView contentContainerStyle={{ gap: 26, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
-          <Text style={styles.h1} accessibilityRole="header">New song</Text>
-          <Text style={styles.sub}>Pick an instrument, name it, set the pulse. You place the notes next.</Text>
+          <Text style={styles.h1} accessibilityRole="header">{t('compose.newTitle')}</Text>
+          <Text style={styles.sub}>{t('compose.newIntro')}</Text>
         </View>
 
         <View style={styles.group}>
-          <Text style={styles.label}>Instrument</Text>
+          <Text style={styles.label}>{t('compose.instrument')}</Text>
           <View style={styles.row} accessibilityRole="radiogroup">
             {INSTRUMENTS.map(i => (
               <Pressable key={i.id} accessibilityRole="radio" accessibilityState={{ checked: i.ready, disabled: !i.ready }} disabled={!i.ready}
-                accessibilityLabel={i.ready ? i.label : `${i.label}, soon`} style={[styles.instrument, i.ready ? styles.instrumentOn : styles.instrumentOff]}>
-                <Text style={[styles.instrumentName, i.ready && { color: colors.bg }]}>{i.label}</Text>
-                <Text style={[styles.instrumentSub, i.ready && { color: colors.bg }]}>{i.ready ? '9 pieces' : 'Soon'}</Text>
+                accessibilityLabel={i.ready ? t(i.label) : t('compose.soonLabel', { name: t(i.label) })} style={[styles.instrument, i.ready ? styles.instrumentOn : styles.instrumentOff]}>
+                <Text style={[styles.instrumentName, i.ready && { color: colors.bg }]}>{t(i.label)}</Text>
+                <Text style={[styles.instrumentSub, i.ready && { color: colors.bg }]}>{t(i.ready ? 'compose.pieces' : 'compose.soon')}</Text>
               </Pressable>
             ))}
           </View>
         </View>
 
         <View style={styles.group}>
-          <Text style={styles.label} nativeID="title-label">Title</Text>
-          <TextInput value={title} onChangeText={setTitle} placeholder="My first groove" placeholderTextColor={colors.mute}
+          <Text style={styles.label} nativeID="title-label">{t('compose.title')}</Text>
+          <TextInput value={title} onChangeText={setTitle} placeholder={t('compose.titleHint')} placeholderTextColor={colors.mute}
             maxLength={80} accessibilityLabelledBy="title-label" style={styles.input} returnKeyType="done" />
         </View>
 
         <View style={styles.group}>
           <View style={styles.between}>
-            <Text style={styles.label}>Tempo</Text>
+            <Text style={styles.label}>{t('compose.tempo')}</Text>
             <Text style={styles.bpm} accessibilityLiveRegion="polite">{bpm} BPM</Text>
           </View>
           <View style={styles.row}>
-            <Button label="−" kind="chip" accessibilityLabel="Slower" style={styles.round} onPress={() => nudge(-5)} />
-            <Button label="+" kind="chip" accessibilityLabel="Faster" style={styles.round} onPress={() => nudge(5)} />
-            <Button label="Tap tempo" kind="chip" style={{ flex: 1 }} accessibilityLabel="Tap tempo, tap in time" onPress={tap} />
+            <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => nudge(-5)} />
+            <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => nudge(5)} />
+            <Button label={t('compose.tap')} kind="chip" style={{ flex: 1 }} accessibilityLabel={t('compose.tapLabel')} onPress={tap} />
           </View>
         </View>
 
         <View style={styles.group}>
-          <Text style={styles.label}>Time</Text>
+          <Text style={styles.label}>{t('compose.time')}</Text>
           <View style={styles.wrap}>
             {TIME_SIGNATURES.map(n => <Button key={n} label={`${n}/4`} kind={beats === n ? 'chipOn' : 'chip'} onPress={() => setBeats(n)} />)}
           </View>
         </View>
 
         <View style={styles.group}>
-          <Text style={styles.label}>Grid</Text>
+          <Text style={styles.label}>{t('compose.grid')}</Text>
           <View style={styles.row}>
-            <Button label="Sixteenths" kind={spb === 4 ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setSpb(4)} />
-            <Button label="Triplets" kind={spb === 3 ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setSpb(3)} />
+            <Button label={t('compose.sixteenths')} kind={spb === 4 ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setSpb(4)} />
+            <Button label={t('compose.triplets')} kind={spb === 3 ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setSpb(3)} />
           </View>
         </View>
 
         <View style={styles.group}>
-          <Text style={styles.label}>Start from</Text>
+          <Text style={styles.label}>{t('compose.startFrom')}</Text>
           <View style={styles.row}>
-            <Button label="A basic beat" kind={starter ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setStarter(true)} />
-            <Button label="Empty bars" kind={!starter ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setStarter(false)} />
+            <Button label={t('compose.basicBeat')} kind={starter ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setStarter(true)} />
+            <Button label={t('compose.empty')} kind={!starter ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setStarter(false)} />
           </View>
         </View>
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
       </ScrollView>
-      <Button label={busy ? 'Creating…' : 'Create'} disabled={busy} onPress={() => void create()}
+      <Button label={t(busy ? 'compose.creating' : 'compose.create')} disabled={busy} onPress={() => void create()}
         icon={busy ? <ActivityIndicator color={colors.bg} /> : undefined} />
     </SafeAreaView>
   )

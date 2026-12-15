@@ -4,22 +4,24 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 import { LANE_LIMB, type CompositionSummary } from '../lib/compose'
 import { listCompositions } from '../lib/compositions'
 import { LIMB_COLORS } from '../lib/practice'
+import { LOCALES, type Translate } from '../lib/i18n'
 import { useSession } from '../lib/session'
+import { useT } from '../lib/usePrefs'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { colors } from './theme'
 
-const TAG = { pending: 'In review', selected: 'Selected', declined: 'Not selected' }
+const TAG = { pending: 'compose.inReview', selected: 'compose.selected', declined: 'compose.declined' } as const
 
 // Motif de l'illustration : [colonne, piste] d'un rythme simple, colonne = croche.
 const MOTIF: [number, number][] = [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [0, 8], [4, 8], [5, 8], [2, 3], [6, 3], [7, 2]]
 
-function ago(iso: string): string {
+function ago(iso: string, t: Translate, locale: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  if (s < 60) return t('compose.justNow')
+  if (s < 3600) return t('compose.minAgo', { n: Math.floor(s / 60) })
+  if (s < 86400) return t('compose.hAgo', { n: Math.floor(s / 3600) })
+  return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 }
 
 function Motif() {
@@ -40,6 +42,7 @@ function Motif() {
 /** « My songs » : les compositions du compte, ou l'invitation à passer Pro pour en écrire. */
 export function MySongs() {
   const { entitlement } = useSession()
+  const { t, lang } = useT()
   const [songs, setSongs] = useState<CompositionSummary[] | null>(null)
   const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -60,11 +63,9 @@ export function MySongs() {
     return (
       <View style={styles.pitch}>
         <Motif />
-        <Text style={styles.pitchTitle} accessibilityRole="header">Write your own drum parts</Text>
-        <Text style={styles.pitchText}>
-          Place every hit on a clear grid, hear it at once, then practice it like any Ghost Hands song. Suggest your best grooves for the Ghost Hands accounts.
-        </Text>
-        <Button label="Go Pro" onPress={() => router.push('/pro')} />
+        <Text style={styles.pitchTitle} accessibilityRole="header">{t('compose.pitchTitle')}</Text>
+        <Text style={styles.pitchText}>{t('compose.pitchText')}</Text>
+        <Button label={t('common.goPro')} onPress={() => router.push('/pro')} />
       </View>
     )
   }
@@ -79,30 +80,31 @@ export function MySongs() {
         <Pressable accessibilityRole="button" onPress={() => router.push('/compose/new')} style={({ pressed }) => [styles.create, pressed && { opacity: 0.85 }]}>
           <View style={styles.plus}><Icon name="plus" size={22} color={colors.bg} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.createTitle}>New song</Text>
-            <Text style={styles.createSub}>Drums · pick a tempo and start placing notes</Text>
+            <Text style={styles.createTitle}>{t('compose.new')}</Text>
+            <Text style={styles.createSub}>{t('compose.newSub')}</Text>
           </View>
         </Pressable>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.lapsed}>
-          <Text style={styles.lapsedText}>Your songs stay here. Go Pro to edit them or write new ones.</Text>
+          <Text style={styles.lapsedText}>{t('compose.lapsed')}</Text>
         </Pressable>
       )}
       ListEmptyComponent={
-        <Text style={styles.empty}>{error ? 'Could not load your songs. Pull to retry.' : 'Your songs will show up here.'}</Text>
+        <Text style={styles.empty}>{t(error ? 'compose.listError' : 'compose.listEmpty')}</Text>
       }
       renderItem={({ item }) => (
         <Pressable accessibilityRole="button" onPress={() => router.push(`/compose/${item.id}`)}
-          accessibilityHint="Opens the editor" style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
+          accessibilityHint={t('compose.openHint')} style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
           <View style={styles.badge}><Text style={styles.badgeText}>{item.title.slice(0, 1).toUpperCase()}</Text></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
             <Text style={styles.sub} numberOfLines={1}>
-              {item.bpm} BPM · {item.beats_per_bar}/4 · {item.bars} bar{item.bars > 1 ? 's' : ''} · {ago(item.updated_at)}
+              {t('compose.meta', { bpm: item.bpm, beats: item.beats_per_bar, ago: ago(item.updated_at, t, LOCALES[lang]),
+                bars: item.bars > 1 ? t('compose.barsN', { n: item.bars }) : t('compose.bars1') })}
             </Text>
           </View>
           {item.submission && (
-            <Text style={[styles.tag, item.submission.status === 'selected' && { color: colors.free }]}>{TAG[item.submission.status]}</Text>
+            <Text style={[styles.tag, item.submission.status === 'selected' && { color: colors.free }]}>{t(TAG[item.submission.status])}</Text>
           )}
         </Pressable>
       )} />

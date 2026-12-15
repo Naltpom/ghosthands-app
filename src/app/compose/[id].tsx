@@ -6,14 +6,16 @@ import { useFrameCallback, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import {
-  clearBar, deleteBar, DYNAMICS, duplicateBar, dynamicOf, LANE_LIMB, LANE_PITCH, LANE_SHORT, MAX_BARS, MAX_BPM, MIN_BPM,
+  clearBar, deleteBar, DYNAMICS, duplicateBar, dynamicOf, LANE_LIMB, LANE_PITCH, MAX_BARS, MAX_BPM, MIN_BPM,
   paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
   type Cell, type Draft, type Dynamic, type Submission,
 } from '../../lib/compose'
 import { deleteComposition, getComposition, saveComposition } from '../../lib/compositions'
 import { DrumPlayer } from '../../lib/drums'
 import { beatTimes, buildHits, LANES, LIMB_COLORS } from '../../lib/practice'
+import type { Key } from '../../lib/i18n'
 import { useSession } from '../../lib/session'
+import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { BEAT_W, barHeight, GridBar, type GridHandlers } from '../../ui/GridBar'
@@ -22,8 +24,8 @@ import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 
 type SaveState = 'saved' | 'saving' | 'dirty' | 'offline' | 'pro'
-const SAVE_LABEL: Record<SaveState, string> = {
-  saved: 'Saved', saving: 'Saving…', dirty: 'Edited', offline: 'Offline · will retry', pro: 'Pro needed to save',
+const SAVE_LABEL: Record<SaveState, Key> = {
+  saved: 'compose.saved', saving: 'compose.saving', dirty: 'compose.edited', offline: 'compose.offline', pro: 'compose.proToSave',
 }
 const HISTORY = 100
 
@@ -33,6 +35,7 @@ export default function Compose() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const compId = Number(id)
   const { entitlement } = useSession()
+  const { t } = useT()
   const readOnly = !entitlement.pro
   const insets = useSafeAreaInsets()
   const [doc, setDoc] = useState<Draft | null>(null)
@@ -94,7 +97,7 @@ export default function Compose() {
     saving.current = true
     setSave('saving')
     try {
-      const out = await saveComposition(compId, { ...d, title: d.title.trim() || 'Untitled' }, version.current)
+      const out = await saveComposition(compId, { ...d, title: d.title.trim() || t('compose.untitled') }, version.current)
       version.current = out.version
       setSubmission(out.submission)
       setSave(dirty.current ? 'dirty' : 'saved')
@@ -108,7 +111,7 @@ export default function Compose() {
     } finally {
       saving.current = false
     }
-  }, [compId, readOnly])
+  }, [compId, readOnly, t])
 
   useEffect(() => {
     if (!dirty.current) return
@@ -286,9 +289,9 @@ export default function Compose() {
     to()
   }
 
-  const confirmDelete = () => Alert.alert('Delete this song?', 'It will be gone from all your devices.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: async () => {
+  const confirmDelete = () => Alert.alert(t('compose.deleteTitle'), t('compose.deleteText'), [
+    { text: t('compose.cancel'), style: 'cancel' },
+    { text: t('compose.deleteOk'), style: 'destructive', onPress: async () => {
       stop()
       dirty.current = false
       await deleteComposition(compId).catch(() => {})
@@ -296,7 +299,7 @@ export default function Compose() {
     } },
   ])
 
-  if (error) return <SafeAreaView style={styles.center}><BackButton /><Text style={styles.sub}>This song could not be loaded.</Text></SafeAreaView>
+  if (error) return <SafeAreaView style={styles.center}><BackButton /><Text style={styles.sub}>{t('common.songError')}</Text></SafeAreaView>
   if (!doc) return <SafeAreaView style={styles.center}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
   const colW = width > 0 ? Math.floor((width - BEAT_W) / LANES.length) : 0
@@ -309,8 +312,9 @@ export default function Compose() {
     const bpm = tapTempo(next)
     if (bpm) setBpm(bpm)
   }
-  const submitted = submission?.status === 'selected' ? 'Selected for Ghost Hands'
-    : submission?.status === 'pending' ? 'Suggested · in review' : submission?.status === 'declined' ? 'Not selected this time' : null
+  const submitted = submission?.status === 'selected' ? t('compose.stateSelected')
+    : submission?.status === 'pending' ? t('compose.statePending') : submission?.status === 'declined' ? t('compose.stateDeclined') : null
+  const barCount = doc.bars > 1 ? t('compose.barsN', { n: doc.bars }) : t('compose.bars1')
 
   return (
     <View style={styles.root}>
@@ -318,33 +322,33 @@ export default function Compose() {
         <View style={styles.top}>
           <BackButton />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <TextInput value={doc.title} editable={!readOnly} maxLength={80} placeholder="Untitled" placeholderTextColor={colors.mute}
-              onChangeText={title => change({ ...doc, title }, false)} accessibilityLabel="Song title" style={styles.title} />
+            <TextInput value={doc.title} editable={!readOnly} maxLength={80} placeholder={t('compose.untitled')} placeholderTextColor={colors.mute}
+              onChangeText={title => change({ ...doc, title }, false)} accessibilityLabel={t('compose.songTitle')} style={styles.title} />
             <Text style={[styles.status, save === 'pro' || save === 'offline' ? { color: '#FCA5A5' } : null]}
-              accessibilityLiveRegion="polite">{readOnly ? 'Read only' : SAVE_LABEL[save]}</Text>
+              accessibilityLiveRegion="polite">{t(readOnly ? 'compose.readOnly' : SAVE_LABEL[save])}</Text>
           </View>
           {!readOnly && (
             <View style={styles.history}>
-              <IconButton icon="undo" label="Undo" disabled={!past.current.length} onPress={undo} />
-              <IconButton icon="redo" label="Redo" disabled={!future.current.length} onPress={redo} />
+              <IconButton icon="undo" label={t('compose.undo')} disabled={!past.current.length} onPress={undo} />
+              <IconButton icon="redo" label={t('compose.redo')} disabled={!future.current.length} onPress={redo} />
             </View>
           )}
         </View>
 
         {readOnly && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.banner}>
-            <Text style={styles.bannerText}>Go Pro to edit your songs. You can still play them.</Text>
-            <Text style={styles.bannerCta}>Go Pro ›</Text>
+            <Text style={styles.bannerText}>{t('compose.readOnlyBanner')}</Text>
+            <Text style={styles.bannerCta}>{t('play.goPro')}</Text>
           </Pressable>
         )}
 
         <View style={styles.lanes} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
           <View style={{ width: BEAT_W }} />
-          {colW > 0 && LANES.map((name, lane) => (
-            <Pressable key={name} accessibilityRole="button" accessibilityLabel={`Hear ${name}`} onPress={() => void player.current?.hit(LANE_PITCH[lane], 96)}
+          {colW > 0 && LANES.map((key, lane) => (
+            <Pressable key={key} accessibilityRole="button" accessibilityLabel={t('compose.hear', { name: t(`lane.${lane}` as Key) })} onPress={() => void player.current?.hit(LANE_PITCH[lane], 96)}
               style={[styles.lane, { width: colW }]}>
               <View style={[styles.dot, { backgroundColor: LIMB_COLORS[LANE_LIMB[lane]] }]} />
-              <Text style={styles.laneText} numberOfLines={1} adjustsFontSizeToFit>{LANE_SHORT[lane]}</Text>
+              <Text style={styles.laneText} numberOfLines={1} adjustsFontSizeToFit>{t(`compose.lane${lane}` as Key)}</Text>
             </Pressable>
           ))}
         </View>
@@ -360,26 +364,26 @@ export default function Compose() {
             )}
             ListFooterComponent={readOnly || doc.bars >= MAX_BARS ? undefined : (
               <View style={styles.footer}>
-                <Button label="Add a bar" kind="chip" icon={<Icon name="plus" size={16} color={colors.text} />}
+                <Button label={t('compose.addBar')} kind="chip" icon={<Icon name="plus" size={16} color={colors.text} />}
                   onPress={() => { change({ ...doc, bars: doc.bars + 1 }); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50) }} />
-                <Button label="Repeat last bar" kind="chip" icon={<Icon name="copy" size={16} color={colors.text} />}
+                <Button label={t('compose.repeatBar')} kind="chip" icon={<Icon name="copy" size={16} color={colors.text} />}
                   onPress={() => { on.duplicate(doc.bars - 1); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50) }} />
               </View>
             )} />
         )}
 
         <View style={styles.bar}>
-          <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Stop' : 'Play'} accessibilityState={{ disabled: !ready, busy: !ready }}
+          <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('compose.stop') : t('play.play')} accessibilityState={{ disabled: !ready, busy: !ready }}
             disabled={!ready} onPress={() => (playing ? stop() : void start(0))} style={({ pressed }) => [styles.play, pressed && { opacity: 0.75 }]}>
             {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'stop' : 'play'} size={26} color={colors.bg} />}
           </Pressable>
           {!readOnly && (
-            <View style={styles.dynamics} accessibilityRole="radiogroup" accessibilityLabel="Note strength">
+            <View style={styles.dynamics} accessibilityRole="radiogroup" accessibilityLabel={t('compose.strength')}>
               {DYNAMICS.map(d => (
                 <Pressable key={d.id} accessibilityRole="radio" accessibilityState={{ checked: dynamic === d.id }} onPress={() => setDynamic(d.id)}
                   style={[styles.dyn, dynamic === d.id && styles.dynOn]}>
                   <View style={[styles.dynMark, styles[`mark_${d.id}`], dynamic === d.id && { backgroundColor: colors.bg }]} />
-                  <Text style={[styles.dynText, dynamic === d.id && { color: colors.bg }]}>{d.label}</Text>
+                  <Text style={[styles.dynText, dynamic === d.id && { color: colors.bg }]}>{t(`compose.${d.id}`)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -387,22 +391,22 @@ export default function Compose() {
         </View>
       </SafeAreaView>
 
-      <Sheet title="Song settings" summary={`${doc.bpm} BPM · ${doc.beats_per_bar}/4 · ${doc.bars} bar${doc.bars > 1 ? 's' : ''}${submitted ? ` · ${submitted}` : ''}`}>
+      <Sheet title={t('compose.settings')} summary={[t('compose.summary', { bpm: doc.bpm, beats: doc.beats_per_bar, bars: barCount }), submitted].filter(Boolean).join(' · ')}>
         {!readOnly && (
           <>
             <View style={styles.group}>
               <View style={styles.between}>
-                <Text style={styles.label}>Tempo</Text>
+                <Text style={styles.label}>{t('compose.tempo')}</Text>
                 <Text style={styles.bpm}>{doc.bpm} BPM</Text>
               </View>
               <View style={styles.row}>
-                <Button label="−" kind="chip" accessibilityLabel="Slower" style={styles.round} onPress={() => setBpm(doc.bpm - 2)} />
-                <Button label="+" kind="chip" accessibilityLabel="Faster" style={styles.round} onPress={() => setBpm(doc.bpm + 2)} />
-                <Button label="Tap tempo" kind="chip" style={{ flex: 1 }} accessibilityLabel="Tap tempo, tap in time" onPress={tap} />
+                <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => setBpm(doc.bpm - 2)} />
+                <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => setBpm(doc.bpm + 2)} />
+                <Button label={t('compose.tap')} kind="chip" style={{ flex: 1 }} accessibilityLabel={t('compose.tapLabel')} onPress={tap} />
               </View>
             </View>
             <View style={styles.group}>
-              <Text style={styles.label}>Time</Text>
+              <Text style={styles.label}>{t('compose.time')}</Text>
               <View style={styles.wrap}>
                 {TIME_SIGNATURES.map(n => (
                   <Button key={n} label={`${n}/4`} kind={doc.beats_per_bar === n ? 'chipOn' : 'chip'}
@@ -411,31 +415,31 @@ export default function Compose() {
               </View>
             </View>
             <View style={styles.group}>
-              <Text style={styles.label}>Grid</Text>
+              <Text style={styles.label}>{t('compose.grid')}</Text>
               <View style={styles.row}>
-                {([[4, 'Sixteenths'], [3, 'Triplets']] as const).map(([spb, label]) => (
-                  <Button key={spb} label={label} kind={doc.steps_per_beat === spb ? 'chipOn' : 'chip'} style={{ flex: 1 }}
+                {([[4, 'compose.sixteenths'], [3, 'compose.triplets']] as const).map(([spb, label]) => (
+                  <Button key={spb} label={t(label)} kind={doc.steps_per_beat === spb ? 'chipOn' : 'chip'} style={{ flex: 1 }}
                     onPress={() => spb !== doc.steps_per_beat && change({ ...doc, steps_per_beat: spb, notes: regrid(doc.notes, doc.steps_per_beat, spb) })} />
                 ))}
               </View>
             </View>
           </>
         )}
-        <Pressable accessibilityRole="switch" accessibilityState={{ checked: metronome }} onPress={() => setMetronome(!metronome)} style={styles.toggle}>
-          <Text style={styles.toggleText}>Metronome</Text>
+        <Pressable accessibilityRole="switch" accessibilityLabel={t('compose.metronome')} accessibilityState={{ checked: metronome }} onPress={() => setMetronome(!metronome)} style={styles.toggle}>
+          <Text style={styles.toggleText}>{t('compose.metronome')}</Text>
           <Switch value={metronome} onValueChange={setMetronome} importantForAccessibility="no-hide-descendants"
             trackColor={{ false: colors.border, true: colors.accent }} thumbColor={colors.strong} />
         </Pressable>
         <View style={styles.row}>
-          <Button label="Practice" kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
+          <Button label={t('compose.practice')} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
             onPress={() => void leave(() => router.push({ pathname: '/play/[id]', params: { id, mine: '1' } }))} />
           {!readOnly && (
-            <Button label={submission ? 'Ghost Hands' : 'Suggest'} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
-              icon={<Icon name="send" size={16} color={colors.text} />} accessibilityLabel="Suggest for the Ghost Hands accounts"
+            <Button label={submission ? 'Ghost Hands' : t('compose.suggest')} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
+              icon={<Icon name="send" size={16} color={colors.text} />} accessibilityLabel={t('compose.suggestLabel')}
               onPress={() => void leave(() => router.push({ pathname: '/compose/submit', params: { id } }))} />
           )}
         </View>
-        <Button label="Delete song" kind="chip" onPress={confirmDelete} icon={<Icon name="trash" size={16} color={colors.text} />} />
+        <Button label={t('compose.delete')} kind="chip" onPress={confirmDelete} icon={<Icon name="trash" size={16} color={colors.text} />} />
       </Sheet>
     </View>
   )

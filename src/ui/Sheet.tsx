@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Icon } from './Icon'
 import { colors } from './theme'
+import { useT } from '../lib/usePrefs'
 
 export const PEEK_H = 64
 
@@ -19,6 +20,7 @@ const SPRING = { damping: 28, stiffness: 280, overshootClamping: true }
 
 /** Panneau fixé en bas : on voit son en-tête, on le tire vers le haut (ou on le touche) pour l'ouvrir, vers le bas pour le fermer. */
 export function Sheet({ title, summary, children }: Props) {
+  const { t } = useT()
   const insets = useSafeAreaInsets()
   const [open, setOpen] = useState(false)
   const progress = useSharedValue(0)
@@ -63,7 +65,7 @@ export function Sheet({ title, summary, children }: Props) {
   return (
     <>
       <Animated.View style={[styles.backdrop, backdrop]} pointerEvents={open ? 'auto' : 'none'}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close settings" onPress={() => snap(false)} />
+        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={t('play.closeSettings')} onPress={() => snap(false)} />
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }, panel]}

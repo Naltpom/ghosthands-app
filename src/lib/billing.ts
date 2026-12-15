@@ -4,14 +4,15 @@ import {
 } from 'expo-iap'
 import { call, type Entitlement } from './api'
 import { PRO_PRODUCT_ID } from './config'
+import type { Translate } from './i18n'
 import { plansFrom, type Plan, type StoreOffer } from './plans'
 
 export type { Plan } from './plans'
 
-export async function loadPlans(): Promise<Plan[]> {
+export async function loadPlans(t: Translate): Promise<Plan[]> {
   await initConnection()
   const products = await fetchProducts({ skus: [PRO_PRODUCT_ID], type: 'subs' })
-  return plansFrom((products ?? []).flatMap(p => (p as { subscriptionOffers?: StoreOffer[] | null }).subscriptionOffers ?? []))
+  return plansFrom((products ?? []).flatMap(p => (p as { subscriptionOffers?: StoreOffer[] | null }).subscriptionOffers ?? []), t)
 }
 
 async function confirm(purchase: Purchase): Promise<Entitlement> {

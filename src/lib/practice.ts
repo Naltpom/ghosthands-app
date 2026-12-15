@@ -1,3 +1,5 @@
+import type { Key } from './i18n.ts'
+
 export type Limb = 'LH' | 'RH' | 'LF' | 'RF'
 export type NoteRow = [number, number, number, number, number, number, string?, string?]
 
@@ -20,7 +22,6 @@ export interface Hit { t: number; lane: number; limb: Limb; pitch: number; veloc
 
 export const LIMBS: Limb[] = ['LH', 'RH', 'LF', 'RF']
 export const LIMB_COLORS: Record<Limb, string> = { LH: '#22D3EE', RH: '#FBBF24', LF: '#A78BFA', RF: '#FB7185' }
-export const LIMB_LABELS: Record<Limb, string> = { LH: 'L hand', RH: 'R hand', LF: 'L foot', RF: 'R foot' }
 
 export const LANES = ['HH pedal', 'Hi-hat', 'Crash', 'Snare', 'Tom 1', 'Tom 2', 'Floor', 'Ride', 'Kick'] as const
 
@@ -60,9 +61,9 @@ export function buildHits(notes: NoteRow[]): Hit[] {
 }
 
 export type Mode = 'all' | 'hands' | 'feet' | Limb
-export const MODES: { id: Mode; label: string }[] = [
-  { id: 'all', label: 'All' }, { id: 'hands', label: 'Hands' }, { id: 'feet', label: 'Feet' },
-  { id: 'LH', label: 'L hand' }, { id: 'RH', label: 'R hand' }, { id: 'LF', label: 'L foot' }, { id: 'RF', label: 'R foot' },
+export const MODES: { id: Mode; label: Key }[] = [
+  { id: 'all', label: 'mode.all' }, { id: 'hands', label: 'mode.hands' }, { id: 'feet', label: 'mode.feet' },
+  { id: 'LH', label: 'limb.LH' }, { id: 'RH', label: 'limb.RH' }, { id: 'LF', label: 'limb.LF' }, { id: 'RF', label: 'limb.RF' },
 ]
 
 export function limbsFor(mode: Mode): Limb[] {
