@@ -9,6 +9,7 @@ export const colors = {
   accent: '#7DD3FC',
   free: '#86EFAC',
   highway: '#0F172A',
+  danger: '#FCA5A5',
 }
 
 export const fonts = { title: 'System' }

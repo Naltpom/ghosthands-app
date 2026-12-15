@@ -6,6 +6,7 @@ import { fetchNotes } from '../../lib/catalog'
 import { DrumPlayer } from '../../lib/drums'
 import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
+import { loadPrefs } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
@@ -32,7 +33,11 @@ export default function Play() {
   const player = useRef<DrumPlayer | null>(null)
 
   useEffect(() => {
-    fetchNotes(Number(id), entitlement.pro).then(d => { setData(d); setBpm(Math.round(baseBpm(d))) }, () => setError(true))
+    Promise.all([fetchNotes(Number(id), entitlement.pro), loadPrefs()]).then(([d, prefs]) => {
+      setData(d)
+      setBpm(clampBpm((baseBpm(d) * prefs.tempo) / 100, baseBpm(d)))
+      setMetronome(prefs.metronome)
+    }, () => setError(true))
   }, [id, entitlement.pro])
 
   const hits = useMemo(() => (data ? buildHits(data.notes) : []), [data])
