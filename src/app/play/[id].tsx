@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
 import { DrumPlayer } from '../../lib/drums'
-import { baseBpm, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
+import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
 import { loadPrefs } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
@@ -12,12 +12,13 @@ import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
 import { Icon } from '../../ui/Icon'
 import { Scrubber } from '../../ui/Scrubber'
-import { Sheet } from '../../ui/Sheet'
+import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 
 export default function Play() {
   const { id, section } = useLocalSearchParams<{ id: string; section?: string }>()
   const { entitlement } = useSession()
+  const insets = useSafeAreaInsets()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
@@ -27,7 +28,6 @@ export default function Play() {
   const [metronome, setMetronome] = useState(true)
   const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined ? Number(section) : null)
   const [playing, setPlaying] = useState(false)
-  const [settings, setSettings] = useState(false)
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const player = useRef<DrumPlayer | null>(null)
@@ -42,18 +42,20 @@ export default function Play() {
 
   const hits = useMemo(() => (data ? buildHits(data.notes) : []), [data])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
+  const beats = useMemo(() => (data ? beatTimes(data) : []), [data])
+  const barLength = beatsPerBar(data?.time_signature)
   const base = data ? baseBpm(data) : 120
   const range = sectionIdx !== null && sections[sectionIdx] ? sections[sectionIdx] : { start: 0, end: data?.duration ?? 0 }
   const active = limbsFor(mode)
 
   useEffect(() => {
     if (!data) return
-    const p = new DrumPlayer(hits, beatTimes(data))
+    const p = new DrumPlayer(hits, beats)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setError(true))
     return () => { p.release(); player.current = null }
-  }, [data, hits])
+  }, [data, hits, beats])
 
   const start = useCallback(async (from: number, nextBpm = bpm) => {
     const p = player.current
@@ -125,37 +127,34 @@ export default function Play() {
   const total = sectionIdx === null ? data.full_duration ?? data.duration : range.end
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.top}>
-        <BackButton />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
-          <Text style={styles.sub} numberOfLines={1}>{summary}</Text>
+    <View style={styles.root}>
+      <SafeAreaView edges={['top']} style={[styles.screen, { paddingBottom: PEEK_H + insets.bottom + 12 }]}>
+        <View style={styles.top}>
+          <BackButton />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
+            <Text style={styles.sub} numberOfLines={1}>{data.composer ?? 'Drums'}</Text>
+          </View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Practice settings" hitSlop={6} onPress={() => setSettings(true)}
-          style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
-          <Icon name="sliders" size={22} />
-        </Pressable>
-      </View>
-      <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        {stage.w > 0 && <Highway hits={hits} clock={clock} active={active} viewRate={bpm / base} width={stage.w} height={stage.h} />}
-      </View>
-      {!data.full && (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
-          <Text style={styles.previewText}>Preview: first {Math.round(data.duration)} s</Text>
-          <Text style={styles.previewCta}>Go Pro ›</Text>
-        </Pressable>
-      )}
-      <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} accessibilityState={{ disabled: !ready, busy: !ready }}
-          disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))}
-          style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
-          {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
-        </Pressable>
-        <Scrubber clock={clock} start={range.start} end={range.end} total={total} onSeek={seekTo} />
-      </View>
-
-      <Sheet visible={settings} title="Practice settings" onClose={() => setSettings(false)}>
+        <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+          {stage.w > 0 && <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} active={active} viewRate={bpm / base} width={stage.w} height={stage.h} />}
+        </View>
+        {!data.full && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
+            <Text style={styles.previewText}>Preview: first {Math.round(data.duration)} s</Text>
+            <Text style={styles.previewCta}>Go Pro ›</Text>
+          </Pressable>
+        )}
+        <View style={styles.bar}>
+          <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} accessibilityState={{ disabled: !ready, busy: !ready }}
+            disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))}
+            style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
+            {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
+          </Pressable>
+          <Scrubber clock={clock} start={range.start} end={range.end} total={total} onSeek={seekTo} />
+        </View>
+      </SafeAreaView>
+      <Sheet title="Practice settings" summary={summary}>
         {sections.length > 1 && (
           <View style={styles.group}>
             <Text style={styles.label}>Section</Text>
@@ -193,7 +192,7 @@ export default function Play() {
           <Toggle label="Metronome" value={metronome} onChange={setMetronome} />
         </View>
       </Sheet>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -212,11 +211,11 @@ function Toggle({ label, hint, value, onChange }: { label: string; hint?: string
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingBottom: 12, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { color: colors.strong, fontSize: 17, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 13 },
-  iconBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   preview: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, paddingHorizontal: 14,
     borderRadius: 12, backgroundColor: 'rgba(125, 211, 252, 0.08)', borderWidth: 1, borderColor: 'rgba(125, 211, 252, 0.25)' },

@@ -132,3 +132,8 @@ export function seekTime(fraction: number, start: number, end: number, total: nu
   const t = start + Math.min(1, Math.max(0, fraction)) * (total - start)
   return Math.min(end, Math.max(start, t))
 }
+
+export function beatsPerBar(timeSignature?: string): number {
+  const n = Number(timeSignature?.split('/')[0])
+  return Number.isInteger(n) && n > 0 && n <= 16 ? n : 4
+}

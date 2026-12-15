@@ -1,4 +1,4 @@
-import { Canvas, createPicture, Picture, Skia } from '@shopify/react-native-skia'
+import { Canvas, createPicture, PaintStyle, Picture, Skia, TileMode } from '@shopify/react-native-skia'
 import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated'
@@ -9,6 +9,8 @@ export interface Clock { wallMs: number; song: number; rate: number }
 
 interface Props {
   hits: Hit[]
+  beats: number[]
+  beatsPerBar: number
   clock: Clock
   active: Limb[]
   viewRate: number
@@ -16,30 +18,20 @@ interface Props {
   height: number
 }
 
-const LABEL_H = 26
+const LABEL_H = 24
 const VISIBLE_REAL_SECONDS = 2.4
-const KIT_SHARE = 0.36
-const FLASH_REAL_SECONDS = 0.14
-
-type Kind = 'pedal' | 'cymbal' | 'drum' | 'kick'
-// Par couloir : forme, largeur (part du couloir), hauteur (part de la batterie), hauteur du centre (part de la batterie).
-const KIT: { kind: Kind; w: number; h: number; y: number; fill: string }[] = [
-  { kind: 'pedal', w: 0.6, h: 0.32, y: 0.62, fill: '#334155' },
-  { kind: 'cymbal', w: 0.95, h: 0.12, y: 0.2, fill: '#D4A017' },
-  { kind: 'cymbal', w: 1.0, h: 0.14, y: 0.14, fill: '#E0B430' },
-  { kind: 'drum', w: 0.9, h: 0.2, y: 0.38, fill: '#F1F5F9' },
-  { kind: 'drum', w: 0.8, h: 0.17, y: 0.22, fill: '#E2E8F0' },
-  { kind: 'drum', w: 0.8, h: 0.17, y: 0.22, fill: '#E2E8F0' },
-  { kind: 'drum', w: 0.95, h: 0.22, y: 0.48, fill: '#F1F5F9' },
-  { kind: 'cymbal', w: 1.0, h: 0.14, y: 0.18, fill: '#D4A017' },
-  { kind: 'kick', w: 0.95, h: 0.4, y: 0.7, fill: '#9F1239' },
-]
+const FLASH_REAL_SECONDS = 0.22
+const LANE_BG = ['#0F1729', '#0C1322']
+// Anneau de chaque pad : pédales violettes, cymbales dorées, fûts clairs, grosse caisse rouge.
+const RING = ['#A78BFA', '#E8B931', '#E8B931', '#E2E8F0', '#CBD5E1', '#CBD5E1', '#CBD5E1', '#E8B931', '#F43F5E']
 
 /** Piste qui défile : l'heure du morceau est recalculée à chaque image sur le fil de l'interface. */
-export function Highway({ hits, clock, active, viewRate, width, height }: Props) {
+export function Highway({ hits, beats, beatsPerBar, clock, active, viewRate, width, height }: Props) {
   const times = useSharedValue<number[]>([])
   const lanes = useSharedValue<number[]>([])
   const limbs = useSharedValue<number[]>([])
+  const beatTs = useSharedValue<number[]>([])
+  const barEvery = useSharedValue(beatsPerBar)
   const activeMask = useSharedValue<boolean[]>([true, true, true, true])
   const wall = useSharedValue(clock.wallMs)
   const song = useSharedValue(clock.song)
@@ -52,6 +44,10 @@ export function Highway({ hits, clock, active, viewRate, width, height }: Props)
     lanes.value = hits.map(h => h.lane)
     limbs.value = hits.map(h => LIMBS.indexOf(h.limb))
   }, [hits, times, lanes, limbs])
+  useEffect(() => {
+    beatTs.value = beats
+    barEvery.value = beatsPerBar
+  }, [beats, beatsPerBar, beatTs, barEvery])
   useEffect(() => { activeMask.value = LIMBS.map(l => active.includes(l)) }, [active, activeMask])
   useEffect(() => {
     wall.value = clock.wallMs
@@ -67,75 +63,122 @@ export function Highway({ hits, clock, active, viewRate, width, height }: Props)
   })
 
   const trackH = height - LABEL_H
-  const kitH = trackH * KIT_SHARE
-  const colorsByLimb = LIMBS.map(l => LIMB_COLORS[l])
+  const laneW = width / LANES.length
+  const padR = Math.min(laneW * 0.4, 26)
+  const hitY = trackH - padR - 10
+  const limbColors = LIMBS.map(l => LIMB_COLORS[l])
 
   const picture = useDerivedValue(() => {
     'worklet'
     return createPicture(canvas => {
-      const laneW = width / LANES.length
-      const hitY = trackH - kitH
-      const span = VISIBLE_REAL_SECONDS * Math.max(scale.value, 0.3)
-      const t0 = now.value - FLASH_REAL_SECONDS * Math.max(scale.value, 0.3)
-      const t1 = now.value + span
+      const slow = Math.max(scale.value, 0.3)
+      const span = VISIBLE_REAL_SECONDS * slow
+      const flash = FLASH_REAL_SECONDS * slow
+      const t = now.value
+      const yOf = (at: number) => hitY - ((at - t) / span) * hitY
+
+      const fillP = Skia.Paint()
+      fillP.setAntiAlias(true)
+      const strokeP = Skia.Paint()
+      strokeP.setAntiAlias(true)
+      strokeP.setStyle(PaintStyle.Stroke)
+
+      for (let lane = 0; lane < LANES.length; lane++) {
+        fillP.setColor(Skia.Color(LANE_BG[lane % 2]))
+        canvas.drawRect(Skia.XYWHRect(lane * laneW, 0, laneW, trackH), fillP)
+      }
+
+      const bs = beatTs.value
+      let b = 0
+      let hiB = bs.length
+      while (b < hiB) {
+        const mid = (b + hiB) >> 1
+        if (bs[mid] < t) b = mid + 1
+        else hiB = mid
+      }
+      for (; b < bs.length && bs[b] <= t + span; b++) {
+        const bar = b % barEvery.value === 0
+        fillP.setColor(Skia.Color(bar ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.08)'))
+        canvas.drawRect(Skia.XYWHRect(0, yOf(bs[b]) - (bar ? 1 : 0.5), width, bar ? 2 : 1), fillP)
+      }
+
       const line = Skia.Paint()
-      line.setColor(Skia.Color(colors.line))
-      for (let i = 1; i < LANES.length; i++) canvas.drawRect(Skia.XYWHRect(i * laneW, 0, 1, hitY), line)
-      const floor = Skia.Paint()
-      floor.setColor(Skia.Color('#0B1020'))
-      canvas.drawRect(Skia.XYWHRect(0, hitY, width, kitH), floor)
-      const glow = Skia.Paint()
-      glow.setColor(Skia.Color(colors.accent))
-      canvas.drawRect(Skia.XYWHRect(0, hitY - 1.5, width, 3), glow)
+      line.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(width, 0),
+        [Skia.Color('rgba(125,211,252,0)'), Skia.Color('rgba(125,211,252,0.7)'), Skia.Color('rgba(125,211,252,0)')], [0, 0.5, 1], TileMode.Clamp))
+      canvas.drawRect(Skia.XYWHRect(0, hitY - 1, width, 2), line)
+
       const ts = times.value
       let lo = 0
       let hi = ts.length
       while (lo < hi) {
         const mid = (lo + hi) >> 1
-        if (ts[mid] < t0) lo = mid + 1
+        if (ts[mid] < t - flash) lo = mid + 1
         else hi = mid
       }
-      const lit = [-1, -1, -1, -1, -1, -1, -1, -1, -1]
-      const paint = Skia.Paint()
-      for (let i = lo; i < ts.length && ts[i] <= t1; i++) {
+      const litLimb = [-1, -1, -1, -1, -1, -1, -1, -1, -1]
+      const litAge = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+      const noteW = Math.min(laneW * 0.74, 56)
+      for (let i = lo; i < ts.length && ts[i] <= t + span; i++) {
+        const lane = lanes.value[i]
         const limb = limbs.value[i]
         const on = activeMask.value[limb]
-        if (ts[i] <= now.value) {
-          if (on) lit[lanes.value[i]] = limb
+        if (ts[i] <= t) {
+          if (on) { litLimb[lane] = limb; litAge[lane] = (t - ts[i]) / flash }
           continue
         }
-        const y = hitY - ((ts[i] - now.value) / span) * hitY
-        paint.setColor(Skia.Color(colorsByLimb[limb]))
-        paint.setAlphaf(on ? 1 : 0.16)
-        const x = lanes.value[i] * laneW + 4
-        canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y - 6, laneW - 8, 12), 6, 6), paint)
-      }
-      const piece = Skia.Paint()
-      const rim = Skia.Paint()
-      rim.setColor(Skia.Color('#0B0E14'))
-      const halo = Skia.Paint()
-      for (let lane = 0; lane < KIT.length; lane++) {
-        const k = KIT[lane]
-        const w = laneW * k.w
-        const h = k.kind === 'kick' ? Math.min(kitH * k.h, w) : kitH * k.h
-        const cx = lane * laneW + laneW / 2
-        const cy = hitY + kitH * k.y
-        const rect = Skia.XYWHRect(cx - w / 2, cy - h / 2, w, h)
-        if (lit[lane] >= 0) {
-          halo.setColor(Skia.Color(colorsByLimb[lit[lane]]))
-          halo.setAlphaf(0.55)
-          const g = 6
-          const big = Skia.XYWHRect(cx - w / 2 - g, cy - h / 2 - g, w + 2 * g, h + 2 * g)
-          if (k.kind === 'pedal') canvas.drawRRect(Skia.RRectXY(big, 8, 8), halo)
-          else canvas.drawOval(big, halo)
-        }
-        piece.setColor(Skia.Color(lit[lane] >= 0 ? colorsByLimb[lit[lane]] : k.fill))
-        if (k.kind === 'pedal') {
-          canvas.drawRRect(Skia.RRectXY(rect, 6, 6), piece)
+        const y = yOf(ts[i])
+        const rect = Skia.RRectXY(Skia.XYWHRect(lane * laneW + (laneW - noteW) / 2, y - 7, noteW, 14), 7, 7)
+        if (on) {
+          fillP.setColor(Skia.Color(limbColors[limb]))
+          canvas.drawRRect(rect, fillP)
+          fillP.setColor(Skia.Color('rgba(255,255,255,0.35)'))
+          canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(lane * laneW + (laneW - noteW) / 2 + 4, y - 5, noteW - 8, 3), 1.5, 1.5), fillP)
         } else {
-          canvas.drawOval(Skia.XYWHRect(cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4), rim)
-          canvas.drawOval(rect, piece)
+          strokeP.setStrokeWidth(1.5)
+          strokeP.setColor(Skia.Color(limbColors[limb]))
+          strokeP.setAlphaf(0.35)
+          canvas.drawRRect(rect, strokeP)
         }
+      }
+
+      const fade = Skia.Paint()
+      fade.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, 48),
+        [Skia.Color(colors.highway), Skia.Color('rgba(15,23,42,0)')], null, TileMode.Clamp))
+      canvas.drawRect(Skia.XYWHRect(0, 0, width, 48), fade)
+
+      fillP.setColor(Skia.Color('#0A101D'))
+      canvas.drawRect(Skia.XYWHRect(0, hitY, width, trackH - hitY), fillP)
+      for (let lane = 0; lane < LANES.length; lane++) {
+        const cx = lane * laneW + laneW / 2
+        const limb = litLimb[lane]
+        const f = limb >= 0 ? 1 - Math.min(1, litAge[lane]) : 0
+        if (f > 0) {
+          const glow = Skia.Paint()
+          glow.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), padR * 2,
+            [Skia.Color(limbColors[limb]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
+          glow.setAlphaf(0.55 * f)
+          canvas.drawCircle(cx, hitY, padR * 2, glow)
+        }
+        fillP.setColor(Skia.Color('#111A2E'))
+        canvas.drawCircle(cx, hitY, padR, fillP)
+        if (f > 0) {
+          fillP.setColor(Skia.Color(limbColors[limb]))
+          fillP.setAlphaf(0.35 + 0.65 * f)
+          canvas.drawCircle(cx, hitY, padR, fillP)
+          fillP.setAlphaf(1)
+          strokeP.setStrokeWidth(2)
+          strokeP.setColor(Skia.Color(limbColors[limb]))
+          strokeP.setAlphaf(f)
+          canvas.drawCircle(cx, hitY, padR + 4 + (1 - f) * padR * 0.6, strokeP)
+        }
+        strokeP.setStrokeWidth(2.5)
+        strokeP.setColor(Skia.Color(RING[lane]))
+        strokeP.setAlphaf(f > 0 ? 1 : 0.75)
+        canvas.drawCircle(cx, hitY, padR, strokeP)
+        fillP.setColor(Skia.Color(RING[lane]))
+        fillP.setAlphaf(0.18)
+        canvas.drawCircle(cx, hitY, padR * 0.38, fillP)
+        fillP.setAlphaf(1)
       }
     }, { width, height: trackH })
   })
@@ -145,15 +188,15 @@ export function Highway({ hits, clock, active, viewRate, width, height }: Props)
       <Canvas style={{ width, height: trackH }}>
         <Picture picture={picture} />
       </Canvas>
-      <View style={styles.labels}>
-        {LANES.map(name => <Text key={name} style={[styles.label, { width: width / LANES.length }]} numberOfLines={2}>{name}</Text>)}
+      <View style={styles.labels} importantForAccessibility="no-hide-descendants">
+        {LANES.map(name => <Text key={name} style={[styles.label, { width: laneW }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>)}
       </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: colors.highway, borderRadius: 16, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
-  labels: { flexDirection: 'row', height: LABEL_H, alignItems: 'center' },
-  label: { color: colors.mute, fontSize: 9, textAlign: 'center' },
+  box: { backgroundColor: colors.highway, borderRadius: 20, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  labels: { flexDirection: 'row', height: LABEL_H, alignItems: 'flex-start' },
+  label: { color: colors.mute, fontSize: 10, fontWeight: '600', textAlign: 'center' },
 })
