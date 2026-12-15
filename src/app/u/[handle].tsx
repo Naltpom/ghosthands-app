@@ -1,0 +1,91 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useSession } from '../../lib/session'
+import { useT } from '../../lib/usePrefs'
+import { handleSocialError } from '../../social/act'
+import { addFriend, getUser, removeFriend } from '../../social/api'
+import type { Post, PublicProfile } from '../../social/types'
+import { openMoreMenu } from '../../social/ui/more'
+import { PostRow } from '../../social/ui/PostRow'
+import { BackButton } from '../../ui/BackButton'
+import { Button } from '../../ui/Button'
+import { Icon } from '../../ui/Icon'
+import { colors } from '../../ui/theme'
+
+/** Profil public : morceaux publiés, amitié, message, signaler ou bloquer. */
+export default function UserPage() {
+  const { handle } = useLocalSearchParams<{ handle: string }>()
+  const { t } = useT()
+  const { user, signIn } = useSession()
+  const [p, setP] = useState<PublicProfile | null>(null)
+  const [gone, setGone] = useState(false)
+
+  const load = useCallback(() => getUser(handle).then(setP, () => setGone(true)), [handle])
+  useEffect(() => { void load() }, [load, user])
+
+  const friend = async () => {
+    if (!user && !(await signIn())) return
+    if (!p) return
+    try {
+      if (p.relation === 'friends' || p.relation === 'outgoing') await removeFriend(p.handle)
+      else await addFriend(p.handle)
+      await load()
+    } catch (e) { if (!handleSocialError(e)) Alert.alert(t('common.error')) }
+  }
+
+  if (!p) return (
+    <SafeAreaView style={styles.screen}>
+      <BackButton />
+      {gone ? <Text style={styles.sub}>{t('common.songError')}</Text> : <ActivityIndicator color={colors.accent} />}
+    </SafeAreaView>
+  )
+  const friendLabel = { friends: 'profile.unfriend', incoming: 'profile.accept', outgoing: 'profile.requested', none: 'profile.addFriend' } as const
+  const update = (id: number, patch: Partial<Post>) => setP(x => (x ? { ...x, latest: x.latest.map(s => (s.id === id ? { ...s, ...patch } : s)) } : x))
+  return (
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.top}>
+        <BackButton />
+        {p.relation !== 'self' && (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
+            onPress={() => openMoreMenu(t, { kind: 'profile', handle: p.handle }, () => router.back())}>
+            <Icon name="more" size={24} color={colors.mute} />
+          </Pressable>
+        )}
+      </View>
+      <FlatList data={p.latest} keyExtractor={s => String(s.id)} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}
+        ListHeaderComponent={
+          <View style={{ gap: 10, marginBottom: 8 }}>
+            <Text style={styles.h1} accessibilityRole="header">{p.display_name}</Text>
+            <Text style={styles.handle}>@{p.handle} · {t('profile.songs', { n: p.posts })}</Text>
+            {!!p.bio && <Text style={styles.bio}>{p.bio}</Text>}
+            {p.relation === 'self'
+              ? <Button label={t('profile.edit')} kind="ghost" onPress={() => router.push('/profile')} />
+              : (
+                <View style={styles.actions}>
+                  <Button label={t(friendLabel[p.relation ?? 'none'])} kind={p.relation === 'none' || p.relation === null ? 'primary' : 'chip'}
+                    onPress={() => void friend()} />
+                  {(p.can_message || !user) && (
+                    <Button label={t('profile.message')} kind="ghost" icon={<Icon name="chat" size={16} color={colors.text} />}
+                      onPress={() => router.push(`/inbox/${p.handle}`)} />
+                  )}
+                </View>
+              )}
+          </View>
+        }
+        ListEmptyComponent={<Text style={styles.sub}>{t('profile.empty')}</Text>}
+        renderItem={({ item }) => <PostRow post={item} onChange={patch => update(item.id, patch)} />} />
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 12 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  h1: { color: colors.strong, fontSize: 28, fontWeight: '700' },
+  handle: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  bio: { color: colors.text, fontSize: 15, lineHeight: 21 },
+  sub: { color: colors.mute, fontSize: 14 },
+  actions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+})

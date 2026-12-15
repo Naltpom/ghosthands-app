@@ -3,6 +3,7 @@ import type { SheetNotes } from './practice'
 
 export interface SheetSummary {
   id: number
+  piece_slug: string
   title: string
   composer: string | null
   instrument: string

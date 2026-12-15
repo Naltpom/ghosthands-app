@@ -48,7 +48,7 @@ export const MAX_BARS = 128
 export const MIN_BPM = 40
 export const MAX_BPM = 240
 export const TIME_SIGNATURES = [2, 3, 4, 5, 6, 7]
-export const CONSENT_TERMS = '2026-12-15'
+export const CONSENT_TERMS = '2026-12-15.2'
 
 export const LANE_PITCH = [44, 42, 49, 38, 48, 47, 43, 51, 36]
 const LANE_ELEMENT = ['charleston_pied', 'charleston', 'crash', 'caisse_claire', 'tom_aigu', 'tom_medium', 'tom_basse', 'ride', 'grosse_caisse']

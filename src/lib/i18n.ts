@@ -1,8 +1,10 @@
+import { socialEn, socialFr } from '../social/strings.ts'
+
 export type Lang = 'en' | 'fr'
 export type LangPref = 'system' | Lang
 export const LANGS: Lang[] = ['en', 'fr']
 
-const en = {
+const coreEn = {
   'common.error': 'Something went wrong.',
   'common.wait': 'Please wait…',
   'common.back': 'Back',
@@ -272,7 +274,7 @@ const en = {
   'submit.withdraw': "Withdraw",
   'submit.credit': "Credit me as",
   'submit.creditHint': "Your name or alias",
-  'submit.consent': "I wrote this drum part myself. Ghost Hands may play it, record it and publish it in its videos on its own accounts (Instagram, TikTok, YouTube and others), for free and with no time limit, credited under the name above. I can withdraw it until it is selected; videos already published stay online.",
+  'submit.consent': "I wrote this part myself (my own song, or my own arrangement of an existing song). It is published in the Ghost Hands community, where everyone can play, like and comment on it. Ghost Hands may play it, record it and publish it in its videos on its own accounts (Instagram, TikTok, YouTube and others), for free and with no time limit, credited under the name above. I can withdraw it until it is selected; videos already published stay online.",
   'submit.send': "Suggest my song",
   'submit.again': "Suggest again",
   'submit.sending': "Sending…",
@@ -300,9 +302,11 @@ const en = {
   'share.remixPro': "Remix with Pro",
 }
 
+const en = { ...coreEn, ...socialEn }
+
 export type Key = keyof typeof en
 
-const fr: Record<Key, string> = {
+const coreFr: Record<keyof typeof coreEn, string> = {
   'common.error': 'Une erreur est survenue.',
   'common.wait': 'Un instant…',
   'common.back': 'Retour',
@@ -572,7 +576,7 @@ const fr: Record<Key, string> = {
   'submit.withdraw': "Retirer",
   'submit.credit': "Me créditer sous le nom",
   'submit.creditHint': "Votre nom ou pseudo",
-  'submit.consent': "J’ai écrit cette partie de batterie moi-même. Ghost Hands peut la jouer, l’enregistrer et la publier dans ses vidéos sur ses propres comptes (Instagram, TikTok, YouTube et autres), gratuitement et sans limite de durée, en me créditant sous le nom ci-dessus. Je peux la retirer tant qu’elle n’est pas retenue ; les vidéos déjà publiées restent en ligne.",
+  'submit.consent': "J’ai écrit cette partie moi-même (mon propre morceau, ou mon arrangement d’un morceau existant). Elle est publiée dans la communauté Ghost Hands, où chacun peut la jouer, l’aimer et la commenter. Ghost Hands peut la jouer, l’enregistrer et la publier dans ses vidéos sur ses propres comptes (Instagram, TikTok, YouTube et autres), gratuitement et sans limite de durée, en me créditant sous le nom ci-dessus. Je peux la retirer tant qu’elle n’est pas retenue ; les vidéos déjà publiées restent en ligne.",
   'submit.send': "Proposer mon morceau",
   'submit.again': "Proposer de nouveau",
   'submit.sending': "Envoi…",
@@ -599,6 +603,8 @@ const fr: Record<Key, string> = {
   'share.remix': "Remixer dans Mes morceaux",
   'share.remixPro': "Remixer avec Pro",
 }
+
+const fr: Record<Key, string> = { ...coreFr, ...socialFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }
