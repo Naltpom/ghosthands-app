@@ -1,6 +1,8 @@
 # Ghost Hands — app Android
 
-App d'entraînement à la batterie sur les morceaux de @ghosthands.music : notes qui tombent par élément (charley,
+App d'entraînement à la batterie, au piano, à la guitare et au violon sur les morceaux de @ghosthands.music.
+
+Batterie : notes qui tombent par élément (charley,
 caisse claire, toms, grosse caisse…), couleur par membre (main gauche, main droite, pied gauche, pied droit), choix de
 ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 30 % à 100 %, boucle sur une section, métronome,
 « Mute my part » pour jouer sa partie par-dessus l'app.
@@ -15,6 +17,13 @@ l'admin de music.chapote.fr (onglet Propositions).
 - API : `https://music.chapote.fr/api/music/app/*` (dépôt Naltpom/ChatBot_SASS, `api/src/routers/music_app.py`).
 - Rendu : `@shopify/react-native-skia` + Reanimated (`src/ui/Highway.tsx`) ; son : `react-native-audio-api`
   (`src/lib/drums.ts`), échantillons tirés de FluidR3_GM (licence MIT) dans `assets/drums/`.
+- Piano, guitare, violon : un dossier par instrument dans `src/instruments/` (`model.ts` : lecture des notes,
+  placement de secours, logique pure testée ; `sounds.ts` : échantillons `assets/sounds/`, rendus par
+  `tools/sounds/render.py`). Le piano a son clavier (`piano/`, notes qui tombent sur les touches, cadrage qui suit les
+  notes) ; guitare et violon partagent le manche (`strings/`, notes de la couleur de leur corde, doigt posé, archet).
+  Chaque vue a deux styles (1 réaliste, 2 épuré), choisis par instrument dans Réglages. Le dessin d'une image est une
+  fonction pure (`draw.ts`) appelée par la vue. Placement des notes donné par l'API (`docs/MUSIC.md` de ChatBot_SASS),
+  calculé par le modèle quand il manque. L'accompagnement d'un morceau est joué au piano, plus bas.
 - Abonnement : Google Play Billing (`expo-iap`), produit `ghosthands_pro`, offres de base `monthly` et `yearly` ;
   l'API vérifie et acquitte chaque achat.
 - Langues : anglais et français (`src/lib/i18n.ts`), langue du téléphone par défaut, choix dans Réglages. Tout texte

@@ -8,6 +8,8 @@ import { useSession } from '../../lib/session'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
+import { countByPart, INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
+import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
 
 export default function Song() {
@@ -21,7 +23,17 @@ export default function Song() {
     fetchNotes(Number(id), entitlement.pro).then(setData, () => setError(true))
   }, [id, entitlement.pro])
 
-  const counts = useMemo(() => countByLimb(data ? buildHits(data.notes) : []), [data])
+  const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
+  const parts = useMemo(() => {
+    if (!data) return []
+    if (!isPitched(key)) {
+      const counts = countByLimb(buildHits(data.notes))
+      return LIMBS.map(l => ({ id: l, label: `limb.${l}` as Key, color: LIMB_COLORS[l], count: counts[l] }))
+    }
+    const model = PITCHED[key]
+    const counts = countByPart(model.notes(data.notes), model.parts)
+    return model.parts.map(p => ({ ...p, count: counts[p.id] }))
+  }, [data, key])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
   const total = data ? data.full_duration ?? data.duration : 0
 
@@ -34,18 +46,18 @@ export default function Song() {
         <>
           <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }}>
             <View style={{ gap: 6 }}>
-              <Text style={styles.kicker}>{t('song.kicker')}</Text>
+              <Text style={styles.kicker}>{t(INSTRUMENTS[key].label).toUpperCase()}</Text>
               <Text style={styles.h1} accessibilityRole="header">{data.title}</Text>
               <Text style={styles.sub}>
                 {[data.composer, `${Math.round(baseBpm(data))} BPM`, data.time_signature, formatTime(total)].filter(Boolean).join(' · ')}
               </Text>
             </View>
             <View style={styles.limbs}>
-              {LIMBS.map(l => (
-                <View key={l} style={styles.limb}>
-                  <View style={[styles.dot, { backgroundColor: LIMB_COLORS[l] }]} />
-                  <Text style={styles.limbLabel}>{t(`limb.${l}`)}</Text>
-                  <Text style={styles.limbCount}>{counts[l]}</Text>
+              {parts.map(p => (
+                <View key={p.id} style={styles.limb}>
+                  <View style={[styles.dot, { backgroundColor: p.color }]} />
+                  <Text style={styles.limbLabel}>{t(p.label)}</Text>
+                  <Text style={styles.limbCount}>{p.count}</Text>
                 </View>
               ))}
             </View>

@@ -1,0 +1,56 @@
+import type { Key } from '../lib/i18n.ts'
+import type { NoteRow } from '../lib/practice.ts'
+import type { Note, PartMode } from './common/notes.ts'
+import { GUITAR_MODES, guitarNotes } from './guitar/model.ts'
+import { HAND_COLORS, PIANO_MODES, pianoNotes } from './piano/model.ts'
+import { VIOLIN_MODES, violinNotes } from './violin/model.ts'
+
+/** Clés d'instrument de l'API (catalogue, partitions, préférences). */
+export type InstrumentKey = 'batterie' | 'piano' | 'guitare' | 'violon'
+export const INSTRUMENT_KEYS: InstrumentKey[] = ['batterie', 'piano', 'guitare', 'violon']
+
+export interface InstrumentInfo {
+  label: Key
+  /** Noms des deux styles visuels (1 réaliste, 2 épuré) dans les préférences. */
+  styles: [Key, Key]
+}
+
+export const INSTRUMENTS: Record<InstrumentKey, InstrumentInfo> = {
+  batterie: { label: 'instrument.batterie', styles: ['settings.style.kit', 'settings.style.pads'] },
+  piano: { label: 'instrument.piano', styles: ['settings.style.grand', 'settings.style.flat'] },
+  guitare: { label: 'instrument.guitare', styles: ['settings.style.wood', 'settings.style.flat'] },
+  violon: { label: 'instrument.violon', styles: ['settings.style.wood', 'settings.style.flat'] },
+}
+
+export function isInstrument(key: string): key is InstrumentKey {
+  return (INSTRUMENT_KEYS as string[]).includes(key)
+}
+
+export interface Part { id: string; label: Key; color: string }
+
+/** Instruments à hauteur : lecture des notes, parties (qui joue quoi) et ce qu'on peut travailler. */
+export interface PitchedModel { notes: (rows: NoteRow[]) => Note[]; parts: Part[]; modes: PartMode[] }
+export type PitchedKey = Exclude<InstrumentKey, 'batterie'>
+
+export const PITCHED: Record<PitchedKey, PitchedModel> = {
+  piano: {
+    notes: pianoNotes, modes: PIANO_MODES,
+    parts: [{ id: 'LH', label: 'hand.LH', color: HAND_COLORS.LH }, { id: 'RH', label: 'hand.RH', color: HAND_COLORS.RH }],
+  },
+  guitare: {
+    notes: guitarNotes, modes: GUITAR_MODES,
+    parts: [{ id: 'melody', label: 'part.melody', color: '#F472B6' }, { id: 'bass', label: 'part.bass', color: '#FB923C' }],
+  },
+  violon: { notes: violinNotes, modes: VIOLIN_MODES, parts: [{ id: 'violin', label: 'part.violin', color: '#38BDF8' }] },
+}
+
+export function isPitched(key: string): key is PitchedKey {
+  return key in PITCHED
+}
+
+/** Nombre de notes jouées par partie. */
+export function countByPart(notes: Note[], parts: Part[]): Record<string, number> {
+  const out: Record<string, number> = Object.fromEntries(parts.map(p => [p.id, 0]))
+  for (const n of notes) if (!n.backing && n.part in out) out[n.part]++
+  return out
+}

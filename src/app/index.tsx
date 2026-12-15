@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchCatalog, type SheetSummary } from '../lib/catalog'
 import { useSession } from '../lib/session'
@@ -8,11 +8,13 @@ import { Button } from '../ui/Button'
 import { MySongs } from '../ui/MySongs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
-import { useT } from '../lib/usePrefs'
+import { INSTRUMENT_KEYS, INSTRUMENTS, isInstrument } from '../instruments'
+import { savePrefs, usePrefs, useT } from '../lib/usePrefs'
 
 export default function Catalog() {
   const { user, entitlement, signIn } = useSession()
   const { t } = useT()
+  const prefs = usePrefs()
   const [sheets, setSheets] = useState<SheetSummary[] | null>(null)
   const [error, setError] = useState<'catalog.error' | null>(null)
   const [query, setQuery] = useState('')
@@ -21,7 +23,7 @@ export default function Catalog() {
 
   const load = useCallback(async () => {
     try {
-      setSheets(await fetchCatalog('batterie'))
+      setSheets(await fetchCatalog())
       setError(null)
     } catch {
       setError('catalog.error')
@@ -30,10 +32,11 @@ export default function Catalog() {
 
   useEffect(() => { void load() }, [load])
 
+  const instrument = isInstrument(prefs.instrument) ? prefs.instrument : 'batterie'
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (sheets ?? []).filter(s => !q || `${s.title} ${s.composer ?? ''}`.toLowerCase().includes(q))
-  }, [sheets, query])
+    return (sheets ?? []).filter(s => s.instrument === instrument && (!q || `${s.title} ${s.composer ?? ''}`.toLowerCase().includes(q)))
+  }, [sheets, query, instrument])
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -62,11 +65,12 @@ export default function Catalog() {
       {tab === 'mine' ? <MySongs /> : (<>
       <TextInput value={query} onChangeText={setQuery} placeholder={t('catalog.searchHint')} placeholderTextColor={colors.mute}
         accessibilityLabel={t('catalog.search')} style={styles.search} autoCorrect={false} />
-      <View style={styles.tabs}>
-        <Button label={t('common.drums')} kind="chipOn" onPress={() => {}} />
-        <Button label={t('catalog.piano')} kind="chip" disabled onPress={() => {}} />
-        <Button label={t('catalog.violin')} kind="chip" disabled onPress={() => {}} />
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}
+        accessibilityLabel={t('catalog.instruments')}>
+        {INSTRUMENT_KEYS.map(key => (
+          <Button key={key} label={t(INSTRUMENTS[key].label)} kind={instrument === key ? 'chipOn' : 'chip'} onPress={() => savePrefs({ instrument: key })} />
+        ))}
+      </ScrollView>
       {error && <Text style={styles.error}>{t(error)}</Text>}
       {!sheets && !error
         ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
@@ -115,7 +119,8 @@ const styles = StyleSheet.create({
   segmentText: { color: '#CBD5E1', fontSize: 14, fontWeight: '600' },
   segmentTextOn: { color: colors.bg },
   search: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 14, fontSize: 15 },
-  tabs: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  tabsScroll: { flexGrow: 0, marginHorizontal: -20 },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
   error: { color: '#FCA5A5' },
   empty: { color: colors.mute, textAlign: 'center', marginTop: 32 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { restore } from '../../lib/billing'
 import { CONTACT_EMAIL, PLAY_SUBSCRIPTIONS_URL, SITE_URL } from '../../lib/config'
 import { LANG_NAMES, LOCALES, type Lang, type Translate } from '../../lib/i18n'
+import { INSTRUMENT_KEYS, INSTRUMENTS } from '../../instruments'
 import { LANG_PREFS, styleOf, TEMPOS, VISUAL_STYLES } from '../../lib/prefs'
 import { useSession } from '../../lib/session'
 import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
@@ -125,18 +126,20 @@ export default function Settings() {
           <Row label={t('settings.metronome')} value={t('settings.metronomeHint')} right={
             <Switch value={prefs.metronome} onValueChange={v => savePrefs({ metronome: v })} accessibilityLabel={t('settings.metronomeLabel')}
               trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.strong} />} />
-          <View style={[styles.row, styles.rowLine, styles.stack]}>
-            <View>
-              <Text style={styles.rowLabel}>{t('settings.drumStyle')}</Text>
-              <Text style={styles.rowValue}>{t('settings.drumStyleHint')}</Text>
+          {INSTRUMENT_KEYS.map(key => (
+            <View key={key} style={[styles.row, styles.rowLine, styles.stack]}>
+              <View>
+                <Text style={styles.rowLabel}>{t('settings.instrumentStyle', { name: t(INSTRUMENTS[key].label) })}</Text>
+                <Text style={styles.rowValue}>{t('settings.instrumentStyleHint')}</Text>
+              </View>
+              <View style={styles.chips} accessibilityRole="radiogroup">
+                {VISUAL_STYLES.map(v => (
+                  <Button key={v} label={t(INSTRUMENTS[key].styles[v - 1])} kind={styleOf(prefs, key) === v ? 'chipOn' : 'chip'}
+                    style={{ flex: 1 }} onPress={() => savePrefs({ styles: { ...prefs.styles, [key]: v } })} />
+                ))}
+              </View>
             </View>
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {VISUAL_STYLES.map(v => (
-                <Button key={v} label={t(v === 1 ? 'settings.style.kit' : 'settings.style.pads')} kind={styleOf(prefs, 'batterie') === v ? 'chipOn' : 'chip'}
-                  style={{ flex: 1 }} onPress={() => savePrefs({ styles: { ...prefs.styles, batterie: v } })} />
-              ))}
-            </View>
-          </View>
+          ))}
           <View style={[styles.row, styles.stack]}>
             <View>
               <Text style={styles.rowLabel}>{t('settings.tempo')}</Text>

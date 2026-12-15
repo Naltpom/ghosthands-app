@@ -1,0 +1,158 @@
+import { AudioContext, type AudioBuffer, type AudioBufferSourceNode, type GainNode } from 'react-native-audio-api'
+import { firstAt } from '../../lib/practice'
+import type { Note } from './notes'
+
+/** Banque d'échantillons : une note toutes les `step` demi-tons à partir de `low`, transposée à la lecture. */
+export interface SampleBank { low: number; step: number; files: number[]; release: number; gain: number }
+
+export interface PlayOptions {
+  from: number
+  loopStart: number
+  to: number
+  rate: number
+  muted: string[]
+  metronome: boolean
+  loop: boolean
+}
+
+const CLICK = require('../../../assets/drums/76.wav')
+const LOOKAHEAD = 0.2
+const TICK_MS = 40
+const BACKING_GAIN = 0.45
+
+interface Voice { source: AudioBufferSourceNode; gain: GainNode; end: number }
+
+/**
+ * Lecteur d'un instrument à hauteur : chaque note est programmée sur l'horloge audio un peu en avance ; les notes
+ * qui sonnent encore sont coupées en douceur à la pause.
+ */
+export class NotePlayer {
+  private ctx = new AudioContext()
+  private buffers: AudioBuffer[] = []
+  private backingBuffers: AudioBuffer[] = []
+  private click: AudioBuffer | null = null
+  private voices: Voice[] = []
+  private timer: ReturnType<typeof setInterval> | null = null
+  private opts: PlayOptions | null = null
+  private startCtx = 0
+  private startSong = 0
+  private nextNote = 0
+  private nextBeat = 0
+
+  constructor(private notes: Note[], private beats: number[], private bank: SampleBank, private backing: SampleBank,
+    private endOf: (n: Note) => number = n => n.t + n.d) {}
+
+  async load(): Promise<void> {
+    const decode = (files: number[]) => Promise.all(files.map(f => this.ctx.decodeAudioData(f)))
+    ;[this.buffers, this.backingBuffers, this.click] = await Promise.all([
+      decode(this.bank.files), this.backing === this.bank ? Promise.resolve([]) : decode(this.backing.files), this.ctx.decodeAudioData(CLICK),
+    ])
+    if (this.backing === this.bank) this.backingBuffers = this.buffers
+  }
+
+  get playing(): boolean {
+    return this.timer !== null
+  }
+
+  songTime(): number {
+    if (!this.opts || !this.timer) return this.startSong
+    return this.startSong + (this.ctx.currentTime - this.startCtx) * this.opts.rate
+  }
+
+  clock(): { wallMs: number; song: number; rate: number } {
+    return { wallMs: Date.now(), song: this.songTime(), rate: this.opts && this.timer ? this.opts.rate : 0 }
+  }
+
+  async play(opts: PlayOptions): Promise<void> {
+    this.stop()
+    await this.ctx.resume()
+    this.opts = opts
+    this.startSong = opts.from
+    this.startCtx = this.ctx.currentTime + 0.08
+    this.nextNote = firstAt(this.notes, opts.from)
+    this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
+    this.timer = setInterval(() => this.tick(), TICK_MS)
+    this.tick()
+  }
+
+  stop(): void {
+    if (!this.timer) return
+    this.startSong = this.songTime()
+    clearInterval(this.timer)
+    this.timer = null
+    this.silence()
+  }
+
+  seek(song: number): void {
+    const wasPlaying = this.playing
+    const opts = this.opts
+    this.stop()
+    this.startSong = song
+    if (wasPlaying && opts) void this.play({ ...opts, from: song })
+  }
+
+  release(): void {
+    this.stop()
+    void this.ctx.close()
+  }
+
+  private silence(): void {
+    const now = this.ctx.currentTime
+    for (const v of this.voices) {
+      v.gain.gain.cancelScheduledValues(now)
+      v.gain.gain.setTargetAtTime(0, now, 0.03)
+      v.source.stop(now + 0.15)
+    }
+    this.voices = []
+  }
+
+  private at(song: number): number {
+    return this.startCtx + (song - this.startSong) / (this.opts?.rate ?? 1)
+  }
+
+  private voice(n: Note): void {
+    const bank = n.backing ? this.backing : this.bank
+    const buffers = n.backing ? this.backingBuffers : this.buffers
+    if (!buffers.length) return
+    const idx = Math.min(buffers.length - 1, Math.max(0, Math.round((n.pitch - bank.low) / bank.step)))
+    const source = this.ctx.createBufferSource()
+    const gain = this.ctx.createGain()
+    source.buffer = buffers[idx]
+    source.playbackRate.value = Math.pow(2, (n.pitch - (bank.low + idx * bank.step)) / 12)
+    const start = Math.max(this.at(n.t), this.ctx.currentTime)
+    const end = Math.max(start + 0.05, this.at(this.endOf(n)))
+    const level = bank.gain * Math.min(1, Math.max(0.12, n.velocity / 115)) * (n.backing ? BACKING_GAIN : 1)
+    gain.gain.setValueAtTime(level, start)
+    gain.gain.setTargetAtTime(0, end, bank.release / 3)
+    source.connect(gain)
+    gain.connect(this.ctx.destination)
+    source.start(start)
+    source.stop(end + bank.release)
+    this.voices.push({ source, gain, end: end + bank.release })
+  }
+
+  private tick(): void {
+    const o = this.opts
+    if (!o) return
+    const now = this.ctx.currentTime
+    if (this.voices.length > 64) this.voices = this.voices.filter(v => v.end > now)
+    const horizon = Math.min(this.songTime() + LOOKAHEAD * o.rate, o.to)
+    while (this.nextNote < this.notes.length && this.notes[this.nextNote].t < horizon) {
+      const n = this.notes[this.nextNote++]
+      if (n.backing || !o.muted.includes(n.part)) this.voice(n)
+    }
+    while (o.metronome && this.click && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < horizon) {
+      const source = this.ctx.createBufferSource()
+      const gain = this.ctx.createGain()
+      source.buffer = this.click
+      gain.gain.value = 0.6
+      source.connect(gain)
+      gain.connect(this.ctx.destination)
+      source.start(Math.max(this.at(this.beats[this.nextBeat++]), now))
+    }
+    if (this.songTime() >= o.to) {
+      if (o.loop) void this.play({ ...o, from: o.loopStart })
+      else { this.stop(); this.startSong = o.to }
+    }
+  }
+}

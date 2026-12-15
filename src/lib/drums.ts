@@ -1,5 +1,5 @@
 import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
-import { firstAt, type Hit, type Limb } from './practice'
+import { firstAt, type Hit } from './practice'
 
 const SAMPLES: Record<number, number> = {
   36: require('../../assets/drums/36.wav'), 37: require('../../assets/drums/37.wav'), 38: require('../../assets/drums/38.wav'),
@@ -17,7 +17,7 @@ export interface PlayOptions {
   loopStart: number
   to: number
   rate: number
-  muted: Limb[]
+  muted: string[]
   metronome: boolean
   loop: boolean
   /** Boucle sans blanc : la reprise est programmée sur l'horloge audio, juste après la fin. */
