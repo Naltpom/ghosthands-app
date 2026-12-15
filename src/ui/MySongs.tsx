@@ -78,13 +78,22 @@ export function MySongs() {
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
         onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
       ListHeaderComponent={entitlement.pro ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/compose/new')} style={({ pressed }) => [styles.create, pressed && { opacity: 0.85 }]}>
-          <View style={styles.plus}><Icon name="plus" size={22} color={colors.bg} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.createTitle}>{t('compose.new')}</Text>
-            <Text style={styles.createSub}>{t('compose.newSub')}</Text>
-          </View>
-        </Pressable>
+        <View style={{ gap: 10 }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/compose/new')} style={({ pressed }) => [styles.create, pressed && { opacity: 0.85 }]}>
+            <View style={styles.plus}><Icon name="plus" size={22} color={colors.bg} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.createTitle}>{t('compose.new')}</Text>
+              <Text style={styles.createSub}>{t('compose.newSub')}</Text>
+            </View>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/compose/import')} style={({ pressed }) => [styles.create, pressed && { opacity: 0.85 }]}>
+            <View style={styles.plus}><Icon name="camera" size={22} color={colors.bg} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.createTitle}>{t('import.entry')}</Text>
+              <Text style={styles.createSub}>{t('import.entrySub')}</Text>
+            </View>
+          </Pressable>
+        </View>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=create')} style={styles.lapsed}>
           <Text style={styles.lapsedText}>{t('compose.lapsed')}</Text>

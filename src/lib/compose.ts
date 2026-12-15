@@ -2,9 +2,11 @@ import { pitchedRows } from '../instruments/compose.ts'
 import { isPitched, PITCHED } from '../instruments/index.ts'
 import { LANES, type Limb, type NoteRow, type SheetNotes } from './practice.ts'
 
-/** Case de la grille : [pas, piste (index de LANES) ou note MIDI (piano, guitare, violon), vélocité]. */
-/** [pas, piste ou note MIDI, vélocité, main imposée ?] : 1 gauche, 2 droite (piano, guitare). */
-export type Cell = [number, number, number, number?]
+/**
+ * Case de la grille : [pas, piste (index de LANES) ou note MIDI (piano, guitare, violon), vélocité, main ?, durée ?].
+ * Main : 1 gauche, 2 droite, 0 ou absente = selon la note de partage. Durée en pas ; absente = jusqu'à la note suivante.
+ */
+export type Cell = [number, number, number, number?, number?]
 
 export interface Draft {
   /** Clé d'instrument de l'API ; batterie par défaut. */
@@ -64,8 +66,10 @@ export const stepsPerBar = (d: Pick<Draft, 'beats_per_bar' | 'steps_per_beat'>) 
 export const stepSeconds = (d: Pick<Draft, 'bpm' | 'steps_per_beat'>) => 60 / d.bpm / d.steps_per_beat
 
 const sorted = (cells: Cell[]) => cells.sort((a, b) => a[0] - b[0] || a[1] - b[1])
-const moved = (c: Cell, step: number): Cell => (c[3] ? [step, c[1], c[2], c[3]] : [step, c[1], c[2]])
-const withVelocity = (c: Cell, v: number): Cell => (c[3] ? [c[0], c[1], v, c[3]] : [c[0], c[1], v])
+export const cellOf = (step: number, lane: number, v: number, hand = 0, len = 0): Cell =>
+  (len ? [step, lane, v, hand, len] : hand ? [step, lane, v, hand] : [step, lane, v])
+const moved = (c: Cell, step: number): Cell => cellOf(step, c[1], c[2], c[3], c[4])
+const withVelocity = (c: Cell, v: number): Cell => cellOf(c[0], c[1], v, c[3], c[4])
 
 /** Pose la case, ou la retire si la même nuance y est déjà ; une autre nuance la remplace. */
 export function toggleCell(notes: Cell[], step: number, lane: number, velocity: number): Cell[] {
@@ -89,8 +93,29 @@ export function flipHand(notes: Cell[], step: number, lane: number, split: numbe
   if (i < 0) return notes
   const c = notes[i]
   const auto = lane >= split ? 2 : 1
-  const next = (c[3] ?? auto) === 2 ? 1 : 2
-  return notes.map((x, j) => (j === i ? (next === auto ? [c[0], c[1], c[2]] : [c[0], c[1], c[2], next]) : x))
+  const next = (c[3] || auto) === 2 ? 1 : 2
+  return notes.map((x, j) => (j === i ? cellOf(c[0], c[1], c[2], next === auto ? 0 : next, c[4]) : x))
+}
+
+/**
+ * Tenue : la note précédente de la colonne dure jusqu'à la case touchée comprise ; toucher une note tenue lui rend sa durée
+ * automatique.
+ */
+export function holdTo(notes: Cell[], step: number, lane: number): Cell[] {
+  const at = notes.findIndex(c => c[0] === step && c[1] === lane)
+  if (at >= 0) return notes[at][4] ? notes.map((c, j) => (j === at ? cellOf(c[0], c[1], c[2], c[3]) : c)) : notes
+  let i = -1
+  notes.forEach((c, j) => { if (c[1] === lane && c[0] < step && (i < 0 || c[0] > notes[i][0])) i = j })
+  if (i < 0) return notes
+  const c = notes[i]
+  return notes.map((x, j) => (j === i ? cellOf(c[0], c[1], c[2], c[3], step - c[0] + 1) : x))
+}
+
+/** Cases recouvertes par les notes tenues, clés `pas:colonne`. */
+export function heldCells(notes: Cell[]): Set<string> {
+  const out = new Set<string>()
+  for (const [s, lane, , , len] of notes) for (let k = 1; k < (len ?? 0); k++) out.add(`${s + k}:${lane}`)
+  return out
 }
 
 export function cellsOfBar(notes: Cell[], bar: number, perBar: number): Cell[] {
@@ -118,7 +143,7 @@ export function regrid(notes: Cell[], from: number, to: number): Cell[] {
   const out = new Map<string, Cell>()
   for (const c of notes) {
     const step = Math.floor(c[0] / from) * to + Math.round(((c[0] % from) * to) / from)
-    out.set(`${step}:${c[1]}`, moved(c, step))
+    out.set(`${step}:${c[1]}`, cellOf(step, c[1], c[2], c[3], c[4] && Math.max(1, Math.round((c[4] * to) / from))))
   }
   return sorted([...out.values()])
 }

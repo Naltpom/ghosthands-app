@@ -20,6 +20,7 @@ const PATHS = {
   more: { d: 'M5 12h.01M12 12h.01M19 12h.01', stroke: true },
   lock: { d: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', stroke: true },
   star: { d: 'M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z', stroke: true },
+  camera: { d: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', stroke: true },
   library: { d: 'M5 4v16M10 4v16M15 5l4 15', stroke: true },
   heart: { d: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', stroke: true },
   search: { d: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5', stroke: true },

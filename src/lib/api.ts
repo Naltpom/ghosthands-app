@@ -16,7 +16,7 @@ let refreshing: Promise<string | null> | null = null
 
 async function raw<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...(init.headers as Record<string, string>) }
-  if (init.body) headers['Content-Type'] = 'application/json'
+  if (typeof init.body === 'string') headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   const res = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'omit' })
   if (res.status === 204) return undefined as T

@@ -11,7 +11,7 @@
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
@@ -63,6 +63,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Ghost Hands uses the camera to photograph a score and turn it into notes.",
+          "microphonePermission": false,
+          "photosPermission": "Ghost Hands opens your photos to import a score."
+          }
+        ],
+        [
         "expo-font",
         {
           "fonts": [

@@ -30,6 +30,8 @@ export interface GridHandlers {
 interface Props {
   bar: number
   cells: Cell[]
+  /** Cases recouvertes par une note tenue, clés `pas:colonne`. */
+  held?: string[]
   lanes: GridLane[]
   sig: string
   perBar: number
@@ -45,7 +47,7 @@ interface Props {
 export const barHeight = (perBar: number) => BAR_HEAD + perBar * ROW_H
 
 /** Une mesure de la grille : le temps descend, une colonne par élément de la batterie ou par note (comme la piste du lecteur). */
-export const GridBar = memo(function GridBar({ bar, cells, lanes, perBar, stepsPerBeat, colW, selected, readOnly, canRemove, playStep, on }: Props) {
+export const GridBar = memo(function GridBar({ bar, cells, held, lanes, perBar, stepsPerBeat, colW, selected, readOnly, canRemove, playStep, on }: Props) {
   const { t } = useT()
   const first = bar * perBar
   const byCell = useMemo(() => {
@@ -57,6 +59,7 @@ export const GridBar = memo(function GridBar({ bar, cells, lanes, perBar, stepsP
     }
     return m
   }, [cells, first, lanes])
+  const holds = useMemo(() => new Set(held), [held])
 
   const at = (x: number, y: number): [number, number] | null => {
     const lane = Math.floor((x - BEAT_W) / colW)
@@ -122,6 +125,7 @@ export const GridBar = memo(function GridBar({ bar, cells, lanes, perBar, stepsP
                       accessibilityValue={d ? { text: t(`compose.${d}`) } : undefined}
                       accessibilityActions={readOnly ? undefined : [{ name: 'activate' }]}
                       onAccessibilityAction={() => on.toggle(first + row, lane.value)}>
+                      {!d && holds.has(`${first + row}:${lane.value}`) && <View style={[styles.hold, { backgroundColor: lane.color }]} />}
                       {d && <View style={[styles.note, styles[d], { backgroundColor: c?.[1] ? lane.alt ?? lane.color : lane.color }]} />}
                     </View>
                   )
@@ -162,6 +166,7 @@ const styles = StyleSheet.create({
   beatOn: { color: colors.mute, fontWeight: '700' },
   cell: { height: ROW_H - 1, alignItems: 'center', justifyContent: 'center' },
   note: { borderRadius: 6 },
+  hold: { width: 8, height: ROW_H + 1, opacity: 0.6, borderRadius: 2 },
   ghost: { width: '42%', height: 10, opacity: 0.55 },
   normal: { width: '72%', height: 18, opacity: 0.9 },
   accent: { width: '80%', height: 22, borderWidth: 2, borderColor: colors.strong },
