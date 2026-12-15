@@ -5,8 +5,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
 import { toSheetNotes } from '../../lib/compose'
 import { getComposition } from '../../lib/compositions'
-import { DrumPlayer } from '../../lib/drums'
-import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
+import { INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
+import { createPlayer, type Player } from '../../instruments/players'
+import { PitchedStage } from '../../instruments/Stage'
+import type { Key } from '../../lib/i18n'
+import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
 import { styleOf } from '../../lib/prefs'
 import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
@@ -27,7 +30,7 @@ export default function Play() {
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
-  const [mode, setMode] = useState<Mode>('all')
+  const [mode, setMode] = useState<string>('all')
   const [bpm, setBpm] = useState(120)
   const [muteMine, setMuteMine] = useState(false)
   const [metronome, setMetronome] = useState(true)
@@ -35,7 +38,7 @@ export default function Play() {
   const [playing, setPlaying] = useState(false)
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
-  const player = useRef<DrumPlayer | null>(null)
+  const player = useRef<Player | null>(null)
 
   useEffect(() => {
     const load = mine ? getComposition(Number(id)).then(c => toSheetNotes(c, (a, b) => t('compose.barsRange', { a, b }))) : fetchNotes(Number(id), entitlement.pro)
@@ -46,22 +49,27 @@ export default function Play() {
     }, () => setError(true))
   }, [id, mine, entitlement.pro])
 
-  const hits = useMemo(() => (data ? buildHits(data.notes) : []), [data])
+  const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
+  const pitched = isPitched(key) ? key : null
+  const notes = useMemo(() => (data && pitched ? PITCHED[pitched].notes(data.notes) : []), [data, pitched])
+  const hits = useMemo(() => (data && !pitched ? buildHits(data.notes) : []), [data, pitched])
+  const modes: { id: string; label: Key; parts: string[] }[] = useMemo(
+    () => (pitched ? PITCHED[pitched].modes : MODES.map(m => ({ ...m, parts: limbsFor(m.id as Mode) }))), [pitched])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
   const beats = useMemo(() => (data ? beatTimes(data) : []), [data])
   const barLength = beatsPerBar(data?.time_signature)
   const base = data ? baseBpm(data) : 120
   const range = sectionIdx !== null && sections[sectionIdx] ? sections[sectionIdx] : { start: 0, end: data?.duration ?? 0 }
-  const active = limbsFor(mode)
+  const active = useMemo(() => modes.find(m => m.id === mode)?.parts ?? modes[0].parts, [modes, mode])
 
   useEffect(() => {
     if (!data) return
-    const p = new DrumPlayer(hits, beats)
+    const p = createPlayer(pitched, data, notes, hits, beats)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setError(true))
     return () => { p.release(); player.current = null }
-  }, [data, hits, beats])
+  }, [data, pitched, notes, hits, beats])
 
   const start = useCallback(async (from: number, nextBpm = bpm) => {
     const p = player.current
@@ -124,7 +132,7 @@ export default function Play() {
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
   const pct = Math.round((bpm / base) * 100)
-  const modeLabel = t(MODES.find(m => m.id === mode)?.label ?? 'mode.all')
+  const modeLabel = t(modes.find(m => m.id === mode)?.label ?? 'mode.all')
   const summary = [
     sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
     `${pct}%`,
@@ -139,11 +147,15 @@ export default function Play() {
           <BackButton />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
-            <Text style={styles.sub} numberOfLines={1}>{data.composer ?? t('common.drums')}</Text>
+            <Text style={styles.sub} numberOfLines={1}>{data.composer ?? t(INSTRUMENTS[key].label)}</Text>
           </View>
         </View>
         <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          {stage.w > 0 && <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} active={active} viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />}
+          {stage.w > 0 && (pitched
+            ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={barLength} clock={clock} active={active}
+                viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
+            : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} active={active as Limb[]} viewRate={bpm / base}
+                width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
         </View>
         {!data.full && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
@@ -172,12 +184,14 @@ export default function Play() {
             </ScrollView>
           </View>
         )}
-        <View style={styles.group}>
-          <Text style={styles.label}>{t('play.youPlay')}</Text>
-          <View style={styles.wrap}>
-            {MODES.map(m => <Button key={m.id} label={t(m.label)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
+        {modes.length > 1 && (
+          <View style={styles.group}>
+            <Text style={styles.label}>{t('play.youPlay')}</Text>
+            <View style={styles.wrap}>
+              {modes.map(m => <Button key={m.id} label={t(m.label)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
+            </View>
           </View>
-        </View>
+        )}
         <View style={styles.group}>
           <View style={styles.between}>
             <Text style={styles.label}>{t('play.tempo')}</Text>

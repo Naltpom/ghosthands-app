@@ -13,8 +13,9 @@ export interface SheetSummary {
 
 const notesCache = new Map<string, SheetNotes>()
 
-export async function fetchCatalog(instrument = 'batterie'): Promise<SheetSummary[]> {
-  const out = await call<{ sheets: SheetSummary[] }>(`/api/music/app/catalog?instrument=${encodeURIComponent(instrument)}`)
+/** Tout le catalogue en une requête : l'onglet d'instrument filtre sur place. */
+export async function fetchCatalog(): Promise<SheetSummary[]> {
+  const out = await call<{ sheets: SheetSummary[] }>('/api/music/app/catalog')
   return out.sheets
 }
 

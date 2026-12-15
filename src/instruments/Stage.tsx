@@ -1,0 +1,35 @@
+import { useMemo } from 'react'
+import type { VisualStyle } from '../lib/prefs'
+import type { SheetNotes } from '../lib/practice'
+import type { Note } from './common/notes'
+import type { Clock } from './common/useSongNow'
+import { guitarSpec } from './guitar/model'
+import { PITCHED, type PitchedKey } from './index'
+import { cameraTrack } from './piano/model'
+import { PianoStage } from './piano/PianoStage'
+import { NeckStage } from './strings/NeckStage'
+import { violinSpec } from './violin/model'
+
+interface Props {
+  instrument: PitchedKey
+  data: SheetNotes
+  notes: Note[]
+  beats: number[]
+  beatsPerBar: number
+  clock: Clock
+  active: string[]
+  viewRate: number
+  width: number
+  height: number
+  look: VisualStyle
+}
+
+/** Vue de jeu d'un instrument à hauteur : clavier pour le piano, manche pour la guitare et le violon. */
+export function PitchedStage({ instrument, data, notes, ...rest }: Props) {
+  const camera = useMemo(() => (instrument === 'piano' ? cameraTrack(notes, data.duration) : []), [instrument, notes, data.duration])
+  const spec = useMemo(() => (instrument === 'guitare' ? guitarSpec(notes) : violinSpec(notes)), [instrument, notes])
+  const parts = useMemo(() => PITCHED[instrument].parts.map(p => p.id), [instrument])
+  if (instrument === 'piano') return <PianoStage notes={notes} camera={camera} {...rest} />
+  const hands = Array.isArray(data.hands) ? (data.hands as [number, number][]) : undefined
+  return <NeckStage spec={spec} notes={notes} hands={hands} parts={parts} {...rest} />
+}

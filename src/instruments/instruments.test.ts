@@ -1,0 +1,64 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { NoteRow } from '../lib/practice.ts'
+import { chords } from './common/notes.ts'
+import { guitarNotes } from './guitar/model.ts'
+import { cameraTrack, isBlack, keyPos, MIN_KEYS, pianoNotes, soundingEnd } from './piano/model.ts'
+import { fingerAt, heldDurations, stopAt } from './strings/model.ts'
+import { violinNotes } from './violin/model.ts'
+
+test('piano keys: whites are whole steps, blacks sit between', () => {
+  assert.equal(keyPos(60), 35)
+  assert.equal(keyPos(62), 36)
+  assert.equal(keyPos(61), 35.5)
+  assert.ok(isBlack(61) && !isBlack(64) && !isBlack(65))
+})
+
+test('piano notes: hand from the API, finger kept, backing flagged', () => {
+  const rows: NoteRow[] = [[0, 0.5, 73, 68, 1, 1, [3]], [0, 1, 49, 60, 0, 1], [0.2, 0.5, 40, 50, 0, 0]]
+  const notes = pianoNotes(rows)
+  assert.deepEqual(notes.map(n => [n.pitch, n.part, n.place[0], n.backing]), [[49, 'LH', 0, false], [73, 'RH', 3, false], [40, 'LH', 0, true]])
+})
+
+test('piano pedal holds a note until it is lifted', () => {
+  assert.equal(soundingEnd({ t: 1, d: 0.5 }, [[1, 3]]), 3)
+  assert.equal(soundingEnd({ t: 1, d: 0.5 }, [[2, 3]]), 1.5)
+})
+
+test('piano camera frames the coming notes with at least 15 keys', () => {
+  const notes = pianoNotes([[0, 0.5, 60, 80, 1, 1], [5, 0.5, 96, 80, 1, 1], [5, 0.5, 36, 80, 0, 1]])
+  const cam = cameraTrack(notes, 6)
+  const at = (t: number) => cam.find(c => c[0] >= t)!
+  assert.ok(at(0)[2] - at(0)[1] >= MIN_KEYS - 0.01)
+  assert.ok(at(0)[1] <= keyPos(60) && at(0)[2] >= keyPos(60) + 1)
+  assert.ok(at(5)[1] <= keyPos(36) + 0.5 && at(5)[2] >= keyPos(96))
+})
+
+test('guitar: API placement kept, otherwise one string per chord note', () => {
+  const notes = guitarNotes([
+    [0, 1, 52, 54, 0, 1, [5, 7, 4, 0]],
+    [1, 1, 64, 70, 1, 1], [1, 1, 59, 70, 1, 1], [1, 1, 55, 70, 0, 1],
+  ])
+  assert.deepEqual(notes[0].place, [4, 7, 4, 1])
+  const chord = notes.slice(1)
+  assert.equal(new Set(chord.map(n => n.place[0])).size, 3)
+  for (const n of chord) assert.equal([64, 59, 55, 50, 45, 40][n.place[0]] + n.place[1], n.pitch)
+})
+
+test('violin: first-position fingers and alternating bows when missing', () => {
+  const notes = violinNotes([[0, 0.5, 62, 70, 1, 1, [0, 7, 4, 1, 1]], [0.5, 0.5, 69, 70, 1, 1], [1, 0.5, 71, 70, 1, 1], [5, 0.5, 64, 70, 1, 1]])
+  assert.deepEqual(notes[0].place, [3, 7, 4, 1])
+  assert.deepEqual(notes.slice(1).map(n => [n.place[0], n.place[1], n.place[2], n.place[3]]), [[1, 0, 0, -1], [1, 2, 1, 1], [2, 2, 1, 1]])
+})
+
+test('strings geometry: the 12th fret is the middle, fingers sit behind the fret', () => {
+  assert.ok(Math.abs(stopAt(12) - 0.5) < 1e-9)
+  assert.ok(fingerAt(3, true) < stopAt(3) && fingerAt(3, true) > stopAt(2))
+  assert.equal(fingerAt(3, false), stopAt(3))
+  assert.equal(chords([{ t: 0 }, { t: 0.01 }, { t: 0.5 }]).length, 2)
+})
+
+test('a finger leaves the string when the next note on it starts', () => {
+  const notes = guitarNotes([[0, 2.5, 64, 70, 1, 1, [1, 0, 0, 4]], [0.5, 2.5, 66, 70, 1, 1, [1, 2, 1, 4]], [0.5, 1, 52, 70, 0, 1, [5, 7, 4, 1]]])
+  assert.deepEqual(heldDurations(notes), [0.5, 1, 2.5])
+})

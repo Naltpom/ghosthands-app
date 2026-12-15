@@ -1,7 +1,8 @@
 import type { Key } from './i18n.ts'
 
 export type Limb = 'LH' | 'RH' | 'LF' | 'RF'
-export type NoteRow = [number, number, number, number, number, number, string?, string?]
+/** [t, d, hauteur, vélocité, main, rôle, élément de batterie ou placement (autres instruments), membre]. */
+export type NoteRow = [number, number, number, number, number, number, (string | number[])?, string?]
 
 export interface SheetNotes {
   id: number
@@ -16,6 +17,11 @@ export interface SheetNotes {
   tempos?: [number, number][]
   notes: NoteRow[]
   full: boolean
+  /** Piano : {RH, LH: [[t, lo, hi]]} ; guitare et violon : [[t, position]]. */
+  hands?: Record<string, [number, number, number][]> | [number, number][]
+  strings?: number[]
+  /** Piano : pédale de résonance [[t0, t1]]. */
+  pedals?: [number, number][]
 }
 
 export interface Hit { t: number; lane: number; limb: Limb; pitch: number; velocity: number }
@@ -36,7 +42,7 @@ const PITCH_LANE: Record<number, number> = {
 
 export function laneOf(row: NoteRow): number | null {
   const element = row[6]
-  if (element && element in ELEMENT_LANE) return ELEMENT_LANE[element]
+  if (typeof element === 'string' && element in ELEMENT_LANE) return ELEMENT_LANE[element]
   return PITCH_LANE[row[2]] ?? null
 }
 
