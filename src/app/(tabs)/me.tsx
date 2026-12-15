@@ -8,6 +8,7 @@ import { myProfile } from '../../social/api'
 import type { Profile } from '../../social/types'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
+import { Offers } from '../../ui/Offers'
 import { ScreenTitle } from '../../ui/ScreenTitle'
 import { colors, fonts } from '../../ui/theme'
 
@@ -51,10 +52,19 @@ export default function Me() {
             <Button label={t('common.signIn')} onPress={() => void signIn()} />
           </View>
         )}
+        {!!user && !entitlement.pro && (
+          <View style={{ gap: 12 }}>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.h2} accessibilityRole="header">{t('me.offers')}</Text>
+              <Text style={styles.sub}>{t('pro.sub')}</Text>
+            </View>
+            <Offers />
+          </View>
+        )}
         <View style={styles.group}>
           {user && <Row label={t('profile.edit')} onPress={() => router.push('/profile')} />}
           {!!handle && <Row label={t('me.page')} onPress={() => router.push(`/u/${handle}`)} />}
-          <Row label={entitlement.pro ? t('pro.titlePro') : t('common.goPro')} onPress={() => router.push('/pro')} />
+          {entitlement.pro && <Row label={t('pro.titlePro')} onPress={() => router.push('/pro')} />}
           <Row label={t('settings.title')} onPress={() => router.push('/settings')} />
         </View>
       </ScrollView>
@@ -73,4 +83,5 @@ const styles = StyleSheet.create({
   group: { borderRadius: 16, backgroundColor: colors.card, overflow: 'hidden' },
   row: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: colors.line },
   rowLabel: { color: colors.text, fontSize: 16 },
+  h2: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },
 })

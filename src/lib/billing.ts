@@ -50,6 +50,10 @@ export async function restore(): Promise<Entitlement | null> {
   return last
 }
 
-export function closeStore(): void {
-  void endConnection().catch(() => {})
+let holders = 0
+
+/** La connexion à Google Play reste ouverte tant qu'un écran d'offres est affiché (Pro, Moi). */
+export function holdStore(): () => void {
+  holders++
+  return () => { if (--holders === 0) void endConnection().catch(() => {}) }
 }

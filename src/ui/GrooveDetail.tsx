@@ -31,7 +31,7 @@ export function GrooveDetail({ groove, kicker, by, practice, from, children }: P
   const bars = groove.bars > 1 ? t('compose.barsN', { n: groove.bars }) : t('compose.bars1')
 
   const makeRemix = async () => {
-    if (!entitlement.pro) { router.push('/pro'); return }
+    if (!entitlement.pro) { router.push('/pro?why=remix'); return }
     setBusy(true)
     setMessage(null)
     try {

@@ -162,7 +162,7 @@ export default function Play() {
                 width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
         </View>
         {!data.full && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.preview}>
             <Text style={styles.previewText}>{t('play.preview', { s: Math.round(data.duration) })}</Text>
             <Text style={styles.previewCta}>{t('play.goPro')}</Text>
           </Pressable>
