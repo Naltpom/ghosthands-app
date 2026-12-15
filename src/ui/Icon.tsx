@@ -21,6 +21,16 @@ const PATHS = {
   lock: { d: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', stroke: true },
   star: { d: 'M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z', stroke: true },
   camera: { d: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', stroke: true },
+  library: { d: 'M5 4v16M10 4v16M15 5l4 15', stroke: true },
+  heart: { d: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', stroke: true },
+  search: { d: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5', stroke: true },
+  video: { d: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 9l5 3-5 3z', stroke: true },
+  users: { d: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 19c1-3 3.5-5 6-5s5 2 6 5M17 11.5a2.5 2.5 0 1 0 0-5M15 14.5c2.5 0 4.5 1.5 5.5 4', stroke: true },
+  next: { d: 'M9 5l7 7-7 7', stroke: true },
+  batterie: { d: 'M4 10c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M7 3l4 5M17 3l-4 5', stroke: true },
+  piano: { d: 'M3 5h18v14H3zM7.5 5v8M12 5v14M16.5 5v8', stroke: true },
+  guitare: { d: 'M19 3l2 2-6.5 6.5M13.5 9.5a4 4 0 0 0-5.5 0 3 3 0 0 0-.5 3.5A3.5 3.5 0 0 0 5 18.5a3.5 3.5 0 0 0 5.5 1 3 3 0 0 0 3.5-.5 4 4 0 0 0 0-5.5M9.5 14.5l1 1', stroke: true },
+  violon: { d: 'M12 2v5M10 7h4c0 1.5-1 2-1 3.5s2 1 2 3-1 2-1 3.5 1 1.5 1 3h-6c0-1.5 1-2 1-3s-1-1.5-1-3.5 2-1.5 2-3-1-2-1-3.5zM4 21L20 9', stroke: true },
   user: { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.4-3.3 4.2-5 7.5-5s6.1 1.7 7.5 5', stroke: true },
 } as const
 

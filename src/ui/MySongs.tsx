@@ -66,7 +66,7 @@ export function MySongs() {
         <Motif />
         <Text style={styles.pitchTitle} accessibilityRole="header">{t('compose.pitchTitle')}</Text>
         <Text style={styles.pitchText}>{t('compose.pitchText')}</Text>
-        <Button label={t('common.goPro')} onPress={() => router.push('/pro')} />
+        <Button label={t('common.goPro')} onPress={() => router.push('/pro?why=create')} />
       </View>
     )
   }
@@ -95,7 +95,7 @@ export function MySongs() {
           </Pressable>
         </View>
       ) : (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.lapsed}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=create')} style={styles.lapsed}>
           <Text style={styles.lapsedText}>{t('compose.lapsed')}</Text>
         </Pressable>
       )}

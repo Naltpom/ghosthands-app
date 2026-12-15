@@ -13,6 +13,6 @@ export function BackButton({ label, glyph = '‹' }: { label?: string; glyph?: s
 }
 
 const styles = StyleSheet.create({
-  btn: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  btn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   glyph: { color: colors.text, fontSize: 26, lineHeight: 28 },
 })

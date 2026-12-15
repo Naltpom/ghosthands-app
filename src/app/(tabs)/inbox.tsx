@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useT } from '../../lib/usePrefs'
 import { addFriend, inbox, listFriends, removeFriend, searchUsers } from '../../social/api'
 import type { Author, Friends, Inbox } from '../../social/types'
-import { BackButton } from '../../ui/BackButton'
+import { ScreenTitle } from '../../ui/ScreenTitle'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 
@@ -47,9 +47,8 @@ export default function InboxScreen() {
   )
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <BackButton />
-      <Text style={styles.h1} accessibilityRole="header">{t('inbox.title')}</Text>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScreenTitle title={t('inbox.title')} />
       <View style={styles.tabs}>
         <Button label={box?.requests ? `${t('inbox.messages')} · ${box.requests}` : t('inbox.messages')} kind={tab === 'chats' ? 'chipOn' : 'chip'} onPress={() => setTab('chats')} />
         <Button label={friends?.incoming.length ? `${t('inbox.friends')} · ${friends.incoming.length}` : t('inbox.friends')} kind={tab === 'friends' ? 'chipOn' : 'chip'} onPress={() => setTab('friends')} />
@@ -97,8 +96,7 @@ export default function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 14 },
-  h1: { color: colors.strong, fontSize: 28, fontWeight: '700' },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, gap: 14 },
   tabs: { flexDirection: 'row', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, padding: 12, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },

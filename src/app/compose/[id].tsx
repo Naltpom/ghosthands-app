@@ -379,7 +379,7 @@ export default function Compose() {
         </View>
 
         {readOnly && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.banner}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=create')} style={styles.banner}>
             <Text style={styles.bannerText}>{t('compose.readOnlyBanner')}</Text>
             <Text style={styles.bannerCta}>{t('play.goPro')}</Text>
           </Pressable>

@@ -5,10 +5,11 @@ import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { restore } from '../../lib/billing'
-import { CONTACT_EMAIL, PLAY_SUBSCRIPTIONS_URL, SITE_URL } from '../../lib/config'
+import { CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL } from '../../lib/config'
 import { LANG_NAMES, LOCALES, type Lang, type Translate } from '../../lib/i18n'
 import { INSTRUMENT_KEYS, INSTRUMENTS } from '../../instruments'
 import { LANG_PREFS, styleOf, TEMPOS, VISUAL_STYLES } from '../../lib/prefs'
+import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
@@ -55,6 +56,7 @@ function renewal(t: Translate, lang: Lang, expires: string | null, renewing?: bo
 
 export default function Settings() {
   const { user, entitlement, signIn, signOut, deleteAccount, reload } = useSession()
+  const subscribed = canPlayAll(entitlement)
   const prefs = usePrefs()
   const { t, lang } = useT()
   const [note, setNote] = useState<string | null>(null)
@@ -67,7 +69,7 @@ export default function Settings() {
     try { setNote((await task()) ?? null) } catch (e) { setNote(e instanceof Error ? e.message : t('common.error')) } finally { setBusy(false) }
   }
 
-  const manage = () => (entitlement.source === 'web' ? open(`${SITE_URL}/account`) : void Linking.openURL(PLAY_SUBSCRIPTIONS_URL))
+  const manage = () => (entitlement.source === 'web' ? open(`${SITE_URL}/account`) : void Linking.openURL(playSubscriptionsUrl(entitlement.product_id)))
   const version = [Application.nativeApplicationVersion, Application.nativeBuildVersion && `(${Application.nativeBuildVersion})`].filter(Boolean).join(' ')
 
   return (
@@ -81,7 +83,7 @@ export default function Settings() {
               <Text style={styles.name} numberOfLines={1}>{user.name || t('settings.yourAccount')}</Text>
               <Text style={styles.rowValue} numberOfLines={1}>{user.email}</Text>
             </View>
-            {entitlement.pro && <Text style={styles.pro}>PRO</Text>}
+            {subscribed && <Text style={styles.pro}>PRO</Text>}
           </View>
         ) : (
           <View style={styles.signedOut}>
@@ -102,10 +104,10 @@ export default function Settings() {
         )}
 
         <Group title={t('settings.subscription')}>
-          <Row label={t(entitlement.pro ? 'settings.pro' : 'settings.free')}
-            value={entitlement.pro ? (entitlement.source === 'gift' ? t('settings.gift') : entitlement.source === 'web' ? t('settings.fromWeb') : renewal(t, lang, entitlement.expires_at, entitlement.renewing)) : t('settings.freeHint')}
-            onPress={entitlement.pro ? undefined : () => router.push('/pro')} right={entitlement.pro ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
-          {entitlement.pro && <Row label={t('settings.manage')} value={t(entitlement.source === 'web' ? 'settings.manageWeb' : 'settings.manageGoogle')} onPress={manage} />}
+          <Row label={t(subscribed ? 'settings.pro' : 'settings.free')}
+            value={subscribed ? (entitlement.source === 'gift' ? t('settings.gift') : entitlement.source === 'web' ? t('settings.fromWeb') : renewal(t, lang, entitlement.expires_at, entitlement.renewing)) : t('settings.freeHint')}
+            onPress={subscribed ? undefined : () => router.push('/pro')} right={subscribed ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
+          {subscribed && <Row label={t('settings.manage')} value={t(entitlement.source === 'web' ? 'settings.manageWeb' : 'settings.manageGoogle')} onPress={manage} />}
           <Row label={t('settings.restore')} last onPress={() => void run(async () => {
             if (!user && !(await signIn())) return
             await restore()

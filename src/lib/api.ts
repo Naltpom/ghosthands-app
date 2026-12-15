@@ -4,7 +4,8 @@ import { API_URL } from './config'
 const REFRESH_KEY = 'gh.refresh'
 
 export interface User { id: number; email: string | null; name: string | null; password_login?: boolean }
-export interface Entitlement { pro: boolean; source: 'google' | 'web' | 'gift' | null; expires_at: string | null; product_id?: string; renewing?: boolean }
+/** `pro` = créateur ; `plan` vaut `player` pour l'abonnement joueur (tout jouer, sans les outils). */
+export interface Entitlement { pro: boolean; plan?: 'player' | 'creator' | null; source: 'google' | 'web' | 'gift' | null; expires_at: string | null; product_id?: string; renewing?: boolean }
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message) }

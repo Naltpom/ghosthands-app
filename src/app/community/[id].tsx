@@ -35,7 +35,7 @@ export default function CommunitySong() {
   return (
     <GrooveDetail groove={{ ...post, notes: post.notes ?? [] }} kicker={t(post.status === 'selected' ? 'community.selected' : 'community.kicker')}
       by={author ? undefined : t('community.by', { name: post.credit_name })} from={{ submission_id: post.id }}
-      practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro'))}>
+      practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}>
       <View style={styles.row}>
         {author && (
           <Pressable accessibilityRole="link" onPress={() => router.push(`/u/${author.handle}`)} style={{ flex: 1 }}>
@@ -67,7 +67,7 @@ export default function CommunitySong() {
         </Text>
       </Pressable>
       {!post.playable && (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.locked}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.locked}>
           <Text style={styles.lockedTitle}>{t('social.locked')}</Text>
           <Text style={styles.lockedText}>{t('social.lockedText')}</Text>
         </Pressable>

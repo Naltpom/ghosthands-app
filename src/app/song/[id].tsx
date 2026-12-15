@@ -1,13 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
+import { notesCover } from '../../lib/cover'
 import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
+import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
-import { colors } from '../../ui/theme'
+import { SongThumb } from '../../ui/SongThumb'
+import { colors, fonts } from '../../ui/theme'
 import { countByPart, INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
 import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
@@ -16,13 +19,14 @@ import { Versions } from '../../social/ui/Versions'
 export default function Song() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { entitlement } = useSession()
+  const playAll = canPlayAll(entitlement)
   const { t } = useT()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    fetchNotes(Number(id), entitlement.pro).then(setData, () => setError(true))
-  }, [id, entitlement.pro])
+    fetchNotes(Number(id), playAll).then(setData, () => setError(true))
+  }, [id, playAll])
 
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
   const parts = useMemo(() => {
@@ -37,6 +41,14 @@ export default function Song() {
   }, [data, key])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
   const total = data ? data.full_duration ?? data.duration : 0
+  const width = useWindowDimensions().width - 32
+  const cover = useMemo(() => {
+    if (!data) return []
+    const span = (60 / baseBpm(data)) * 8
+    const start = sections.length > 1 && sections[1].start + span <= data.duration ? sections[1].start : 0
+    return notesCover(data.notes, !isPitched(key), start, span)
+  }, [data, key, sections])
+  const hits = parts.reduce((n, p) => n + p.count, 0)
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -45,41 +57,62 @@ export default function Song() {
       {!data && !error && <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
       {data && (
         <>
-          <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }}>
-            <View style={{ gap: 6 }}>
-              <Text style={styles.kicker}>{t(INSTRUMENTS[key].label).toUpperCase()}</Text>
+          <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 16 }}>
+            <SongThumb id={data.id} width={width} height={180} radius={20} noteHeight={7} notes={cover} hitLine />
+            <View style={{ gap: 4 }}>
+              <Text style={styles.kicker}>{t(INSTRUMENTS[key].label)}</Text>
               <Text style={styles.h1} accessibilityRole="header">{data.title}</Text>
               <Text style={styles.sub}>
                 {[data.composer, `${Math.round(baseBpm(data))} BPM`, data.time_signature, formatTime(total)].filter(Boolean).join(' · ')}
               </Text>
             </View>
-            <View style={styles.limbs}>
-              {parts.map(p => (
-                <View key={p.id} style={styles.limb}>
-                  <View style={[styles.dot, { backgroundColor: p.color }]} />
-                  <Text style={styles.limbLabel}>{t(p.label)}</Text>
-                  <Text style={styles.limbCount}>{p.count}</Text>
+            {hits > 0 && (
+              <View style={{ gap: 10 }}>
+                <Text style={styles.h2} accessibilityRole="header">{t('song.whoPlays')}</Text>
+                <View style={styles.bar} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  {parts.filter(p => p.count > 0).map(p => <View key={p.id} style={{ flex: p.count, backgroundColor: p.color, borderRadius: 5 }} />)}
                 </View>
-              ))}
-            </View>
+                <View style={styles.legend}>
+                  {parts.map(p => (
+                    <View key={p.id} style={styles.legendItem}>
+                      <Text style={styles.legendLabel} numberOfLines={1}>{t(p.label)}</Text>
+                      <Text style={[styles.legendCount, { color: p.color }]}>{p.count}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
             {!data.full && (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.preview}>
                 <Text style={styles.previewText}>{t('song.preview', { s: Math.round(data.duration) })}</Text>
               </Pressable>
             )}
-            <View style={{ gap: 8 }}>
-              <Text style={styles.h2}>{t('song.sections')}</Text>
-              {sections.map((s, i) => (
-                <Pressable key={`${s.start}-${i}`} accessibilityRole="button" style={styles.section}
-                  onPress={() => router.push({ pathname: '/play/[id]', params: { id, section: String(i) } })}>
-                  <Text style={styles.sectionName}>{s.name}</Text>
-                  <Text style={styles.sub}>{formatTime(s.start)}</Text>
-                </Pressable>
-              ))}
-            </View>
+            {sections.length > 1 && (
+              <View style={{ gap: 10 }}>
+                <View style={styles.heading}>
+                  <Text style={styles.h2} accessibilityRole="header">{t('song.sections')}</Text>
+                  <Text style={styles.hint}>{t('song.loopHint')}</Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }} style={{ marginHorizontal: -16 }}>
+                  <View style={{ width: 12 }} />
+                  {sections.map((s, i) => (
+                    <Pressable key={`${s.start}-${i}`} accessibilityRole="button" accessibilityLabel={`${s.name}, ${formatTime(s.start)}`}
+                      style={({ pressed }) => [styles.section, { width: Math.max(76, ((s.end - s.start) / total) * width) }, pressed && { backgroundColor: colors.line }]}
+                      onPress={() => router.push({ pathname: '/play/[id]', params: { id, section: String(i) } })}>
+                      <Text style={styles.sectionName} numberOfLines={1}>{s.name}</Text>
+                      <Text style={styles.sectionTime}>{formatTime(s.start)}</Text>
+                    </Pressable>
+                  ))}
+                  <View style={{ width: 12 }} />
+                </ScrollView>
+              </View>
+            )}
             {!!data.piece_slug && <Versions piece={data.piece_slug} />}
           </ScrollView>
-          <Button label={t('song.practice')} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
+          <View style={{ gap: 10 }}>
+            {!data.full && <Button label={t('song.unlock')} kind="ghost" onPress={() => router.push('/pro?why=song')} />}
+            <Button label={t('song.practice')} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
+          </View>
         </>
       )}
     </SafeAreaView>
@@ -87,18 +120,21 @@ export default function Song() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 20 },
-  kicker: { color: colors.accent, fontWeight: '700', fontSize: 13 },
-  h1: { color: colors.strong, fontSize: 30, fontWeight: '700' },
-  h2: { color: colors.mute, fontSize: 15, fontWeight: '600' },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 16 },
+  kicker: { color: colors.mute, fontSize: 13, fontWeight: '600' },
+  h1: { color: colors.strong, fontSize: 28, lineHeight: 31, fontFamily: fonts.title, letterSpacing: -0.5 },
+  h2: { color: colors.text, fontSize: 15, fontWeight: '600' },
   sub: { color: colors.mute, fontSize: 15 },
-  limbs: { flexDirection: 'row', gap: 8 },
-  limb: { flex: 1, backgroundColor: colors.card, borderRadius: 12, paddingVertical: 12, alignItems: 'center', gap: 6 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  limbLabel: { color: '#CBD5E1', fontSize: 12 },
-  limbCount: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  hint: { color: colors.mute, fontSize: 13 },
+  heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  bar: { flexDirection: 'row', gap: 3, height: 10 },
+  legend: { flexDirection: 'row', gap: 8 },
+  legendItem: { flex: 1, minWidth: 0 },
+  legendLabel: { color: colors.mute, fontSize: 13 },
+  legendCount: { fontSize: 15, fontWeight: '700' },
   preview: { borderRadius: 12, borderWidth: 1, borderColor: colors.accent, padding: 14 },
   previewText: { color: colors.accent, fontSize: 14 },
-  section: { minHeight: 48, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionName: { color: colors.text, fontSize: 15, fontWeight: '500' },
+  section: { height: 56, borderRadius: 10, backgroundColor: colors.raised, paddingHorizontal: 10, justifyContent: 'center' },
+  sectionName: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  sectionTime: { color: colors.mute, fontSize: 12 },
 })

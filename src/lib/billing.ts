@@ -3,16 +3,24 @@ import {
   purchaseUpdatedListener, requestPurchase, type Purchase,
 } from 'expo-iap'
 import { call, type Entitlement } from './api'
-import { PRO_PRODUCT_ID } from './config'
+import { PRODUCTS } from './config'
 import type { Translate } from './i18n'
 import { plansFrom, type Plan, type StoreOffer } from './plans'
 
-export type { Plan } from './plans'
+export type Tier = keyof typeof PRODUCTS
+export interface TierPlan extends Plan { productId: string }
 
-export async function loadPlans(t: Translate): Promise<Plan[]> {
+const IDS: string[] = Object.values(PRODUCTS)
+
+/** Offres de chaque abonnement, par niveau ; un abonnement absent de Google Play n'a simplement pas d'offre. */
+export async function loadPlans(t: Translate): Promise<Record<Tier, TierPlan[]>> {
   await initConnection()
-  const products = await fetchProducts({ skus: [PRO_PRODUCT_ID], type: 'subs' })
-  return plansFrom((products ?? []).flatMap(p => (p as { subscriptionOffers?: StoreOffer[] | null }).subscriptionOffers ?? []), t)
+  const products = (await fetchProducts({ skus: IDS, type: 'subs' })) ?? []
+  const of = (productId: string): TierPlan[] => {
+    const p = products.find(x => (x as { id?: string }).id === productId) as { subscriptionOffers?: StoreOffer[] | null } | undefined
+    return plansFrom(p?.subscriptionOffers ?? [], t).map(plan => ({ ...plan, productId }))
+  }
+  return { player: of(PRODUCTS.player), creator: of(PRODUCTS.creator) }
 }
 
 async function confirm(purchase: Purchase): Promise<Entitlement> {
@@ -26,10 +34,10 @@ async function confirm(purchase: Purchase): Promise<Entitlement> {
 }
 
 /** Achat : Google Play affiche sa feuille de paiement ; l'achat est confirmé par l'API, qui le rattache au compte. */
-export function buy(plan: Plan): Promise<Entitlement> {
+export function buy(plan: TierPlan): Promise<Entitlement> {
   return new Promise((resolve, reject) => {
     const done = purchaseUpdatedListener(purchase => {
-      if (purchase.productId !== PRO_PRODUCT_ID) return
+      if (purchase.productId !== plan.productId) return
       cleanup()
       confirm(purchase).then(resolve, reject)
     })
@@ -37,7 +45,7 @@ export function buy(plan: Plan): Promise<Entitlement> {
     function cleanup() { done.remove(); failed.remove() }
     requestPurchase({
       type: 'subs',
-      request: { google: { skus: [PRO_PRODUCT_ID], subscriptionOffers: [{ sku: PRO_PRODUCT_ID, offerToken: plan.offerToken }] } },
+      request: { google: { skus: [plan.productId], subscriptionOffers: [{ sku: plan.productId, offerToken: plan.offerToken }] } },
     }).catch(e => { cleanup(); reject(e) })
   })
 }
@@ -46,10 +54,14 @@ export async function restore(): Promise<Entitlement | null> {
   await initConnection()
   const purchases = await getAvailablePurchases()
   let last: Entitlement | null = null
-  for (const p of purchases ?? []) if (p.productId === PRO_PRODUCT_ID) last = await confirm(p)
+  for (const p of purchases ?? []) if (IDS.includes(p.productId)) last = await confirm(p)
   return last
 }
 
-export function closeStore(): void {
-  void endConnection().catch(() => {})
+let holders = 0
+
+/** La connexion à Google Play reste ouverte tant qu'un écran d'offres est affiché (Pro, Moi). */
+export function holdStore(): () => void {
+  holders++
+  return () => { if (--holders === 0) void endConnection().catch(() => {}) }
 }
