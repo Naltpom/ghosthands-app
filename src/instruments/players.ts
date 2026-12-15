@@ -18,3 +18,8 @@ export function createPlayer(key: PitchedKey | null, data: SheetNotes, notes: No
   const pedals = key === 'piano' ? data.pedals ?? [] : []
   return new NotePlayer(notes, beats, BANKS[key], PIANO_BANK, pedals.length ? n => soundingEnd(n, pedals) : undefined)
 }
+
+/** Lecteur vide de l'éditeur, nourri ensuite par `update`. */
+export function editorPlayer(key: PitchedKey | null): Player {
+  return key ? new NotePlayer([], [], BANKS[key], PIANO_BANK) : new DrumPlayer([], [])
+}

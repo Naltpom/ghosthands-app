@@ -7,9 +7,9 @@ const json = (method: string, body: unknown): RequestInit => ({ method, body: JS
 export const listCompositions = () =>
   call<{ compositions: CompositionSummary[]; limit: number }>(BASE).then(d => d.compositions)
 export const getComposition = (id: number) => call<Composition>(`${BASE}/${id}`)
-export const createComposition = (draft: Draft) => call<Composition>(BASE, json('POST', { instrument: 'batterie', ...draft }))
+export const createComposition = (draft: Draft) => call<Composition>(BASE, json('POST', { ...draft, instrument: draft.instrument ?? 'batterie' }))
 export const saveComposition = (id: number, draft: Draft, version: number) =>
-  call<Composition>(`${BASE}/${id}`, json('PUT', { instrument: 'batterie', ...draft, version }))
+  call<Composition>(`${BASE}/${id}`, json('PUT', { ...draft, instrument: draft.instrument ?? 'batterie', version }))
 export const deleteComposition = (id: number) => call<void>(`${BASE}/${id}`, { method: 'DELETE' })
 export const submitComposition = (id: number, creditName: string) =>
   call<{ submission: Submission }>(`${BASE}/${id}/submission`, json('PUT', { credit_name: creditName, consent: true, terms: CONSENT_TERMS }))

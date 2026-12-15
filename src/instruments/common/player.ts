@@ -13,6 +13,8 @@ export interface PlayOptions {
   muted: string[]
   metronome: boolean
   loop: boolean
+  /** Boucle sans blanc : la reprise est programmée sur l'horloge audio, juste après la fin. */
+  gapless?: boolean
 }
 
 const CLICK = require('../../../assets/drums/76.wav')
@@ -38,6 +40,7 @@ export class NotePlayer {
   private startSong = 0
   private nextNote = 0
   private nextBeat = 0
+  private scheduledTo = 0
 
   constructor(private notes: Note[], private beats: number[], private bank: SampleBank, private backing: SampleBank,
     private endOf: (n: Note) => number = n => n.t + n.d) {}
@@ -71,6 +74,7 @@ export class NotePlayer {
     this.startCtx = this.ctx.currentTime + 0.08
     this.nextNote = firstAt(this.notes, opts.from)
     this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
+    this.scheduledTo = opts.from
     this.timer = setInterval(() => this.tick(), TICK_MS)
     this.tick()
   }
@@ -89,6 +93,22 @@ export class NotePlayer {
     this.stop()
     this.startSong = song
     if (wasPlaying && opts) void this.play({ ...opts, from: song })
+  }
+
+  /** Nouvelles notes pendant la lecture (éditeur) : ce qui est déjà programmé reste, la suite suit la nouvelle grille. */
+  update(notes: Note[], beats: number[], to?: number): void {
+    this.notes = notes
+    this.beats = beats
+    if (this.opts && to !== undefined) this.opts = { ...this.opts, to }
+    this.nextNote = firstAt(notes, this.scheduledTo)
+    this.nextBeat = firstAt(beats.map(t => ({ t })), this.scheduledTo)
+  }
+
+  /** Une note tout de suite (essai d'un son). */
+  async hit(pitch: number, velocity: number): Promise<void> {
+    await this.ctx.resume()
+    const now = this.ctx.currentTime
+    this.voiceAt({ t: 0, d: 0.6, pitch, velocity, part: '', backing: false, place: [] }, now, now + 0.6)
   }
 
   release(): void {
@@ -111,6 +131,11 @@ export class NotePlayer {
   }
 
   private voice(n: Note): void {
+    const start = Math.max(this.at(n.t), this.ctx.currentTime)
+    this.voiceAt(n, start, Math.max(start + 0.05, this.at(this.endOf(n))))
+  }
+
+  private voiceAt(n: Note, start: number, end: number): void {
     const bank = n.backing ? this.backing : this.bank
     const buffers = n.backing ? this.backingBuffers : this.buffers
     if (!buffers.length) return
@@ -119,8 +144,6 @@ export class NotePlayer {
     const gain = this.ctx.createGain()
     source.buffer = buffers[idx]
     source.playbackRate.value = Math.pow(2, (n.pitch - (bank.low + idx * bank.step)) / 12)
-    const start = Math.max(this.at(n.t), this.ctx.currentTime)
-    const end = Math.max(start + 0.05, this.at(this.endOf(n)))
     const level = bank.gain * Math.min(1, Math.max(0.12, n.velocity / 115)) * (n.backing ? BACKING_GAIN : 1)
     gain.gain.setValueAtTime(level, start)
     gain.gain.setTargetAtTime(0, end, bank.release / 3)
@@ -136,23 +159,37 @@ export class NotePlayer {
     if (!o) return
     const now = this.ctx.currentTime
     if (this.voices.length > 64) this.voices = this.voices.filter(v => v.end > now)
-    const horizon = Math.min(this.songTime() + LOOKAHEAD * o.rate, o.to)
-    while (this.nextNote < this.notes.length && this.notes[this.nextNote].t < horizon) {
+    let horizon = this.songTime() + LOOKAHEAD * o.rate
+    this.schedule(o, Math.min(horizon, o.to))
+    while (o.loop && o.gapless && horizon >= o.to && o.to > o.loopStart) {
+      this.startCtx = this.at(o.to)
+      this.startSong = o.loopStart
+      this.nextNote = firstAt(this.notes, o.loopStart)
+      this.nextBeat = firstAt(this.beats.map(t => ({ t })), o.loopStart)
+      this.scheduledTo = o.loopStart
+      horizon = this.songTime() + LOOKAHEAD * o.rate
+      this.schedule(o, Math.min(horizon, o.to))
+    }
+    if (!o.gapless && this.songTime() >= o.to) {
+      if (o.loop) void this.play({ ...o, from: o.loopStart })
+      else { this.stop(); this.startSong = o.to }
+    }
+  }
+
+  private schedule(o: PlayOptions, until: number): void {
+    this.scheduledTo = Math.max(this.scheduledTo, until)
+    while (this.nextNote < this.notes.length && this.notes[this.nextNote].t < until) {
       const n = this.notes[this.nextNote++]
       if (n.backing || !o.muted.includes(n.part)) this.voice(n)
     }
-    while (o.metronome && this.click && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < horizon) {
+    while (o.metronome && this.click && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {
       const source = this.ctx.createBufferSource()
       const gain = this.ctx.createGain()
       source.buffer = this.click
       gain.gain.value = 0.6
       source.connect(gain)
       gain.connect(this.ctx.destination)
-      source.start(Math.max(this.at(this.beats[this.nextBeat++]), now))
-    }
-    if (this.songTime() >= o.to) {
-      if (o.loop) void this.play({ ...o, from: o.loopStart })
-      else { this.stop(); this.startSong = o.to }
+      source.start(Math.max(this.at(this.beats[this.nextBeat++]), this.ctx.currentTime))
     }
   }
 }

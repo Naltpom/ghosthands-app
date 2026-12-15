@@ -11,14 +11,18 @@ import {
   type Cell, type Draft, type Dynamic, type Submission,
 } from '../../lib/compose'
 import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
-import { DrumPlayer } from '../../lib/drums'
-import { beatTimes, buildHits, LANES, LIMB_COLORS } from '../../lib/practice'
+import { handOf, isSharp, noteName, pitchWindow } from '../../instruments/compose'
+import { isPitched, PITCHED } from '../../instruments'
+import type { Note } from '../../instruments/common/notes'
+import { NotePlayer } from '../../instruments/common/player'
+import { editorPlayer, type Player } from '../../instruments/players'
+import { beatTimes, buildHits, LANES, LIMB_COLORS, type Hit } from '../../lib/practice'
 import type { Key } from '../../lib/i18n'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
-import { BEAT_W, barHeight, GridBar, type GridHandlers } from '../../ui/GridBar'
+import { BEAT_W, barHeight, GridBar, type GridHandlers, type GridLane } from '../../ui/GridBar'
 import { Icon } from '../../ui/Icon'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
@@ -28,8 +32,15 @@ const SAVE_LABEL: Record<SaveState, Key> = {
   saved: 'compose.saved', saving: 'compose.saving', dirty: 'compose.edited', offline: 'compose.offline', pro: 'compose.proToSave',
 }
 const HISTORY = 100
+const DRUM_BG = ['#0F1729', '#0C1322']
 
-const draftOf = (c: Draft): Draft => ({ title: c.title, bpm: c.bpm, beats_per_bar: c.beats_per_bar, steps_per_beat: c.steps_per_beat, bars: c.bars, notes: c.notes })
+/** Donne au lecteur les coups (batterie) ou les notes (instrument à hauteur) de la grille. */
+function feed(p: Player, events: Hit[] | Note[], beats: number[], to?: number): void {
+  if (p instanceof NotePlayer) p.update(events as Note[], beats, to)
+  else p.update(events as Hit[], beats, to)
+}
+
+const draftOf = (c: Draft): Draft => ({ instrument: c.instrument, title: c.title, bpm: c.bpm, beats_per_bar: c.beats_per_bar, steps_per_beat: c.steps_per_beat, bars: c.bars, notes: c.notes })
 
 export default function Compose() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -63,7 +74,7 @@ export default function Compose() {
   const past = useRef<Draft[]>([])
   const future = useRef<Draft[]>([])
   const paintMode = useRef<number | null>(null)
-  const player = useRef<DrumPlayer | null>(null)
+  const player = useRef<Player | null>(null)
   const playingRef = useRef(false)
   playingRef.current = playing
   const list = useRef<FlatList<{ bar: number; cells: Cell[]; sig: string }>>(null)
@@ -85,12 +96,19 @@ export default function Compose() {
     }, () => setError(true))
   }, [compId])
 
+  const key = doc?.instrument && isPitched(doc.instrument) ? doc.instrument : null
+  const model = key ? PITCHED[key] : null
+  const [low, setLow] = useState<number | null>(null)
+  const pitches = useMemo(() => (model ? pitchWindow(model, low ?? model.start) : []), [model, low])
+
   useEffect(() => {
-    const p = new DrumPlayer([], [])
+    if (!doc) return
+    const p = editorPlayer(key)
     player.current = p
+    setReady(false)
     p.load().then(() => setReady(true), () => setReady(false))
     return () => { p.release(); player.current = null }
-  }, [])
+  }, [key, !doc])
 
   const flush = useCallback(async () => {
     const d = docRef.current
@@ -142,7 +160,7 @@ export default function Compose() {
 
   const perBar = doc ? stepsPerBar(doc) : 16
   const sheet = useMemo(() => (doc ? toSheetNotes(doc) : null), [doc])
-  const hits = useMemo(() => (sheet ? buildHits(sheet.notes) : []), [sheet])
+  const hits = useMemo<Hit[] | Note[]>(() => (sheet ? (model ? model.notes(sheet.notes) : buildHits(sheet.notes)) : []), [sheet, model])
   const beats = useMemo(() => (sheet ? beatTimes(sheet) : []), [sheet])
   const duration = sheet?.duration ?? 0
 
@@ -165,7 +183,7 @@ export default function Compose() {
     const p = player.current
     const d = docRef.current
     if (!p || !d) return
-    p.update(hits, beats)
+    feed(p, hits, beats)
     await p.play({ from, loopStart: 0, to: duration, rate: 1, muted: [], metronome, loop: true, gapless: true })
     syncClock(d)
     playedBpm.current = d.bpm * 10 + d.steps_per_beat
@@ -190,7 +208,7 @@ export default function Compose() {
       void start(0)
       return
     }
-    p.update(hits, beats, duration)
+    feed(p, hits, beats, duration)
     syncClock(doc)
   }, [hits, beats, duration])
 
@@ -214,7 +232,9 @@ export default function Compose() {
   const on = useMemo<GridHandlers>(() => {
     const per = () => stepsPerBar(docRef.current!)
     const audition = (lane: number, velocity: number) => {
-      if (!playingRef.current) void player.current?.hit(LANE_PITCH[lane], velocity)
+      const d = docRef.current
+      const pitched = !!d?.instrument && isPitched(d.instrument)
+      if (!playingRef.current) void player.current?.hit(pitched ? lane : LANE_PITCH[lane], velocity)
     }
     return {
       toggle: (step, lane) => {
@@ -285,6 +305,11 @@ export default function Compose() {
     return groups.map((cells, bar) => ({ bar, cells, sig: `${doc.steps_per_beat}|${cells.map(c => c.join(',')).join(';')}` }))
   }, [doc?.notes, doc?.bars, doc?.steps_per_beat, perBar])
 
+  const laneList = useMemo<GridLane[]>(() => (model
+    ? pitches.map(p => ({ value: p, name: noteName(p), bg: isSharp(p) ? '#0A101D' : '#111A2E',
+      color: model.parts.find(x => x.id === model.hands[handOf(model, p)])?.color ?? colors.accent }))
+    : LANES.map((_, i) => ({ value: i, name: t(`lane.${i}` as Key), color: LIMB_COLORS[LANE_LIMB[i]], bg: DRUM_BG[i % 2] }))), [model, pitches, t])
+
   const leave = async (to: () => void) => {
     stop()
     await flush()
@@ -301,10 +326,11 @@ export default function Compose() {
     } },
   ])
 
+  const lanes: GridLane[] = laneList
   if (error) return <SafeAreaView style={styles.center}><BackButton /><Text style={styles.sub}>{t('common.songError')}</Text></SafeAreaView>
   if (!doc) return <SafeAreaView style={styles.center}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
-  const colW = width > 0 ? Math.floor((width - BEAT_W) / LANES.length) : 0
+  const colW = width > 0 ? Math.floor((width - BEAT_W) / lanes.length) : 0
   const h = barHeight(perBar)
   const setBpm = (bpm: number) => change({ ...doc, bpm: Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, bpm))) }, false)
   const tap = () => {
@@ -344,13 +370,25 @@ export default function Compose() {
           </Pressable>
         )}
 
+        {model && (
+          <View style={styles.octaves}>
+            <IconButton icon="undo" glyph="‹" label={t('compose.octaveDown')} disabled={pitches[0] <= model.range[0]}
+              onPress={() => setLow(Math.max(model.range[0], pitches[0] - 12))} />
+            <Text style={styles.octaveText}>{t('compose.octave', { from: noteName(pitches[0]), to: noteName(pitches[pitches.length - 1]) })}</Text>
+            <IconButton icon="redo" glyph="›" label={t('compose.octaveUp')} disabled={pitches[pitches.length - 1] >= model.range[1]}
+              onPress={() => setLow(Math.min(model.range[1] - 11, pitches[0] + 12))} />
+          </View>
+        )}
         <View style={styles.lanes} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
           <View style={{ width: BEAT_W }} />
-          {colW > 0 && LANES.map((key, lane) => (
-            <Pressable key={key} accessibilityRole="button" accessibilityLabel={t('compose.hear', { name: t(`lane.${lane}` as Key) })} onPress={() => void player.current?.hit(LANE_PITCH[lane], 96)}
-              style={[styles.lane, { width: colW }]}>
-              <View style={[styles.dot, { backgroundColor: LIMB_COLORS[LANE_LIMB[lane]] }]} />
-              <Text style={styles.laneText} numberOfLines={1} adjustsFontSizeToFit>{t(`compose.lane${lane}` as Key)}</Text>
+          {colW > 0 && lanes.map((lane, i) => (
+            <Pressable key={lane.value} accessibilityRole="button" accessibilityLabel={t('compose.hear', { name: lane.name })}
+              onPress={() => void player.current?.hit(model ? lane.value : LANE_PITCH[lane.value], 96)}
+              style={[styles.lane, { width: colW }, model && isSharp(lane.value) && styles.sharp]}>
+              <View style={[styles.dot, { backgroundColor: lane.color }]} />
+              <Text style={styles.laneText} numberOfLines={1} adjustsFontSizeToFit>
+                {model ? noteName(lane.value).replace(/-?\d+$/, '') : t(`compose.lane${i}` as Key)}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -361,7 +399,7 @@ export default function Compose() {
             initialNumToRender={2} windowSize={5} maxToRenderPerBatch={2} removeClippedSubviews
             onScrollBeginDrag={() => { follow.current = false }}
             renderItem={({ item }) => (
-              <GridBar bar={item.bar} cells={item.cells} sig={item.sig} perBar={perBar} stepsPerBeat={doc.steps_per_beat} colW={colW}
+              <GridBar bar={item.bar} cells={item.cells} lanes={lanes} sig={item.sig} perBar={perBar} stepsPerBeat={doc.steps_per_beat} colW={colW}
                 selected={selected === item.bar} readOnly={readOnly} canRemove={doc.bars > 1} playStep={playStep} on={on} />
             )}
             ListFooterComponent={readOnly || doc.bars >= MAX_BARS ? undefined : (
@@ -457,11 +495,11 @@ export default function Compose() {
   )
 }
 
-function IconButton({ icon, label, disabled, onPress }: { icon: 'undo' | 'redo'; label: string; disabled: boolean; onPress: () => void }) {
+function IconButton({ icon, glyph, label, disabled, onPress }: { icon: 'undo' | 'redo'; glyph?: string; label: string; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.iconBtn, disabled && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}>
-      <Icon name={icon} size={20} color={colors.text} />
+      {glyph ? <Text style={styles.glyph}>{glyph}</Text> : <Icon name={icon} size={20} color={colors.text} />}
     </Pressable>
   )
 }
@@ -482,6 +520,10 @@ const styles = StyleSheet.create({
   bannerCta: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   lanes: { flexDirection: 'row', height: 44, borderBottomWidth: 1, borderColor: colors.line },
   lane: { alignItems: 'center', justifyContent: 'center', gap: 4 },
+  sharp: { backgroundColor: '#0A101D' },
+  octaves: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  octaveText: { color: colors.text, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  glyph: { color: colors.text, fontSize: 26, lineHeight: 28, fontWeight: '500' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   laneText: { color: '#CBD5E1', fontSize: 10, fontWeight: '600' },
   footer: { flexDirection: 'row', gap: 8, justifyContent: 'center', paddingVertical: 18 },

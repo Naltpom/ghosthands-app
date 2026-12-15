@@ -1,24 +1,48 @@
 import { memo } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { handOf } from '../instruments/compose'
+import { isPitched, PITCHED } from '../instruments'
 import { LANE_LIMB, stepsPerBar, type Draft } from '../lib/compose'
 import { LANES, LIMB_COLORS } from '../lib/practice'
 import { colors } from './theme'
 
 const MAX_BARS = 2
+const MAX_PITCH_ROWS = 12
 
-/** Aperçu des deux premières mesures : une ligne par élément, le temps de gauche à droite. */
-export const GroovePreview = memo(function GroovePreview({ g }: { g: Pick<Draft, 'beats_per_bar' | 'steps_per_beat' | 'bars' | 'notes'> }) {
+type Groove = Pick<Draft, 'beats_per_bar' | 'steps_per_beat' | 'bars' | 'notes' | 'instrument'>
+
+/** Lignes de l'aperçu, de haut en bas : éléments de batterie, ou tranches de hauteur (aiguës en haut) pour un instrument. */
+function rowsOf(g: Groove, steps: number): { row: (lane: number) => number; count: number; color: (lane: number) => string } {
+  if (!g.instrument || !isPitched(g.instrument)) {
+    return { row: lane => lane, count: LANES.length, color: lane => LIMB_COLORS[LANE_LIMB[lane]] }
+  }
+  const model = PITCHED[g.instrument]
+  const pitches = g.notes.filter(n => n[0] < steps).map(n => n[1])
+  const hi = pitches.length ? Math.max(...pitches) : model.start + 11
+  const lo = pitches.length ? Math.min(...pitches) : model.start
+  const count = Math.min(MAX_PITCH_ROWS, hi - lo + 1)
+  const span = Math.max(1, hi - lo)
+  return {
+    row: p => Math.round(((hi - p) / span) * (count - 1)),
+    count,
+    color: p => (handOf(model, p) ? LIMB_COLORS.RH : LIMB_COLORS.LH),
+  }
+}
+
+/** Aperçu des deux premières mesures, le temps de gauche à droite. */
+export const GroovePreview = memo(function GroovePreview({ g }: { g: Groove }) {
   const steps = Math.min(g.bars, MAX_BARS) * stepsPerBar(g)
-  const on = new Map<number, number>()
-  for (const [s, lane, v] of g.notes) if (s < steps) on.set(lane * steps + s, v)
+  const { row, count, color } = rowsOf(g, steps)
+  const on = new Map<number, { v: number; c: string }>()
+  for (const [s, lane, v] of g.notes) if (s < steps) on.set(row(lane) * steps + s, { v, c: color(lane) })
   return (
     <View style={styles.box} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {LANES.map((key, lane) => (
-        <View key={key} style={styles.row}>
+      {Array.from({ length: count }, (_, r) => (
+        <View key={r} style={styles.row}>
           {Array.from({ length: steps }, (_, s) => {
-            const v = on.get(lane * steps + s)
+            const hit = on.get(r * steps + s)
             return <View key={s} style={[styles.cell, s % g.steps_per_beat === 0 && styles.beat,
-              v !== undefined && { backgroundColor: LIMB_COLORS[LANE_LIMB[lane]], opacity: 0.45 + (v / 127) * 0.55 }]} />
+              hit && { backgroundColor: hit.c, opacity: 0.45 + (hit.v / 127) * 0.55 }]} />
           })}
         </View>
       ))}

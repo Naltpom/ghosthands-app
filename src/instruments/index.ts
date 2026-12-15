@@ -28,20 +28,36 @@ export function isInstrument(key: string): key is InstrumentKey {
 
 export interface Part { id: string; label: Key; color: string }
 
-/** Instruments à hauteur : lecture des notes, parties (qui joue quoi) et ce qu'on peut travailler. */
-export interface PitchedModel { notes: (rows: NoteRow[]) => Note[]; parts: Part[]; modes: PartMode[] }
+/**
+ * Instruments à hauteur : lecture des notes, parties (qui joue quoi), ce qu'on peut travailler, et pour l'éditeur la
+ * tessiture et la note à partir de laquelle une case va à la main droite (ou à la mélodie) — même règle que l'API.
+ */
+export interface PitchedModel {
+  notes: (rows: NoteRow[]) => Note[]
+  parts: Part[]
+  modes: PartMode[]
+  range: [number, number]
+  split: number
+  /** Partie d'une case sous la note de partage, puis au-dessus. */
+  hands: [string, string]
+  /** Première note de la fenêtre de l'éditeur à l'ouverture. */
+  start: number
+}
 export type PitchedKey = Exclude<InstrumentKey, 'batterie'>
 
 export const PITCHED: Record<PitchedKey, PitchedModel> = {
   piano: {
-    notes: pianoNotes, modes: PIANO_MODES,
+    notes: pianoNotes, modes: PIANO_MODES, range: [21, 108], split: 60, start: 60, hands: ['LH', 'RH'],
     parts: [{ id: 'LH', label: 'hand.LH', color: HAND_COLORS.LH }, { id: 'RH', label: 'hand.RH', color: HAND_COLORS.RH }],
   },
   guitare: {
-    notes: guitarNotes, modes: GUITAR_MODES,
+    notes: guitarNotes, modes: GUITAR_MODES, range: [40, 88], split: 52, start: 52, hands: ['bass', 'melody'],
     parts: [{ id: 'melody', label: 'part.melody', color: '#F472B6' }, { id: 'bass', label: 'part.bass', color: '#FB923C' }],
   },
-  violon: { notes: violinNotes, modes: VIOLIN_MODES, parts: [{ id: 'violin', label: 'part.violin', color: '#38BDF8' }] },
+  violon: {
+    notes: violinNotes, modes: VIOLIN_MODES, range: [55, 103], split: 0, start: 67, hands: ['violin', 'violin'],
+    parts: [{ id: 'violin', label: 'part.violin', color: '#38BDF8' }],
+  },
 }
 
 export function isPitched(key: string): key is PitchedKey {

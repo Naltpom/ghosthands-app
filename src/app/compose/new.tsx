@@ -5,17 +5,16 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import { MAX_BPM, MIN_BPM, starterBeat, tapTempo, TIME_SIGNATURES, type Draft } from '../../lib/compose'
 import { createComposition } from '../../lib/compositions'
+import { INSTRUMENT_KEYS, INSTRUMENTS, type InstrumentKey } from '../../instruments'
 import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 
-const INSTRUMENTS: { id: string; label: Key; ready: boolean }[] = [
-  { id: 'drums', label: 'common.drums', ready: true },
-  { id: 'piano', label: 'compose.piano', ready: false },
-  { id: 'guitar', label: 'compose.guitar', ready: false },
-]
+const SUB: Record<InstrumentKey, Key> = {
+  batterie: 'compose.pieces', piano: 'compose.range.piano', guitare: 'compose.range.guitare', violon: 'compose.range.violon',
+}
 const BARS = 4
 
 export default function NewSong() {
@@ -24,6 +23,7 @@ export default function NewSong() {
   const [bpm, setBpm] = useState(100)
   const [beats, setBeats] = useState(4)
   const [spb, setSpb] = useState<3 | 4>(4)
+  const [instrument, setInstrument] = useState<InstrumentKey>('batterie')
   const [starter, setStarter] = useState(true)
   const [taps, setTaps] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
@@ -42,7 +42,8 @@ export default function NewSong() {
     setBusy(true)
     setMessage(null)
     const shape = { beats_per_bar: beats, steps_per_beat: spb, bars: BARS }
-    const draft: Draft = { title: title.trim() || t('compose.untitled'), bpm, ...shape, notes: starter ? starterBeat(shape) : [] }
+    const drums = instrument === 'batterie'
+    const draft: Draft = { instrument, title: title.trim() || t('compose.untitled'), bpm, ...shape, notes: drums && starter ? starterBeat(shape) : [] }
     try {
       const c = await createComposition(draft)
       router.replace(`/compose/${c.id}`)
@@ -64,14 +65,17 @@ export default function NewSong() {
 
         <View style={styles.group}>
           <Text style={styles.label}>{t('compose.instrument')}</Text>
-          <View style={styles.row} accessibilityRole="radiogroup">
-            {INSTRUMENTS.map(i => (
-              <Pressable key={i.id} accessibilityRole="radio" accessibilityState={{ checked: i.ready, disabled: !i.ready }} disabled={!i.ready}
-                accessibilityLabel={i.ready ? t(i.label) : t('compose.soonLabel', { name: t(i.label) })} style={[styles.instrument, i.ready ? styles.instrumentOn : styles.instrumentOff]}>
-                <Text style={[styles.instrumentName, i.ready && { color: colors.bg }]}>{t(i.label)}</Text>
-                <Text style={[styles.instrumentSub, i.ready && { color: colors.bg }]}>{t(i.ready ? 'compose.pieces' : 'compose.soon')}</Text>
-              </Pressable>
-            ))}
+          <View style={styles.grid} accessibilityRole="radiogroup">
+            {INSTRUMENT_KEYS.map(key => {
+              const on = instrument === key
+              return (
+                <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t(INSTRUMENTS[key].label)}
+                  onPress={() => setInstrument(key)} style={({ pressed }) => [styles.instrument, on ? styles.instrumentOn : styles.instrumentOff, pressed && { opacity: 0.8 }]}>
+                  <Text style={[styles.instrumentName, on && { color: colors.bg }]}>{t(INSTRUMENTS[key].label)}</Text>
+                  <Text style={[styles.instrumentSub, on && { color: colors.bg }]}>{t(SUB[key])}</Text>
+                </Pressable>
+              )
+            })}
           </View>
         </View>
 
@@ -108,13 +112,13 @@ export default function NewSong() {
           </View>
         </View>
 
-        <View style={styles.group}>
+        {instrument === 'batterie' && <View style={styles.group}>
           <Text style={styles.label}>{t('compose.startFrom')}</Text>
           <View style={styles.row}>
             <Button label={t('compose.basicBeat')} kind={starter ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setStarter(true)} />
             <Button label={t('compose.empty')} kind={!starter ? 'chipOn' : 'chip'} style={{ flex: 1 }} onPress={() => setStarter(false)} />
           </View>
-        </View>
+        </View>}
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
       </ScrollView>
       <Button label={t(busy ? 'compose.creating' : 'compose.create')} disabled={busy} onPress={() => void create()}
@@ -134,9 +138,10 @@ const styles = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   bpm: { color: colors.strong, fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
   round: { width: 44, paddingHorizontal: 0 },
-  instrument: { flex: 1, minHeight: 76, borderRadius: 16, padding: 12, justifyContent: 'flex-end', gap: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  instrument: { flexBasis: '47%', flexGrow: 1, minHeight: 76, borderRadius: 16, padding: 12, justifyContent: 'flex-end', gap: 2 },
   instrumentOn: { backgroundColor: colors.accent },
-  instrumentOff: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, opacity: 0.6 },
+  instrumentOff: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   instrumentName: { color: colors.text, fontSize: 16, fontWeight: '700' },
   instrumentSub: { color: colors.mute, fontSize: 12 },
   input: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, color: colors.strong,
