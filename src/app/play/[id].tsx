@@ -1,20 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
 import { DrumPlayer } from '../../lib/drums'
-import { baseBpm, beatTimes, buildHits, clampBpm, formatTime, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
+import { baseBpm, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
+import { Icon } from '../../ui/Icon'
+import { Scrubber } from '../../ui/Scrubber'
+import { Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 
 export default function Play() {
   const { id, section } = useLocalSearchParams<{ id: string; section?: string }>()
   const { entitlement } = useSession()
-  const { width, height } = useWindowDimensions()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
@@ -24,6 +26,8 @@ export default function Play() {
   const [metronome, setMetronome] = useState(true)
   const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined ? Number(section) : null)
   const [playing, setPlaying] = useState(false)
+  const [settings, setSettings] = useState(false)
+  const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const player = useRef<DrumPlayer | null>(null)
 
@@ -95,10 +99,10 @@ export default function Play() {
 
   const resumeAt = (t: number) => (t < range.start || t >= range.end - 0.05 ? range.start : t)
 
-  const rewind = () => {
+  const seekTo = (t: number) => {
     const p = player.current
     if (!p) return
-    const to = Math.max(range.start, p.songTime() - 5)
+    const to = Math.max(range.start, Math.min(t, range.end - 0.25))
     if (playing) void start(to)
     else { p.seek(to); setClock({ wallMs: Date.now(), song: to, rate: 0 }) }
   }
@@ -106,72 +110,124 @@ export default function Play() {
   if (error) return <SafeAreaView style={styles.screen}><BackButton /><Text style={styles.sub}>This song could not be loaded.</Text></SafeAreaView>
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
-  const highwayW = width - 32
-  const highwayH = Math.max(340, Math.min(height * 0.56, 540))
   const pct = Math.round((bpm / base) * 100)
+  const modeLabel = MODES.find(m => m.id === mode)?.label ?? 'All'
+  const summary = [
+    sectionIdx === null ? 'Whole song' : `${sections[sectionIdx].name} (loop)`,
+    `${pct}%`,
+    mode === 'all' ? null : modeLabel,
+  ].filter(Boolean).join(' · ')
+  const total = sectionIdx === null ? data.full_duration ?? data.duration : range.end
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
         <BackButton />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.title} numberOfLines={1}>{data.title}</Text>
-          <Text style={styles.sub} numberOfLines={1}>
-            {sectionIdx === null ? 'Whole song' : `${sections[sectionIdx].name} · loop ${formatTime(range.start)}–${formatTime(range.end)}`}
-          </Text>
+          <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
+          <Text style={styles.sub} numberOfLines={1}>{summary}</Text>
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Practice settings" hitSlop={6} onPress={() => setSettings(true)}
+          style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+          <Icon name="sliders" size={22} />
+        </Pressable>
       </View>
-      <Highway hits={hits} clock={clock} active={active} viewRate={bpm / base} width={highwayW} height={highwayH} />
+      <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        {stage.w > 0 && <Highway hits={hits} clock={clock} active={active} viewRate={bpm / base} width={stage.w} height={stage.h} />}
+      </View>
       {!data.full && (
-        <Text style={styles.preview} onPress={() => router.push('/pro')}>Preview: first {Math.round(data.duration)} s · Go Pro for the whole song</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.preview}>
+          <Text style={styles.previewText}>Preview: first {Math.round(data.duration)} s</Text>
+          <Text style={styles.previewCta}>Go Pro ›</Text>
+        </Pressable>
       )}
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 8 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rowGap}>
-          <Button label="Whole song" kind={sectionIdx === null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
-          {sections.length > 1 && sections.map((s, i) => (
-            <Button key={`${s.start}-${i}`} label={s.name} kind={sectionIdx === i ? 'chipOn' : 'chip'} onPress={() => pickSection(i)} />
-          ))}
-        </ScrollView>
-        <View accessibilityLabel="What you play" style={styles.wrap}>
-          {MODES.map(m => <Button key={m.id} label={m.label} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
+      <View style={styles.bar}>
+        <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} accessibilityState={{ disabled: !ready, busy: !ready }}
+          disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))}
+          style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
+          {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
+        </Pressable>
+        <Scrubber clock={clock} start={range.start} end={range.end} total={total} onSeek={seekTo} />
+      </View>
+
+      <Sheet visible={settings} title="Practice settings" onClose={() => setSettings(false)}>
+        {sections.length > 1 && (
+          <View style={styles.group}>
+            <Text style={styles.label}>Section</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+              <Button label="Whole song" kind={sectionIdx === null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
+              {sections.map((s, i) => (
+                <Button key={`${s.start}-${i}`} label={s.name} kind={sectionIdx === i ? 'chipOn' : 'chip'} onPress={() => pickSection(i)} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
+        <View style={styles.group}>
+          <Text style={styles.label}>You play</Text>
+          <View style={styles.wrap}>
+            {MODES.map(m => <Button key={m.id} label={m.label} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
+          </View>
         </View>
-        <View style={{ gap: 8 }}>
-          <View style={styles.tempoRow}>
-            <Text style={styles.sub}>Tempo</Text>
+        <View style={styles.group}>
+          <View style={styles.between}>
+            <Text style={styles.label}>Tempo</Text>
             <Text style={styles.bpm}>{bpm} BPM <Text style={styles.sub}>{pct}%</Text></Text>
           </View>
-          <View style={styles.rowGap}>
-            <Button label="−5" kind="chip" accessibilityLabel="Slower" onPress={() => changeBpm(bpm - 5)} />
+          <View style={styles.row}>
+            <Button label="−" kind="chip" accessibilityLabel="Slower" style={styles.round} onPress={() => changeBpm(bpm - 5)} />
             {[50, 75, 100].map(p => (
-              <Button key={p} label={`${p}%`} kind={pct === p ? 'chipOn' : 'chip'} onPress={() => changeBpm((base * p) / 100)} />
+              <Button key={p} label={`${p}%`} kind={pct === p ? 'chipOn' : 'chip'} style={{ flex: 1, paddingHorizontal: 0 }}
+                onPress={() => changeBpm((base * p) / 100)} />
             ))}
-            <Button label="+5" kind="chip" accessibilityLabel="Faster" onPress={() => changeBpm(bpm + 5)} />
+            <Button label="+" kind="chip" accessibilityLabel="Faster" style={styles.round} onPress={() => changeBpm(bpm + 5)} />
           </View>
         </View>
-        <View style={styles.rowGap}>
-          <Button label={muteMine ? 'My part muted' : 'Mute my part'} kind={muteMine ? 'chipOn' : 'chip'} onPress={() => setMuteMine(v => !v)} />
-          <Button label="Metronome" kind={metronome ? 'chipOn' : 'chip'} onPress={() => setMetronome(v => !v)} />
+        <View style={styles.toggles}>
+          <Toggle label="Mute my part" hint="Hear only the other limbs" value={muteMine} onChange={setMuteMine} />
+          <View style={styles.divider} />
+          <Toggle label="Metronome" value={metronome} onChange={setMetronome} />
         </View>
-      </ScrollView>
-      <View style={styles.controls}>
-        <Button label="«" kind="ghost" accessibilityLabel="Back 5 seconds" style={styles.square} onPress={rewind} />
-        <Button label={!ready ? 'Loading…' : playing ? 'Pause' : 'Play'} disabled={!ready} style={{ flex: 1 }}
-          onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))} />
-      </View>
+      </Sheet>
     </SafeAreaView>
   )
 }
 
+function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)} style={styles.toggle}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.toggleText}>{label}</Text>
+        {hint && <Text style={styles.sub}>{hint}</Text>}
+      </View>
+      <Switch value={value} onValueChange={onChange} importantForAccessibility="no-hide-descendants"
+        trackColor={{ false: colors.border, true: colors.accent }} thumbColor={colors.strong} />
+    </Pressable>
+  )
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingBottom: 12, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { color: colors.strong, fontSize: 16, fontWeight: '600' },
+  title: { color: colors.strong, fontSize: 17, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 13 },
-  preview: { color: colors.accent, fontSize: 13, textAlign: 'center' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  rowGap: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  tempoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  bpm: { color: colors.strong, fontSize: 20, fontWeight: '700' },
-  controls: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  square: { width: 56, paddingHorizontal: 0 },
+  iconBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
+  preview: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, paddingHorizontal: 14,
+    borderRadius: 12, backgroundColor: 'rgba(125, 211, 252, 0.08)', borderWidth: 1, borderColor: 'rgba(125, 211, 252, 0.25)' },
+  previewText: { color: colors.text, fontSize: 13 },
+  previewCta: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 2 },
+  play: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  group: { gap: 10 },
+  label: { color: colors.mute, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  bpm: { color: colors.strong, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  round: { width: 44, paddingHorizontal: 0 },
+  toggles: { backgroundColor: colors.bg, borderRadius: 16, paddingHorizontal: 14 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
+  toggleText: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
 })

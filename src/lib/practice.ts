@@ -125,3 +125,10 @@ export const MIN_RATE = 0.3
 export function clampBpm(bpm: number, base: number): number {
   return Math.round(Math.min(base, Math.max(base * MIN_RATE, bpm)))
 }
+
+/** Instant visé sur une barre qui va de `start` à `total`, borné à la partie jouable `start`–`end`. */
+export function seekTime(fraction: number, start: number, end: number, total: number): number {
+  'worklet'
+  const t = start + Math.min(1, Math.max(0, fraction)) * (total - start)
+  return Math.min(end, Math.max(start, t))
+}
