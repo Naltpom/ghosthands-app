@@ -10,8 +10,9 @@
         "buildType": "apk"
       },
       "env": {
-        "CMAKE_BUILD_PARALLEL_LEVEL": "2",
-        "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=2"
+        "CMAKE_BUILD_PARALLEL_LEVEL": "1",
+        "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1",
+        "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy": "in-process"
       }
     },
     "production": {
@@ -19,8 +20,9 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "CMAKE_BUILD_PARALLEL_LEVEL": "2",
-        "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=2"
+        "CMAKE_BUILD_PARALLEL_LEVEL": "1",
+        "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1",
+        "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy": "in-process"
       }
     }
   },
