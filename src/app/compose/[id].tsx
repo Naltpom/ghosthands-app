@@ -7,7 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import {
   clearBar, deleteBar, DYNAMICS, duplicateBar, dynamicOf, LANE_LIMB, LANE_PITCH, MAX_BARS, MAX_BPM, MIN_BPM,
-  flipHand, paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
+  flipHand, heldCells, holdTo, paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
   type Cell, type Draft, type Dynamic, type Submission,
 } from '../../lib/compose'
 import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
@@ -68,9 +68,9 @@ export default function Compose() {
   docRef.current = doc
   const dynRef = useRef(dynamic)
   dynRef.current = dynamic
-  const [handMode, setHandMode] = useState(false)
-  const handRef = useRef(handMode)
-  handRef.current = handMode
+  const [tool, setTool] = useState<'note' | 'hand' | 'hold'>('note')
+  const toolRef = useRef(tool)
+  toolRef.current = tool
   const version = useRef(1)
   const dirty = useRef(false)
   const saving = useRef(false)
@@ -80,7 +80,7 @@ export default function Compose() {
   const player = useRef<Player | null>(null)
   const playingRef = useRef(false)
   playingRef.current = playing
-  const list = useRef<FlatList<{ bar: number; cells: Cell[]; sig: string }>>(null)
+  const list = useRef<FlatList<{ bar: number; cells: Cell[]; held: string[]; sig: string }>>(null)
   const follow = useRef(true)
   const playedBpm = useRef(0)
 
@@ -244,7 +244,8 @@ export default function Compose() {
         const d = docRef.current
         if (!d) return
         const split = d.instrument && isPitched(d.instrument) ? PITCHED[d.instrument].split : 0
-        if (handRef.current && split) return change({ ...d, notes: flipHand(d.notes, step, lane, split) })
+        if (toolRef.current === 'hand' && split) return change({ ...d, notes: flipHand(d.notes, step, lane, split) })
+        if (toolRef.current === 'hold' && d.instrument && isPitched(d.instrument)) return change({ ...d, notes: holdTo(d.notes, step, lane) })
         const velocity = velocityOf(dynRef.current)
         const notes = toggleCell(d.notes, step, lane, velocity)
         if (notes.length >= d.notes.length) audition(lane, velocity)
@@ -303,11 +304,17 @@ export default function Compose() {
   const bars = useMemo(() => {
     if (!doc) return []
     const groups = Array.from({ length: doc.bars }, () => [] as Cell[])
+    const holds = Array.from({ length: doc.bars }, () => [] as string[])
     for (const c of doc.notes) {
       const b = Math.floor(c[0] / perBar)
       if (b < doc.bars) groups[b].push(c)
     }
-    return groups.map((cells, bar) => ({ bar, cells, sig: `${doc.steps_per_beat}|${cells.map(c => c.join(',')).join(';')}` }))
+    for (const k of heldCells(doc.notes)) {
+      const b = Math.floor(Number(k.split(':')[0]) / perBar)
+      if (b < doc.bars) holds[b].push(k)
+    }
+    return groups.map((cells, bar) => ({ bar, cells, held: holds[bar],
+      sig: `${doc.steps_per_beat}|${cells.map(c => c.join(',')).join(';')}|${holds[bar].join(';')}` }))
   }, [doc?.notes, doc?.bars, doc?.steps_per_beat, perBar])
 
   const laneList = useMemo<GridLane[]>(() => (model
@@ -407,7 +414,7 @@ export default function Compose() {
             initialNumToRender={2} windowSize={5} maxToRenderPerBatch={2} removeClippedSubviews
             onScrollBeginDrag={() => { follow.current = false }}
             renderItem={({ item }) => (
-              <GridBar bar={item.bar} cells={item.cells} lanes={lanes} sig={item.sig} perBar={perBar} stepsPerBeat={doc.steps_per_beat} colW={colW}
+              <GridBar bar={item.bar} cells={item.cells} held={item.held} lanes={lanes} sig={item.sig} perBar={perBar} stepsPerBeat={doc.steps_per_beat} colW={colW}
                 selected={selected === item.bar} readOnly={readOnly} canRemove={doc.bars > 1} playStep={playStep} on={on} />
             )}
             ListFooterComponent={readOnly || doc.bars >= MAX_BARS ? undefined : (
@@ -436,11 +443,13 @@ export default function Compose() {
               ))}
             </View>
           )}
-          {!readOnly && !!model?.split && (
-            <Pressable accessibilityRole="switch" accessibilityLabel={t('compose.handMode')} accessibilityHint={t('compose.handHint')}
-              accessibilityState={{ checked: handMode }} onPress={() => setHandMode(m => !m)} style={[styles.hand, handMode && styles.dynOn]}>
-              <Text style={[styles.dynText, handMode && { color: colors.bg }]}>{t('compose.hand')}</Text>
-            </Pressable>
+          {!readOnly && model && (
+            <View style={styles.tools}>
+              {!!model.split && <ToolSwitch on={tool === 'hand'} label={t('compose.hand')} a11y={t('compose.handMode')} hint={t('compose.handHint')}
+                onPress={() => setTool(x => (x === 'hand' ? 'note' : 'hand'))} />}
+              <ToolSwitch on={tool === 'hold'} label={t('compose.hold')} a11y={t('compose.holdMode')} hint={t('compose.holdHint')}
+                onPress={() => setTool(x => (x === 'hold' ? 'note' : 'hold'))} />
+            </View>
           )}
         </View>
       </SafeAreaView>
@@ -546,7 +555,8 @@ const styles = StyleSheet.create({
   dynamics: { flex: 1, flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
   dyn: { flex: 1, minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   dynOn: { backgroundColor: colors.text },
-  hand: { minHeight: 52, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  tools: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
+  tool: { minHeight: 44, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   dynText: { color: '#CBD5E1', fontSize: 13, fontWeight: '600' },
   dynMark: { borderRadius: 3, backgroundColor: colors.mute },
   mark_ghost: { width: 6, height: 6, opacity: 0.6 },
@@ -562,3 +572,12 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   toggleText: { color: colors.text, fontSize: 15, fontWeight: '600' },
 })
+
+function ToolSwitch({ on, label, a11y, hint, onPress }: { on: boolean; label: string; a11y: string; hint: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={a11y} accessibilityHint={hint} accessibilityState={{ checked: on }}
+      onPress={onPress} style={[styles.tool, on && styles.dynOn]}>
+      <Text style={[styles.dynText, on && { color: colors.bg }]}>{label}</Text>
+    </Pressable>
+  )
+}

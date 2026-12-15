@@ -1,8 +1,8 @@
 import type { NoteRow } from '../lib/practice.ts'
 import type { PitchedModel } from './index.ts'
 
-/** Grille de l'éditeur : [pas, note MIDI, vélocité, main imposée ?] (1 gauche, 2 droite). */
-type Cell = [number, number, number, number?]
+/** Grille de l'éditeur : [pas, note MIDI, vélocité, main imposée ? (1 gauche, 2 droite), durée en pas ?]. */
+type Cell = [number, number, number, number?, number?]
 
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 
@@ -14,17 +14,17 @@ export const handOf = (model: Pick<PitchedModel, 'split'>, pitch: number, forced
   (forced === 1 ? 0 : forced === 2 ? 1 : pitch >= model.split ? 1 : 0)
 
 /**
- * Cases -> notes du lecteur. Une note tient jusqu'à la suivante de la même main, une mesure au plus, sans dépasser la fin
- * (même règle que l'export de l'API).
+ * Cases -> notes du lecteur. Une note tient sa durée si elle en a une, sinon jusqu'à la suivante de la même main, une
+ * mesure au plus ; jamais au-delà de la fin (même règle que l'export de l'API).
  */
 export function pitchedRows(cells: Cell[], model: Pick<PitchedModel, 'split'>, step: number, perBar: number, totalSteps: number): NoteRow[] {
   const sorted = [...cells].sort((a, b) => a[0] - b[0] || a[1] - b[1])
   const onsets: number[][] = [[], []]
   for (const [s, p, , f] of sorted) onsets[handOf(model, p, f)].push(s)
-  return sorted.map(([s, p, v, f]) => {
+  return sorted.map(([s, p, v, f, len]) => {
     const hand = handOf(model, p, f)
     const next = onsets[hand].find(o => o > s) ?? totalSteps
-    const length = Math.max(1, Math.min(next, totalSteps, s + perBar) - s)
+    const length = Math.max(1, len ? Math.min(len, totalSteps - s) : Math.min(next, totalSteps, s + perBar) - s)
     return [Math.round(s * step * 1000) / 1000, Math.round(length * step * 1000) / 1000, p, v, hand, 1]
   })
 }
