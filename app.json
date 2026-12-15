@@ -11,7 +11,7 @@
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
