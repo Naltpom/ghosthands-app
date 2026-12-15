@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { resolveLang, translator, type Lang, type Translate } from './i18n'
 import { DEFAULT_PREFS, parsePrefs, type Prefs } from './prefs'
 
 const KEY = 'gh.prefs'
+const DEVICE_LOCALE = (() => { try { return Intl.DateTimeFormat().resolvedOptions().locale } catch { return 'en' } })()
 let cache: Prefs | null = null
 const listeners = new Set<(p: Prefs) => void>()
 
@@ -25,4 +27,12 @@ export function usePrefs(): Prefs {
     return () => { listeners.delete(setPrefs) }
   }, [])
   return prefs
+}
+
+export const currentLang = (): Lang => resolveLang((cache ?? DEFAULT_PREFS).lang, DEVICE_LOCALE)
+
+/** Textes dans la langue choisie (celle du téléphone par défaut) ; l'écran se redessine quand elle change. */
+export function useT(): { t: Translate; lang: Lang } {
+  const lang = resolveLang(usePrefs().lang, DEVICE_LOCALE)
+  return useMemo(() => ({ t: translator(lang), lang }), [lang])
 }
