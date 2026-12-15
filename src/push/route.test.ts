@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { routeOf } from './route.ts'
+
+test('routeOf ne garde que les écrans connus', () => {
+  assert.equal(routeOf({ url: '/community/12' }), '/community/12')
+  assert.equal(routeOf({ url: '/inbox/ana.drums' }), '/inbox/ana.drums')
+  assert.equal(routeOf({ url: '/u/bob_1' }), '/u/bob_1')
+  assert.equal(routeOf({ url: 'https://evil.example/x' }), null)
+  assert.equal(routeOf({ url: '/settings' }), null)
+  assert.equal(routeOf(null), null)
+})

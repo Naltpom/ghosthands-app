@@ -1,0 +1,48 @@
+import Constants from 'expo-constants'
+import * as Notifications from 'expo-notifications'
+import { router } from 'expo-router'
+import { useEffect } from 'react'
+import { Platform } from 'react-native'
+import { useSession } from '../lib/session'
+import { useT } from '../lib/usePrefs'
+import { saveToken } from './api'
+import { routeOf } from './route'
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+})
+
+async function register(lang: string): Promise<void> {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', { name: 'Ghost Hands', importance: Notifications.AndroidImportance.HIGH })
+  }
+  let { status, canAskAgain } = await Notifications.getPermissionsAsync()
+  if (status !== 'granted' && canAskAgain) status = (await Notifications.requestPermissionsAsync()).status
+  if (status !== 'granted') return
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined
+  const { data } = await Notifications.getExpoPushTokenAsync({ projectId })
+  await saveToken(data, lang)
+}
+
+function open(response: Notifications.NotificationResponse | null): void {
+  const url = routeOf(response?.notification.request.content.data)
+  if (url) router.push(url)
+}
+
+/** Une fois connecté : demande la permission, envoie le jeton Expo (et la langue des textes) ; un tap ouvre l'écran visé. */
+export function PushBridge() {
+  const { user } = useSession()
+  const { lang } = useT()
+
+  useEffect(() => {
+    if (user) register(lang).catch(() => {})
+  }, [user, lang])
+
+  useEffect(() => {
+    Notifications.getLastNotificationResponseAsync().then(open, () => {})
+    const sub = Notifications.addNotificationResponseReceivedListener(open)
+    return () => sub.remove()
+  }, [])
+
+  return null
+}
