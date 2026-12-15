@@ -2,9 +2,7 @@ import { memo, useMemo } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated'
-import { dynamicOf, LANE_LIMB, type Cell } from '../lib/compose'
-import type { Key } from '../lib/i18n'
-import { LANES, LIMB_COLORS } from '../lib/practice'
+import { dynamicOf, type Cell } from '../lib/compose'
 import { useT } from '../lib/usePrefs'
 import { Icon } from './Icon'
 import { colors } from './theme'
@@ -12,7 +10,9 @@ import { colors } from './theme'
 export const ROW_H = 30
 export const BEAT_W = 30
 export const BAR_HEAD = 40
-const LANE_BG = ['#0F1729', '#0C1322']
+
+/** Colonne de la grille : élément de batterie ou note ; `value` est la piste ou la note MIDI enregistrée dans la case. */
+export interface GridLane { value: number; name: string; color: string; bg: string }
 
 export interface GridHandlers {
   toggle: (step: number, lane: number) => void
@@ -27,6 +27,7 @@ export interface GridHandlers {
 interface Props {
   bar: number
   cells: Cell[]
+  lanes: GridLane[]
   sig: string
   perBar: number
   stepsPerBeat: number
@@ -40,21 +41,25 @@ interface Props {
 
 export const barHeight = (perBar: number) => BAR_HEAD + perBar * ROW_H
 
-/** Une mesure de la grille : le temps descend, une colonne par élément de la batterie (comme la piste du lecteur). */
-export const GridBar = memo(function GridBar({ bar, cells, perBar, stepsPerBeat, colW, selected, readOnly, canRemove, playStep, on }: Props) {
+/** Une mesure de la grille : le temps descend, une colonne par élément de la batterie ou par note (comme la piste du lecteur). */
+export const GridBar = memo(function GridBar({ bar, cells, lanes, perBar, stepsPerBeat, colW, selected, readOnly, canRemove, playStep, on }: Props) {
   const { t } = useT()
   const first = bar * perBar
   const byCell = useMemo(() => {
+    const col = new Map(lanes.map((l, i) => [l.value, i]))
     const m = new Map<number, number>()
-    for (const [s, lane, v] of cells) m.set((s - first) * LANES.length + lane, v)
+    for (const [s, value, v] of cells) {
+      const i = col.get(value)
+      if (i !== undefined) m.set((s - first) * lanes.length + i, v)
+    }
     return m
-  }, [cells, first])
+  }, [cells, first, lanes])
 
   const at = (x: number, y: number): [number, number] | null => {
     const lane = Math.floor((x - BEAT_W) / colW)
     const row = Math.floor(y / ROW_H)
-    if (lane < 0 || lane >= LANES.length || row < 0 || row >= perBar) return null
-    return [first + row, lane]
+    if (lane < 0 || lane >= lanes.length || row < 0 || row >= perBar) return null
+    return [first + row, lanes[lane].value]
   }
   const tap = useTapGesture({
     runOnJS: true,
@@ -102,19 +107,19 @@ export const GridBar = memo(function GridBar({ bar, cells, perBar, stepsPerBeat,
                 <Text style={[styles.beat, beatStart && styles.beatOn]} importantForAccessibility="no">
                   {beatStart ? beat + 1 : '·'}
                 </Text>
-                {LANES.map((key, lane) => {
-                  const name = t(`lane.${lane}` as Key)
-                  const v = byCell.get(row * LANES.length + lane)
+                {lanes.map((lane, i) => {
+                  const name = lane.name
+                  const v = byCell.get(row * lanes.length + i)
                   const d = v === undefined ? null : dynamicOf(v)
                   const sub = row % stepsPerBeat
                   return (
-                    <View key={key} style={[styles.cell, { width: colW, backgroundColor: LANE_BG[lane % 2] }]}
+                    <View key={lane.value} style={[styles.cell, { width: colW, backgroundColor: lane.bg }]}
                       accessible accessibilityRole="button" accessibilityState={{ selected: d !== null, disabled: readOnly }}
                       accessibilityLabel={t(sub ? 'compose.cellStep' : 'compose.cell', { name, bar: bar + 1, beat: beat + 1, step: sub + 1 })}
                       accessibilityValue={d ? { text: t(`compose.${d}`) } : undefined}
                       accessibilityActions={readOnly ? undefined : [{ name: 'activate' }]}
-                      onAccessibilityAction={() => on.toggle(first + row, lane)}>
-                      {d && <View style={[styles.note, styles[d], { backgroundColor: LIMB_COLORS[LANE_LIMB[lane]] }]} />}
+                      onAccessibilityAction={() => on.toggle(first + row, lane.value)}>
+                      {d && <View style={[styles.note, styles[d], { backgroundColor: lane.color }]} />}
                     </View>
                   )
                 })}
@@ -126,7 +131,7 @@ export const GridBar = memo(function GridBar({ bar, cells, perBar, stepsPerBeat,
       </GestureDetector>
     </View>
   )
-}, (a, b) => a.sig === b.sig && a.selected === b.selected && a.colW === b.colW && a.perBar === b.perBar && a.readOnly === b.readOnly
+}, (a, b) => a.sig === b.sig && a.lanes === b.lanes && a.selected === b.selected && a.colW === b.colW && a.perBar === b.perBar && a.readOnly === b.readOnly
   && a.canRemove === b.canRemove && a.bar === b.bar && a.on === b.on)
 
 function BarAction({ icon, label, a11y, onPress }: { icon: 'copy' | 'close' | 'trash'; label: string; a11y: string; onPress: () => void }) {
