@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, Vie
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
 import { toSheetNotes } from '../../lib/compose'
-import { getComposition } from '../../lib/compositions'
+import { getCommunity, getComposition, getShared } from '../../lib/compositions'
 import { INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
 import { createPlayer, type Player } from '../../instruments/players'
 import { PitchedStage } from '../../instruments/Stage'
@@ -22,7 +22,7 @@ import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 
 export default function Play() {
-  const { id, section, mine } = useLocalSearchParams<{ id: string; section?: string; mine?: string }>()
+  const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: 'mine' | 'shared' | 'community' }>()
   const { entitlement } = useSession()
   const { t } = useT()
   const prefs = usePrefs()
@@ -41,13 +41,17 @@ export default function Play() {
   const player = useRef<Player | null>(null)
 
   useEffect(() => {
-    const load = mine ? getComposition(Number(id)).then(c => toSheetNotes(c, (a, b) => t('compose.barsRange', { a, b }))) : fetchNotes(Number(id), entitlement.pro)
+    const label = (a: number, b: number) => t('compose.barsRange', { a, b })
+    const load = source === 'mine' ? getComposition(Number(id)).then(c => toSheetNotes(c, label))
+      : source === 'shared' ? getShared(id).then(c => toSheetNotes(c, label))
+        : source === 'community' ? getCommunity(Number(id)).then(c => toSheetNotes(c, label))
+          : fetchNotes(Number(id), entitlement.pro)
     Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
       setData(d)
       setBpm(clampBpm((baseBpm(d) * prefs.tempo) / 100, baseBpm(d)))
       setMetronome(prefs.metronome)
     }, () => setError(true))
-  }, [id, mine, entitlement.pro])
+  }, [id, source, entitlement.pro])
 
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
   const pitched = isPitched(key) ? key : null

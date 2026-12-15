@@ -1,5 +1,5 @@
 import { call } from './api'
-import { CONSENT_TERMS, type Composition, type CompositionSummary, type Draft, type Submission } from './compose'
+import { CONSENT_TERMS, type CommunityGroove, type Composition, type CompositionSummary, type Draft, type SharedGroove, type Submission } from './compose'
 
 const BASE = '/api/music/app/compositions'
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
@@ -15,3 +15,15 @@ export const submitComposition = (id: number, creditName: string) =>
   call<{ submission: Submission }>(`${BASE}/${id}/submission`, json('PUT', { credit_name: creditName, consent: true, terms: CONSENT_TERMS }))
     .then(d => d.submission)
 export const withdrawSubmission = (id: number) => call<{ submission: null }>(`${BASE}/${id}/submission`, { method: 'DELETE' })
+
+export const shareComposition = (id: number) => call<{ share_url: string }>(`${BASE}/${id}/share`, { method: 'PUT' }).then(d => d.share_url)
+export const unshareComposition = (id: number) => call<{ share_url: null }>(`${BASE}/${id}/share`, { method: 'DELETE' })
+export const getShared = (token: string) => call<SharedGroove>(`/api/music/app/shared/${encodeURIComponent(token)}`)
+export const remix = (from: { token: string } | { submission_id: number }) => call<Composition>(`${BASE}/remix`, json('POST', from))
+
+const COMMUNITY = '/api/music/app/community'
+export const listCommunity = (sort: 'top' | 'new', offset = 0) =>
+  call<{ items: CommunityGroove[]; next_offset: number | null }>(`${COMMUNITY}?sort=${sort}&offset=${offset}`)
+export const getCommunity = (id: number) => call<CommunityGroove & { notes: Draft['notes'] }>(`${COMMUNITY}/${id}`)
+export const setVote = (id: number, on: boolean) =>
+  call<CommunityGroove>(`${COMMUNITY}/${id}/vote`, { method: on ? 'PUT' : 'DELETE' })

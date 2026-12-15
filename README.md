@@ -12,6 +12,8 @@ comme la piste du lecteur ; nuances (ghost, normal, accent), annuler/rétablir, 
 enregistrement automatique, écoute en boucle sans blanc, puis entraînement dans le lecteur. Une composition peut être
 proposée pour les comptes Ghost Hands (accord explicite de l'auteur, nom à créditer) ; la sélection se fait dans
 l'admin de music.chapote.fr (onglet Propositions).
+Un morceau se partage par lien (`music.chapote.fr/g/<jeton>`, ouvert dans l'app par `ghosthands://shared/<jeton>`) et se
+remixe (copie dans « My songs », Pro). Onglet « Community » : les propositions en examen ou retenues, avec votes.
 
 - Expo SDK 58, expo-router, paquet `fr.chapote.ghosthands`, schéma de retour `ghosthands://`.
 - API : `https://music.chapote.fr/api/music/app/*` (dépôt Naltpom/ChatBot_SASS, `api/src/routers/music_app.py`).

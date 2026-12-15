@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchCatalog, type SheetSummary } from '../lib/catalog'
 import { useSession } from '../lib/session'
 import { Button } from '../ui/Button'
+import { Community } from '../ui/Community'
 import { MySongs } from '../ui/MySongs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
@@ -19,7 +20,7 @@ export default function Catalog() {
   const [error, setError] = useState<'catalog.error' | null>(null)
   const [query, setQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
-  const [tab, setTab] = useState<'library' | 'mine'>('library')
+  const [tab, setTab] = useState<'library' | 'community' | 'mine'>('library')
 
   const load = useCallback(async () => {
     try {
@@ -55,14 +56,14 @@ export default function Catalog() {
         </View>
       </View>
       <View style={styles.segments} accessibilityRole="tablist">
-        {([['library', 'compose.tabLibrary'], ['mine', 'compose.tabMine']] as const).map(([id, label]) => (
+        {([['library', 'compose.tabLibrary'], ['community', 'community.tab'], ['mine', 'compose.tabMine']] as const).map(([id, label]) => (
           <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)}
             style={[styles.segment, tab === id && styles.segmentOn]}>
             <Text style={[styles.segmentText, tab === id && styles.segmentTextOn]}>{t(label)}</Text>
           </Pressable>
         ))}
       </View>
-      {tab === 'mine' ? <MySongs /> : (<>
+      {tab === 'mine' ? <MySongs /> : tab === 'community' ? <Community /> : (<>
       <TextInput value={query} onChangeText={setQuery} placeholder={t('catalog.searchHint')} placeholderTextColor={colors.mute}
         accessibilityLabel={t('catalog.search')} style={styles.search} autoCorrect={false} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}

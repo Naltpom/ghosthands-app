@@ -24,7 +24,21 @@ export interface CompositionSummary extends Omit<Draft, 'notes'> {
   submission: Submission | null
 }
 
-export interface Composition extends CompositionSummary { notes: Cell[] }
+export interface Composition extends CompositionSummary { notes: Cell[]; share_url: string | null; remix_of_id: number | null }
+
+/** Grille partagée par lien, ou proposée à la communauté. */
+export interface SharedGroove extends Draft { instrument: string; token: string }
+export interface CommunityGroove extends Omit<Draft, 'notes'> {
+  id: number
+  instrument: string
+  status: 'pending' | 'selected'
+  credit_name: string
+  votes: number
+  voted: boolean
+  created_at: string
+  note_count?: number
+  notes?: Cell[]
+}
 
 export const MAX_BARS = 128
 export const MIN_BPM = 40

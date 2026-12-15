@@ -276,6 +276,26 @@ const en = {
   'submit.sending': "Sending…",
   'submit.back': "Back to my song",
   'submit.proOnly': "Suggesting songs is part of Pro.",
+
+  'community.tab': "Community",
+  'community.intro': "Grooves written by Ghost Hands players. Vote for the ones you want the ghost hands to play: the best become videos on the Ghost Hands accounts.",
+  'community.top': "Top",
+  'community.new': "New",
+  'community.empty': "No groove yet. Write one in My songs and suggest it.",
+  'community.error': "Could not load the community. Pull to retry.",
+  'community.by': "by {name}",
+  'community.kicker': "Community",
+  'community.selected': "Picked for Ghost Hands",
+  'community.vote': "Vote",
+  'community.unvote': "Remove my vote",
+  'community.votes': "{n} votes",
+  'share.share': "Share",
+  'share.stop': "Stop sharing",
+  'share.message': "{title}, a drum groove I made in Ghost Hands: {url}",
+  'share.kicker': "Shared groove",
+  'share.gone': "This groove is no longer shared.",
+  'share.remix': "Remix in My songs",
+  'share.remixPro': "Remix with Pro",
 }
 
 export type Key = keyof typeof en
@@ -554,6 +574,26 @@ const fr: Record<Key, string> = {
   'submit.sending': "Envoi…",
   'submit.back': "Retour au morceau",
   'submit.proOnly': "Proposer des morceaux fait partie de Pro.",
+
+  'community.tab': "Communauté",
+  'community.intro': "Des grooves écrits par les joueurs de Ghost Hands. Votez pour ceux que les mains fantômes doivent jouer : les meilleurs deviennent des vidéos sur les comptes Ghost Hands.",
+  'community.top': "Les plus votés",
+  'community.new': "Récents",
+  'community.empty': "Aucun groove pour l’instant. Écrivez-en un dans Mes morceaux et proposez-le.",
+  'community.error': "Impossible de charger la communauté. Tirez pour réessayer.",
+  'community.by': "par {name}",
+  'community.kicker': "Communauté",
+  'community.selected': "Retenu pour Ghost Hands",
+  'community.vote': "Voter",
+  'community.unvote': "Retirer mon vote",
+  'community.votes': "{n} votes",
+  'share.share': "Partager",
+  'share.stop': "Arrêter le partage",
+  'share.message': "{title}, un groove de batterie créé dans Ghost Hands : {url}",
+  'share.kicker': "Groove partagé",
+  'share.gone': "Ce groove n’est plus partagé.",
+  'share.remix': "Remixer dans Mes morceaux",
+  'share.remixPro': "Remixer avec Pro",
 }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
