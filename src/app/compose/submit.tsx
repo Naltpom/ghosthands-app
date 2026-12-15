@@ -1,0 +1,125 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { ApiError } from '../../lib/api'
+import type { Composition } from '../../lib/compose'
+import { getComposition, submitComposition, withdrawSubmission } from '../../lib/compositions'
+import { useSession } from '../../lib/session'
+import { BackButton } from '../../ui/BackButton'
+import { Button } from '../../ui/Button'
+import { colors } from '../../ui/theme'
+
+const CONSENT = 'I wrote this drum part myself. Ghost Hands may play it, record it and publish it in its videos on its own '
+  + 'accounts (Instagram, TikTok, YouTube and others), for free and with no time limit, credited under the name above. '
+  + 'I can withdraw it until it is selected; videos already published stay online.'
+
+const STATUS = {
+  pending: { title: 'Suggested', text: 'Ghost Hands listens to every suggestion. If yours is picked, it becomes a video on the Ghost Hands accounts.' },
+  selected: { title: 'Selected', text: 'Your song was picked for the Ghost Hands accounts. It will be credited under your name.' },
+  declined: { title: 'Not selected this time', text: 'You can change your song and suggest it again.' },
+}
+
+export default function Submit() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const { user } = useSession()
+  const [comp, setComp] = useState<Composition | null>(null)
+  const [credit, setCredit] = useState('')
+  const [agreed, setAgreed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    getComposition(Number(id)).then(c => {
+      setComp(c)
+      setCredit(c.submission?.credit_name ?? user?.name ?? '')
+    }, () => setMessage('This song could not be loaded.'))
+  }, [id, user?.name])
+
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true)
+    setMessage(null)
+    try { await task() } catch (e) {
+      setMessage(e instanceof ApiError && e.status === 403 ? 'Suggesting songs is part of Pro.' : 'Something went wrong. Try again.')
+    } finally { setBusy(false) }
+  }
+
+  const submit = () => run(async () => {
+    const submission = await submitComposition(Number(id), credit.trim())
+    setComp(c => (c ? { ...c, submission } : c))
+    setAgreed(false)
+  })
+  const withdraw = () => run(async () => {
+    await withdrawSubmission(Number(id))
+    setComp(c => (c ? { ...c, submission: null } : c))
+  })
+
+  const sub = comp?.submission
+  const changed = !!sub && sub.status !== 'selected' && comp!.version !== sub.version
+  const canSend = !!comp && sub?.status !== 'selected' && (!sub || changed || sub.status === 'declined')
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <View style={{ alignItems: 'flex-end' }}><BackButton label="Close" glyph="×" /></View>
+      {!comp ? (message ? <Text style={styles.sub}>{message}</Text> : <ActivityIndicator color={colors.accent} />) : (
+        <>
+          <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+            <View style={{ gap: 8 }}>
+              <Text style={styles.kicker}>GHOST HANDS</Text>
+              <Text style={styles.h1} accessibilityRole="header">Get your song played</Text>
+              <Text style={styles.sub}>
+                Suggest “{comp.title}” for the Ghost Hands accounts. The best songs become videos, played by the ghost hands, with your name on them.
+              </Text>
+            </View>
+
+            {sub && (
+              <View style={[styles.state, sub.status === 'selected' && { borderColor: colors.free }]} accessibilityLiveRegion="polite">
+                <Text style={[styles.stateTitle, sub.status === 'selected' && { color: colors.free }]}>{STATUS[sub.status].title}</Text>
+                <Text style={styles.stateText}>{STATUS[sub.status].text}</Text>
+                {changed && <Text style={styles.stateText}>You changed the song since: suggest it again to send this version.</Text>}
+                {sub.status === 'pending' && <Button label="Withdraw" kind="chip" disabled={busy} onPress={() => void withdraw()} />}
+              </View>
+            )}
+
+            {canSend && (
+              <>
+                <View style={{ gap: 10 }}>
+                  <Text style={styles.label} nativeID="credit-label">Credit me as</Text>
+                  <TextInput value={credit} onChangeText={setCredit} maxLength={80} placeholder="Your name or alias" placeholderTextColor={colors.mute}
+                    accessibilityLabelledBy="credit-label" style={styles.input} />
+                </View>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={styles.consent}>
+                  <View style={[styles.box, agreed && styles.boxOn]}>{agreed && <Text style={styles.tick}>✓</Text>}</View>
+                  <Text style={styles.consentText}>{CONSENT}</Text>
+                </Pressable>
+              </>
+            )}
+            {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
+          </ScrollView>
+          {canSend
+            ? <Button label={busy ? 'Sending…' : sub ? 'Suggest again' : 'Suggest my song'} disabled={busy || !agreed || !credit.trim()} onPress={() => void submit()} />
+            : <Button label="Back to my song" kind="ghost" onPress={() => router.back()} />}
+        </>
+      )}
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 12 },
+  kicker: { color: colors.accent, fontWeight: '700', fontSize: 13, letterSpacing: 1 },
+  h1: { color: colors.strong, fontSize: 30, fontWeight: '700' },
+  sub: { color: colors.mute, fontSize: 15, lineHeight: 21 },
+  label: { color: colors.mute, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  input: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, color: colors.strong,
+    paddingHorizontal: 14, fontSize: 17 },
+  consent: { flexDirection: 'row', gap: 14, alignItems: 'flex-start', padding: 14, borderRadius: 14, backgroundColor: colors.card },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  boxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  tick: { color: colors.bg, fontWeight: '800', fontSize: 14 },
+  consentText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
+  state: { gap: 8, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  stateTitle: { color: colors.strong, fontSize: 17, fontWeight: '700' },
+  stateText: { color: colors.mute, fontSize: 14, lineHeight: 20 },
+  error: { color: '#FCA5A5', fontSize: 14 },
+})

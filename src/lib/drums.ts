@@ -20,6 +20,8 @@ export interface PlayOptions {
   muted: Limb[]
   metronome: boolean
   loop: boolean
+  /** Boucle sans blanc : la reprise est programmée sur l'horloge audio, juste après la fin. */
+  gapless?: boolean
 }
 
 /** Lecteur de batterie : chaque coup est programmé sur l'horloge audio un peu en avance (pas de dérive avec le BPM). */
@@ -32,6 +34,7 @@ export class DrumPlayer {
   private startSong = 0
   private nextHit = 0
   private nextBeat = 0
+  private scheduledTo = 0
 
   constructor(private hits: Hit[], private beats: number[]) {}
 
@@ -64,6 +67,7 @@ export class DrumPlayer {
     this.startCtx = this.ctx.currentTime + 0.08
     this.nextHit = firstAt(this.hits, opts.from)
     this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
+    this.scheduledTo = opts.from
     this.timer = setInterval(() => this.tick(), TICK_MS)
     this.tick()
   }
@@ -81,6 +85,21 @@ export class DrumPlayer {
     this.stop()
     this.startSong = song
     if (wasPlaying && opts) void this.play({ ...opts, from: song })
+  }
+
+  /** Nouveaux coups pendant la lecture (éditeur) : ce qui est déjà programmé reste, la suite suit la nouvelle grille. */
+  update(hits: Hit[], beats: number[], to?: number): void {
+    this.hits = hits
+    this.beats = beats
+    if (this.opts && to !== undefined) this.opts = { ...this.opts, to }
+    this.nextHit = firstAt(hits, this.scheduledTo)
+    this.nextBeat = firstAt(beats.map(t => ({ t })), this.scheduledTo)
+  }
+
+  /** Un coup tout de suite (essai d'un son). */
+  async hit(pitch: number, velocity: number): Promise<void> {
+    await this.ctx.resume()
+    this.sound(pitch, this.ctx.currentTime, velocity)
   }
 
   release(): void {
@@ -107,17 +126,31 @@ export class DrumPlayer {
   private tick(): void {
     const o = this.opts
     if (!o) return
-    const horizon = this.songTime() + LOOKAHEAD * o.rate
-    while (this.nextHit < this.hits.length && this.hits[this.nextHit].t < Math.min(horizon, o.to)) {
+    let horizon = this.songTime() + LOOKAHEAD * o.rate
+    this.schedule(o, Math.min(horizon, o.to))
+    while (o.loop && o.gapless && horizon >= o.to && o.to > o.loopStart) {
+      this.startCtx = this.at(o.to)
+      this.startSong = o.loopStart
+      this.nextHit = firstAt(this.hits, o.loopStart)
+      this.nextBeat = firstAt(this.beats.map(t => ({ t })), o.loopStart)
+      this.scheduledTo = o.loopStart
+      horizon = this.songTime() + LOOKAHEAD * o.rate
+      this.schedule(o, Math.min(horizon, o.to))
+    }
+    if (!o.gapless && this.songTime() >= o.to) {
+      if (o.loop) void this.play({ ...o, from: o.loopStart })
+      else { this.stop(); this.startSong = o.to }
+    }
+  }
+
+  private schedule(o: PlayOptions, until: number): void {
+    this.scheduledTo = Math.max(this.scheduledTo, until)
+    while (this.nextHit < this.hits.length && this.hits[this.nextHit].t < until) {
       const h = this.hits[this.nextHit++]
       if (!o.muted.includes(h.limb)) this.sound(h.pitch, this.at(h.t), h.velocity)
     }
-    while (o.metronome && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < Math.min(horizon, o.to)) {
+    while (o.metronome && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {
       this.sound(CLICK, this.at(this.beats[this.nextBeat++]), 70)
-    }
-    if (this.songTime() >= o.to) {
-      if (o.loop) void this.play({ ...o, from: o.loopStart })
-      else { this.stop(); this.startSong = o.to }
     }
   }
 }

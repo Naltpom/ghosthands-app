@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
+import { toSheetNotes } from '../../lib/compose'
+import { getComposition } from '../../lib/compositions'
 import { DrumPlayer } from '../../lib/drums'
 import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Mode, type SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
@@ -15,7 +17,7 @@ import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 
 export default function Play() {
-  const { id, section } = useLocalSearchParams<{ id: string; section?: string }>()
+  const { id, section, mine } = useLocalSearchParams<{ id: string; section?: string; mine?: string }>()
   const { entitlement } = useSession()
   const insets = useSafeAreaInsets()
   const [data, setData] = useState<SheetNotes | null>(null)
@@ -32,8 +34,9 @@ export default function Play() {
   const player = useRef<DrumPlayer | null>(null)
 
   useEffect(() => {
-    fetchNotes(Number(id), entitlement.pro).then(d => { setData(d); setBpm(Math.round(baseBpm(d))) }, () => setError(true))
-  }, [id, entitlement.pro])
+    const load = mine ? getComposition(Number(id)).then(toSheetNotes) : fetchNotes(Number(id), entitlement.pro)
+    load.then(d => { setData(d); setBpm(Math.round(baseBpm(d))) }, () => setError(true))
+  }, [id, mine, entitlement.pro])
 
   const hits = useMemo(() => (data ? buildHits(data.notes) : []), [data])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])

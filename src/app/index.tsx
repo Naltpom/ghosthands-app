@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchCatalog, type SheetSummary } from '../lib/catalog'
 import { useSession } from '../lib/session'
 import { Button } from '../ui/Button'
+import { MySongs } from '../ui/MySongs'
 import { colors } from '../ui/theme'
 
 export default function Catalog() {
@@ -13,6 +14,7 @@ export default function Catalog() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [tab, setTab] = useState<'library' | 'mine'>('library')
 
   const load = useCallback(async () => {
     try {
@@ -40,6 +42,15 @@ export default function Catalog() {
             </Pressable>
           : <Button label="Go Pro" kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
       </View>
+      <View style={styles.segments} accessibilityRole="tablist">
+        {([['library', 'Ghost Hands'], ['mine', 'My songs']] as const).map(([id, label]) => (
+          <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)}
+            style={[styles.segment, tab === id && styles.segmentOn]}>
+            <Text style={[styles.segmentText, tab === id && styles.segmentTextOn]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {tab === 'mine' ? <MySongs /> : (<>
       <TextInput value={query} onChangeText={setQuery} placeholder="Song, artist…" placeholderTextColor={colors.mute}
         accessibilityLabel="Search" style={styles.search} autoCorrect={false} />
       <View style={styles.tabs}>
@@ -76,6 +87,7 @@ export default function Catalog() {
               </Pressable>
             )} />
         )}
+      </>)}
     </SafeAreaView>
   )
 }
@@ -86,6 +98,11 @@ const styles = StyleSheet.create({
   h1: { color: colors.strong, fontSize: 28, fontWeight: '700' },
   goPro: { backgroundColor: colors.accent },
   pro: { color: colors.accent, fontWeight: '700', letterSpacing: 1 },
+  segments: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
+  segment: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: colors.text },
+  segmentText: { color: '#CBD5E1', fontSize: 14, fontWeight: '600' },
+  segmentTextOn: { color: colors.bg },
   search: { height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 14, fontSize: 15 },
   tabs: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   error: { color: '#FCA5A5' },

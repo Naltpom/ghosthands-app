@@ -1,0 +1,491 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { FlatList } from 'react-native-gesture-handler'
+import { useFrameCallback, useSharedValue } from 'react-native-reanimated'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ApiError } from '../../lib/api'
+import {
+  clearBar, deleteBar, DYNAMICS, duplicateBar, dynamicOf, LANE_LIMB, LANE_PITCH, LANE_SHORT, MAX_BARS, MAX_BPM, MIN_BPM,
+  paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
+  type Cell, type Draft, type Dynamic, type Submission,
+} from '../../lib/compose'
+import { deleteComposition, getComposition, saveComposition } from '../../lib/compositions'
+import { DrumPlayer } from '../../lib/drums'
+import { beatTimes, buildHits, LANES, LIMB_COLORS } from '../../lib/practice'
+import { useSession } from '../../lib/session'
+import { BackButton } from '../../ui/BackButton'
+import { Button } from '../../ui/Button'
+import { BEAT_W, barHeight, GridBar, type GridHandlers } from '../../ui/GridBar'
+import { Icon } from '../../ui/Icon'
+import { PEEK_H, Sheet } from '../../ui/Sheet'
+import { colors } from '../../ui/theme'
+
+type SaveState = 'saved' | 'saving' | 'dirty' | 'offline' | 'pro'
+const SAVE_LABEL: Record<SaveState, string> = {
+  saved: 'Saved', saving: 'Saving…', dirty: 'Edited', offline: 'Offline · will retry', pro: 'Pro needed to save',
+}
+const HISTORY = 100
+
+const draftOf = (c: Draft): Draft => ({ title: c.title, bpm: c.bpm, beats_per_bar: c.beats_per_bar, steps_per_beat: c.steps_per_beat, bars: c.bars, notes: c.notes })
+
+export default function Compose() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const compId = Number(id)
+  const { entitlement } = useSession()
+  const readOnly = !entitlement.pro
+  const insets = useSafeAreaInsets()
+  const [doc, setDoc] = useState<Draft | null>(null)
+  const [submission, setSubmission] = useState<Submission | null>(null)
+  const [error, setError] = useState(false)
+  const [save, setSave] = useState<SaveState>('saved')
+  const [retry, setRetry] = useState(0)
+  const [dynamic, setDynamic] = useState<Dynamic>('normal')
+  const [selected, setSelected] = useState<number | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [metronome, setMetronome] = useState(false)
+  const [width, setWidth] = useState(0)
+  const [taps, setTaps] = useState<number[]>([])
+  const [, rerender] = useReducer((x: number) => x + 1, 0)
+
+  const docRef = useRef<Draft | null>(null)
+  docRef.current = doc
+  const dynRef = useRef(dynamic)
+  dynRef.current = dynamic
+  const version = useRef(1)
+  const dirty = useRef(false)
+  const saving = useRef(false)
+  const past = useRef<Draft[]>([])
+  const future = useRef<Draft[]>([])
+  const paintMode = useRef<number | null>(null)
+  const player = useRef<DrumPlayer | null>(null)
+  const playingRef = useRef(false)
+  playingRef.current = playing
+  const list = useRef<FlatList<{ bar: number; cells: Cell[]; sig: string }>>(null)
+  const follow = useRef(true)
+  const playedBpm = useRef(0)
+
+  const playStep = useSharedValue(-1)
+  const anchor = useSharedValue(0)
+  const stepMs = useSharedValue(125)
+  const period = useSharedValue(16)
+  const live = useSharedValue(false)
+
+  useEffect(() => {
+    getComposition(compId).then(c => {
+      version.current = c.version
+      setDoc(draftOf(c))
+      setSubmission(c.submission)
+    }, () => setError(true))
+  }, [compId])
+
+  useEffect(() => {
+    const p = new DrumPlayer([], [])
+    player.current = p
+    p.load().then(() => setReady(true), () => setReady(false))
+    return () => { p.release(); player.current = null }
+  }, [])
+
+  const flush = useCallback(async () => {
+    const d = docRef.current
+    if (!d || !dirty.current || saving.current || readOnly) return
+    dirty.current = false
+    saving.current = true
+    setSave('saving')
+    try {
+      const out = await saveComposition(compId, { ...d, title: d.title.trim() || 'Untitled' }, version.current)
+      version.current = out.version
+      setSubmission(out.submission)
+      setSave(dirty.current ? 'dirty' : 'saved')
+    } catch (e) {
+      dirty.current = true
+      if (e instanceof ApiError && e.status === 409) {
+        version.current = (await getComposition(compId).catch(() => null))?.version ?? version.current
+        setRetry(r => r + 1)
+      } else if (e instanceof ApiError && e.status === 403) setSave('pro')
+      else { setSave('offline'); setTimeout(() => setRetry(r => r + 1), 5000) }
+    } finally {
+      saving.current = false
+    }
+  }, [compId, readOnly])
+
+  useEffect(() => {
+    if (!dirty.current) return
+    const t = setTimeout(() => void flush(), 900)
+    return () => clearTimeout(t)
+  }, [doc, retry, flush])
+
+  useEffect(() => () => {
+    const d = docRef.current
+    if (d && dirty.current && !saving.current) void saveComposition(compId, { ...d, title: d.title.trim() || 'Untitled' }, version.current).catch(() => {})
+  }, [compId])
+
+  const change = useCallback((next: Draft, record = true) => {
+    const cur = docRef.current
+    if (!cur || next === cur) return
+    if (record) {
+      past.current.push(cur)
+      if (past.current.length > HISTORY) past.current.shift()
+      future.current = []
+    }
+    docRef.current = next
+    dirty.current = true
+    setDoc(next)
+    setSave('dirty')
+  }, [])
+
+  const perBar = doc ? stepsPerBar(doc) : 16
+  const sheet = useMemo(() => (doc ? toSheetNotes(doc) : null), [doc])
+  const hits = useMemo(() => (sheet ? buildHits(sheet.notes) : []), [sheet])
+  const beats = useMemo(() => (sheet ? beatTimes(sheet) : []), [sheet])
+  const duration = sheet?.duration ?? 0
+
+  useFrameCallback(() => {
+    'worklet'
+    if (!live.value) return
+    const steps = (Date.now() - anchor.value) / stepMs.value
+    playStep.value = ((steps % period.value) + period.value) % period.value
+  })
+
+  const syncClock = useCallback((d: Draft) => {
+    const p = player.current
+    if (!p) return
+    stepMs.value = (60000 / d.bpm) / d.steps_per_beat
+    period.value = d.bars * stepsPerBar(d)
+    anchor.value = Date.now() - p.songTime() * 1000
+  }, [anchor, period, stepMs])
+
+  const start = useCallback(async (from = 0) => {
+    const p = player.current
+    const d = docRef.current
+    if (!p || !d) return
+    p.update(hits, beats)
+    await p.play({ from, loopStart: 0, to: duration, rate: 1, muted: [], metronome, loop: true, gapless: true })
+    syncClock(d)
+    playedBpm.current = d.bpm * 10 + d.steps_per_beat
+    live.value = true
+    follow.current = true
+    setPlaying(true)
+  }, [hits, beats, duration, metronome, syncClock, live])
+
+  const stop = useCallback(() => {
+    player.current?.stop()
+    live.value = false
+    playStep.value = -1
+    setPlaying(false)
+  }, [live, playStep])
+
+  useEffect(() => {
+    if (!playing || !doc) return
+    const p = player.current
+    if (!p) return
+    if (playedBpm.current !== doc.bpm * 10 + doc.steps_per_beat) {
+      playedBpm.current = doc.bpm * 10 + doc.steps_per_beat
+      void start(0)
+      return
+    }
+    p.update(hits, beats, duration)
+    syncClock(doc)
+  }, [hits, beats, duration])
+
+  useEffect(() => { if (playingRef.current) void start(0) }, [metronome])
+
+  useEffect(() => {
+    if (!playing) return
+    let last = -1
+    const timer = setInterval(() => {
+      const d = docRef.current
+      if (!follow.current || !d) return
+      const bar = Math.floor(playStep.value / stepsPerBar(d))
+      if (bar >= 0 && bar !== last && bar < d.bars) {
+        last = bar
+        list.current?.scrollToIndex({ index: bar, viewPosition: 0, animated: true })
+      }
+    }, 250)
+    return () => clearInterval(timer)
+  }, [playing, playStep])
+
+  const on = useMemo<GridHandlers>(() => {
+    const per = () => stepsPerBar(docRef.current!)
+    const audition = (lane: number, velocity: number) => {
+      if (!playingRef.current) void player.current?.hit(LANE_PITCH[lane], velocity)
+    }
+    return {
+      toggle: (step, lane) => {
+        const d = docRef.current
+        if (!d) return
+        const velocity = velocityOf(dynRef.current)
+        const notes = toggleCell(d.notes, step, lane, velocity)
+        if (notes.length >= d.notes.length) audition(lane, velocity)
+        change({ ...d, notes })
+      },
+      paintStart: (step, lane) => {
+        const d = docRef.current
+        if (!d) return
+        const velocity = velocityOf(dynRef.current)
+        const here = d.notes.find(c => c[0] === step && c[1] === lane)
+        paintMode.current = here && dynamicOf(here[2]) === dynRef.current ? null : velocity
+        if (paintMode.current !== null) audition(lane, velocity)
+        change({ ...d, notes: paintCell(d.notes, step, lane, paintMode.current) })
+      },
+      paint: (step, lane) => {
+        const d = docRef.current
+        if (!d) return
+        const notes = paintCell(d.notes, step, lane, paintMode.current)
+        if (notes !== d.notes) change({ ...d, notes }, false)
+      },
+      select: bar => setSelected(bar),
+      duplicate: bar => {
+        const d = docRef.current
+        if (!d || d.bars >= MAX_BARS) return
+        change({ ...d, bars: d.bars + 1, notes: duplicateBar(d.notes, bar, per()) })
+        setSelected(bar + 1)
+      },
+      clear: bar => {
+        const d = docRef.current
+        if (d) change({ ...d, notes: clearBar(d.notes, bar, per()) })
+      },
+      remove: bar => {
+        const d = docRef.current
+        if (!d || d.bars <= 1) return
+        change({ ...d, bars: d.bars - 1, notes: deleteBar(d.notes, bar, per()) })
+        setSelected(null)
+      },
+    }
+  }, [change])
+
+  const undo = () => {
+    const prev = past.current.pop()
+    if (!prev || !docRef.current) return
+    future.current.push(docRef.current)
+    change(prev, false)
+    rerender()
+  }
+  const redo = () => {
+    const next = future.current.pop()
+    if (!next || !docRef.current) return
+    past.current.push(docRef.current)
+    change(next, false)
+    rerender()
+  }
+
+  const bars = useMemo(() => {
+    if (!doc) return []
+    const groups = Array.from({ length: doc.bars }, () => [] as Cell[])
+    for (const c of doc.notes) {
+      const b = Math.floor(c[0] / perBar)
+      if (b < doc.bars) groups[b].push(c)
+    }
+    return groups.map((cells, bar) => ({ bar, cells, sig: `${doc.steps_per_beat}|${cells.map(c => c.join(',')).join(';')}` }))
+  }, [doc?.notes, doc?.bars, doc?.steps_per_beat, perBar])
+
+  const leave = async (to: () => void) => {
+    stop()
+    await flush()
+    to()
+  }
+
+  const confirmDelete = () => Alert.alert('Delete this song?', 'It will be gone from all your devices.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: async () => {
+      stop()
+      dirty.current = false
+      await deleteComposition(compId).catch(() => {})
+      router.back()
+    } },
+  ])
+
+  if (error) return <SafeAreaView style={styles.center}><BackButton /><Text style={styles.sub}>This song could not be loaded.</Text></SafeAreaView>
+  if (!doc) return <SafeAreaView style={styles.center}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
+
+  const colW = width > 0 ? Math.floor((width - BEAT_W) / LANES.length) : 0
+  const h = barHeight(perBar)
+  const setBpm = (bpm: number) => change({ ...doc, bpm: Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, bpm))) }, false)
+  const tap = () => {
+    const now = Date.now()
+    const next = [...taps.filter(t => now - t < 3000), now]
+    setTaps(next)
+    const bpm = tapTempo(next)
+    if (bpm) setBpm(bpm)
+  }
+  const submitted = submission?.status === 'selected' ? 'Selected for Ghost Hands'
+    : submission?.status === 'pending' ? 'Suggested · in review' : submission?.status === 'declined' ? 'Not selected this time' : null
+
+  return (
+    <View style={styles.root}>
+      <SafeAreaView edges={['top']} style={[styles.screen, { paddingBottom: PEEK_H + insets.bottom + 8 }]}>
+        <View style={styles.top}>
+          <BackButton />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <TextInput value={doc.title} editable={!readOnly} maxLength={80} placeholder="Untitled" placeholderTextColor={colors.mute}
+              onChangeText={title => change({ ...doc, title }, false)} accessibilityLabel="Song title" style={styles.title} />
+            <Text style={[styles.status, save === 'pro' || save === 'offline' ? { color: '#FCA5A5' } : null]}
+              accessibilityLiveRegion="polite">{readOnly ? 'Read only' : SAVE_LABEL[save]}</Text>
+          </View>
+          {!readOnly && (
+            <View style={styles.history}>
+              <IconButton icon="undo" label="Undo" disabled={!past.current.length} onPress={undo} />
+              <IconButton icon="redo" label="Redo" disabled={!future.current.length} onPress={redo} />
+            </View>
+          )}
+        </View>
+
+        {readOnly && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.banner}>
+            <Text style={styles.bannerText}>Go Pro to edit your songs. You can still play them.</Text>
+            <Text style={styles.bannerCta}>Go Pro ›</Text>
+          </Pressable>
+        )}
+
+        <View style={styles.lanes} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+          <View style={{ width: BEAT_W }} />
+          {colW > 0 && LANES.map((name, lane) => (
+            <Pressable key={name} accessibilityRole="button" accessibilityLabel={`Hear ${name}`} onPress={() => void player.current?.hit(LANE_PITCH[lane], 96)}
+              style={[styles.lane, { width: colW }]}>
+              <View style={[styles.dot, { backgroundColor: LIMB_COLORS[LANE_LIMB[lane]] }]} />
+              <Text style={styles.laneText} numberOfLines={1} adjustsFontSizeToFit>{LANE_SHORT[lane]}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {colW > 0 && (
+          <FlatList ref={list} data={bars} keyExtractor={b => String(b.bar)} style={{ flex: 1 }}
+            getItemLayout={(_, index) => ({ length: h, offset: h * index, index })}
+            initialNumToRender={2} windowSize={5} maxToRenderPerBatch={2} removeClippedSubviews
+            onScrollBeginDrag={() => { follow.current = false }}
+            renderItem={({ item }) => (
+              <GridBar bar={item.bar} cells={item.cells} sig={item.sig} perBar={perBar} stepsPerBeat={doc.steps_per_beat} colW={colW}
+                selected={selected === item.bar} readOnly={readOnly} canRemove={doc.bars > 1} playStep={playStep} on={on} />
+            )}
+            ListFooterComponent={readOnly || doc.bars >= MAX_BARS ? undefined : (
+              <View style={styles.footer}>
+                <Button label="Add a bar" kind="chip" icon={<Icon name="plus" size={16} color={colors.text} />}
+                  onPress={() => { change({ ...doc, bars: doc.bars + 1 }); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50) }} />
+                <Button label="Repeat last bar" kind="chip" icon={<Icon name="copy" size={16} color={colors.text} />}
+                  onPress={() => { on.duplicate(doc.bars - 1); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50) }} />
+              </View>
+            )} />
+        )}
+
+        <View style={styles.bar}>
+          <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Stop' : 'Play'} accessibilityState={{ disabled: !ready, busy: !ready }}
+            disabled={!ready} onPress={() => (playing ? stop() : void start(0))} style={({ pressed }) => [styles.play, pressed && { opacity: 0.75 }]}>
+            {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'stop' : 'play'} size={26} color={colors.bg} />}
+          </Pressable>
+          {!readOnly && (
+            <View style={styles.dynamics} accessibilityRole="radiogroup" accessibilityLabel="Note strength">
+              {DYNAMICS.map(d => (
+                <Pressable key={d.id} accessibilityRole="radio" accessibilityState={{ checked: dynamic === d.id }} onPress={() => setDynamic(d.id)}
+                  style={[styles.dyn, dynamic === d.id && styles.dynOn]}>
+                  <View style={[styles.dynMark, styles[`mark_${d.id}`], dynamic === d.id && { backgroundColor: colors.bg }]} />
+                  <Text style={[styles.dynText, dynamic === d.id && { color: colors.bg }]}>{d.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      </SafeAreaView>
+
+      <Sheet title="Song settings" summary={`${doc.bpm} BPM · ${doc.beats_per_bar}/4 · ${doc.bars} bar${doc.bars > 1 ? 's' : ''}${submitted ? ` · ${submitted}` : ''}`}>
+        {!readOnly && (
+          <>
+            <View style={styles.group}>
+              <View style={styles.between}>
+                <Text style={styles.label}>Tempo</Text>
+                <Text style={styles.bpm}>{doc.bpm} BPM</Text>
+              </View>
+              <View style={styles.row}>
+                <Button label="−" kind="chip" accessibilityLabel="Slower" style={styles.round} onPress={() => setBpm(doc.bpm - 2)} />
+                <Button label="+" kind="chip" accessibilityLabel="Faster" style={styles.round} onPress={() => setBpm(doc.bpm + 2)} />
+                <Button label="Tap tempo" kind="chip" style={{ flex: 1 }} accessibilityLabel="Tap tempo, tap in time" onPress={tap} />
+              </View>
+            </View>
+            <View style={styles.group}>
+              <Text style={styles.label}>Time</Text>
+              <View style={styles.wrap}>
+                {TIME_SIGNATURES.map(n => (
+                  <Button key={n} label={`${n}/4`} kind={doc.beats_per_bar === n ? 'chipOn' : 'chip'}
+                    onPress={() => n !== doc.beats_per_bar && change({ ...doc, beats_per_bar: n, notes: rebar(doc.notes, doc.steps_per_beat, doc.beats_per_bar, n) })} />
+                ))}
+              </View>
+            </View>
+            <View style={styles.group}>
+              <Text style={styles.label}>Grid</Text>
+              <View style={styles.row}>
+                {([[4, 'Sixteenths'], [3, 'Triplets']] as const).map(([spb, label]) => (
+                  <Button key={spb} label={label} kind={doc.steps_per_beat === spb ? 'chipOn' : 'chip'} style={{ flex: 1 }}
+                    onPress={() => spb !== doc.steps_per_beat && change({ ...doc, steps_per_beat: spb, notes: regrid(doc.notes, doc.steps_per_beat, spb) })} />
+                ))}
+              </View>
+            </View>
+          </>
+        )}
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: metronome }} onPress={() => setMetronome(!metronome)} style={styles.toggle}>
+          <Text style={styles.toggleText}>Metronome</Text>
+          <Switch value={metronome} onValueChange={setMetronome} importantForAccessibility="no-hide-descendants"
+            trackColor={{ false: colors.border, true: colors.accent }} thumbColor={colors.strong} />
+        </Pressable>
+        <View style={styles.row}>
+          <Button label="Practice" kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
+            onPress={() => void leave(() => router.push({ pathname: '/play/[id]', params: { id, mine: '1' } }))} />
+          {!readOnly && (
+            <Button label={submission ? 'Ghost Hands' : 'Suggest'} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
+              icon={<Icon name="send" size={16} color={colors.text} />} accessibilityLabel="Suggest for the Ghost Hands accounts"
+              onPress={() => void leave(() => router.push({ pathname: '/compose/submit', params: { id } }))} />
+          )}
+        </View>
+        <Button label="Delete song" kind="chip" onPress={confirmDelete} icon={<Icon name="trash" size={16} color={colors.text} />} />
+      </Sheet>
+    </View>
+  )
+}
+
+function IconButton({ icon, label, disabled, onPress }: { icon: 'undo' | 'redo'; label: string; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.iconBtn, disabled && { opacity: 0.35 }, pressed && { opacity: 0.7 }]}>
+      <Icon name={icon} size={20} color={colors.text} />
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  center: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 20 },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 12, gap: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 },
+  title: { color: colors.strong, fontSize: 20, fontWeight: '700', padding: 0 },
+  status: { color: colors.mute, fontSize: 12, marginTop: 2 },
+  sub: { color: colors.mute, fontSize: 15 },
+  history: { flexDirection: 'row', gap: 4 },
+  iconBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  banner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 14,
+    borderRadius: 12, backgroundColor: 'rgba(125, 211, 252, 0.08)', borderWidth: 1, borderColor: 'rgba(125, 211, 252, 0.25)' },
+  bannerText: { color: colors.text, fontSize: 13, flex: 1 },
+  bannerCta: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  lanes: { flexDirection: 'row', height: 44, borderBottomWidth: 1, borderColor: colors.line },
+  lane: { alignItems: 'center', justifyContent: 'center', gap: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  laneText: { color: '#CBD5E1', fontSize: 10, fontWeight: '600' },
+  footer: { flexDirection: 'row', gap: 8, justifyContent: 'center', paddingVertical: 18 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  play: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  dynamics: { flex: 1, flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
+  dyn: { flex: 1, minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  dynOn: { backgroundColor: colors.text },
+  dynText: { color: '#CBD5E1', fontSize: 13, fontWeight: '600' },
+  dynMark: { borderRadius: 3, backgroundColor: colors.mute },
+  mark_ghost: { width: 6, height: 6, opacity: 0.6 },
+  mark_normal: { width: 9, height: 9 },
+  mark_accent: { width: 11, height: 11, borderWidth: 1.5, borderColor: colors.strong },
+  group: { gap: 10 },
+  label: { color: colors.mute, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  bpm: { color: colors.strong, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  round: { width: 44, paddingHorizontal: 0 },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
+  toggleText: { color: colors.text, fontSize: 15, fontWeight: '600' },
+})
