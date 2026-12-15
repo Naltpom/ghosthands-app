@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchNotes } from '../../lib/catalog'
 import { notesCover } from '../../lib/cover'
 import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
+import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
@@ -18,13 +19,14 @@ import { Versions } from '../../social/ui/Versions'
 export default function Song() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { entitlement } = useSession()
+  const playAll = canPlayAll(entitlement)
   const { t } = useT()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    fetchNotes(Number(id), entitlement.pro).then(setData, () => setError(true))
-  }, [id, entitlement.pro])
+    fetchNotes(Number(id), playAll).then(setData, () => setError(true))
+  }, [id, playAll])
 
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
   const parts = useMemo(() => {

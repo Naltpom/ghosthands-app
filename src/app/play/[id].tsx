@@ -10,6 +10,7 @@ import { createPlayer, type Player } from '../../instruments/players'
 import { PitchedStage } from '../../instruments/Stage'
 import type { Key } from '../../lib/i18n'
 import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
+import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { styleOf } from '../../lib/prefs'
 import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
@@ -24,6 +25,7 @@ import { colors } from '../../ui/theme'
 export default function Play() {
   const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: 'mine' | 'shared' | 'community' }>()
   const { entitlement } = useSession()
+  const playAll = canPlayAll(entitlement)
   const { t } = useT()
   const prefs = usePrefs()
   const insets = useSafeAreaInsets()
@@ -45,13 +47,13 @@ export default function Play() {
     const load = source === 'mine' ? getComposition(Number(id)).then(c => toSheetNotes(c, label))
       : source === 'shared' ? getShared(id).then(c => toSheetNotes(c, label))
         : source === 'community' ? getCommunity(Number(id)).then(c => toSheetNotes(c, label))
-          : fetchNotes(Number(id), entitlement.pro)
+          : fetchNotes(Number(id), playAll)
     Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
       setData(d)
       setBpm(clampBpm((baseBpm(d) * prefs.tempo) / 100, baseBpm(d)))
       setMetronome(prefs.metronome)
     }, () => setError(true))
-  }, [id, source, entitlement.pro])
+  }, [id, source, playAll])
 
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
   const pitched = isPitched(key) ? key : null
