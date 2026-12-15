@@ -5,6 +5,12 @@ caisse claire, toms, grosse caisse…), couleur par membre (main gauche, main dr
 ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 30 % à 100 %, boucle sur une section, métronome,
 « Mute my part » pour jouer sa partie par-dessus l'app.
 
+Pro : éditeur de morceaux (« My songs ») — grille de batterie où le temps descend et chaque colonne est un élément,
+comme la piste du lecteur ; nuances (ghost, normal, accent), annuler/rétablir, mesures à dupliquer, triolets,
+enregistrement automatique, écoute en boucle sans blanc, puis entraînement dans le lecteur. Une composition peut être
+proposée pour les comptes Ghost Hands (accord explicite de l'auteur, nom à créditer) ; la sélection se fait dans
+l'admin de music.chapote.fr (onglet Propositions).
+
 - Expo SDK 58, expo-router, paquet `fr.chapote.ghosthands`, schéma de retour `ghosthands://`.
 - API : `https://music.chapote.fr/api/music/app/*` (dépôt Naltpom/ChatBot_SASS, `api/src/routers/music_app.py`).
 - Rendu : `@shopify/react-native-skia` + Reanimated (`src/ui/Highway.tsx`) ; son : `react-native-audio-api`

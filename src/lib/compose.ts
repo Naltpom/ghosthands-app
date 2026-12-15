@@ -1,0 +1,152 @@
+import { LANES, type Limb, type NoteRow, type SheetNotes } from './practice.ts'
+
+/** Case de la grille : [pas, piste (index de LANES), vélocité]. */
+export type Cell = [number, number, number]
+
+export interface Draft {
+  title: string
+  bpm: number
+  beats_per_bar: number
+  steps_per_beat: 3 | 4
+  bars: number
+  notes: Cell[]
+}
+
+export type SubmissionStatus = 'pending' | 'selected' | 'declined'
+export interface Submission { status: SubmissionStatus; credit_name: string; version: number; created_at: string; reviewed_at: string | null }
+
+export interface CompositionSummary extends Omit<Draft, 'notes'> {
+  id: number
+  instrument: string
+  note_count: number
+  version: number
+  updated_at: string
+  submission: Submission | null
+}
+
+export interface Composition extends CompositionSummary { notes: Cell[] }
+
+export const MAX_BARS = 128
+export const MIN_BPM = 40
+export const MAX_BPM = 240
+export const TIME_SIGNATURES = [2, 3, 4, 5, 6, 7]
+export const CONSENT_TERMS = '2026-12-15'
+
+export const LANE_PITCH = [44, 42, 49, 38, 48, 47, 43, 51, 36]
+const LANE_ELEMENT = ['charleston_pied', 'charleston', 'crash', 'caisse_claire', 'tom_aigu', 'tom_medium', 'tom_basse', 'ride', 'grosse_caisse']
+export const LANE_LIMB: Limb[] = ['LF', 'RH', 'RH', 'LH', 'RH', 'RH', 'RH', 'RH', 'RF']
+
+export type Dynamic = 'ghost' | 'normal' | 'accent'
+export const DYNAMICS: { id: Dynamic; velocity: number }[] = [{ id: 'ghost', velocity: 50 }, { id: 'normal', velocity: 96 }, { id: 'accent', velocity: 124 }]
+export const velocityOf = (d: Dynamic) => DYNAMICS.find(x => x.id === d)!.velocity
+export const dynamicOf = (velocity: number): Dynamic => (velocity < 70 ? 'ghost' : velocity < 115 ? 'normal' : 'accent')
+
+export const stepsPerBar = (d: Pick<Draft, 'beats_per_bar' | 'steps_per_beat'>) => d.beats_per_bar * d.steps_per_beat
+export const stepSeconds = (d: Pick<Draft, 'bpm' | 'steps_per_beat'>) => 60 / d.bpm / d.steps_per_beat
+
+const sorted = (cells: Cell[]) => cells.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+
+/** Pose la case, ou la retire si la même nuance y est déjà ; une autre nuance la remplace. */
+export function toggleCell(notes: Cell[], step: number, lane: number, velocity: number): Cell[] {
+  const i = notes.findIndex(c => c[0] === step && c[1] === lane)
+  if (i < 0) return sorted([...notes, [step, lane, velocity]])
+  if (dynamicOf(notes[i][2]) === dynamicOf(velocity)) return notes.filter((_, j) => j !== i)
+  return notes.map((c, j) => (j === i ? [step, lane, velocity] : c))
+}
+
+/** Pinceau : pose (velocity) ou efface (null) sans jamais commuter. */
+export function paintCell(notes: Cell[], step: number, lane: number, velocity: number | null): Cell[] {
+  const i = notes.findIndex(c => c[0] === step && c[1] === lane)
+  if (velocity === null) return i < 0 ? notes : notes.filter((_, j) => j !== i)
+  if (i >= 0 && notes[i][2] === velocity) return notes
+  return sorted([...notes.filter((_, j) => j !== i), [step, lane, velocity]])
+}
+
+export function cellsOfBar(notes: Cell[], bar: number, perBar: number): Cell[] {
+  const from = bar * perBar
+  return notes.filter(c => c[0] >= from && c[0] < from + perBar)
+}
+
+/** Insère une copie de la mesure `bar` juste après elle. */
+export function duplicateBar(notes: Cell[], bar: number, perBar: number): Cell[] {
+  const end = (bar + 1) * perBar
+  const shifted = notes.map((c): Cell => (c[0] >= end ? [c[0] + perBar, c[1], c[2]] : c))
+  return sorted([...shifted, ...cellsOfBar(notes, bar, perBar).map((c): Cell => [c[0] + perBar, c[1], c[2]])])
+}
+
+export function clearBar(notes: Cell[], bar: number, perBar: number): Cell[] {
+  return notes.filter(c => c[0] < bar * perBar || c[0] >= (bar + 1) * perBar)
+}
+
+export function deleteBar(notes: Cell[], bar: number, perBar: number): Cell[] {
+  return clearBar(notes, bar, perBar).map((c): Cell => (c[0] >= (bar + 1) * perBar ? [c[0] - perBar, c[1], c[2]] : c))
+}
+
+/** Change la grille (doubles croches ou triolets) en gardant chaque note au plus près de sa place. */
+export function regrid(notes: Cell[], from: number, to: number): Cell[] {
+  const out = new Map<string, Cell>()
+  for (const [s, lane, v] of notes) {
+    const step = Math.floor(s / from) * to + Math.round(((s % from) * to) / from)
+    out.set(`${step}:${lane}`, [step, lane, v])
+  }
+  return sorted([...out.values()])
+}
+
+/** Nouvelle mesure de temps : chaque mesure garde ses premiers temps, les notes au-delà sont retirées. */
+export function rebar(notes: Cell[], spb: number, fromBeats: number, toBeats: number): Cell[] {
+  const out: Cell[] = []
+  for (const [s, lane, v] of notes) {
+    const bar = Math.floor(s / (fromBeats * spb))
+    const inBar = s % (fromBeats * spb)
+    if (inBar < toBeats * spb) out.push([bar * toBeats * spb + inBar, lane, v])
+  }
+  return sorted(out)
+}
+
+/** Rythme de départ : charley sur chaque croche, grosse caisse sur 1 (et 3), caisse claire sur les temps pairs. */
+export function starterBeat(d: Pick<Draft, 'beats_per_bar' | 'steps_per_beat' | 'bars'>): Cell[] {
+  const cells: Cell[] = []
+  const perBar = stepsPerBar(d)
+  const half = d.steps_per_beat === 4 ? 2 : d.steps_per_beat
+  for (let bar = 0; bar < d.bars; bar++) {
+    for (let beat = 0; beat < d.beats_per_bar; beat++) {
+      const s = bar * perBar + beat * d.steps_per_beat
+      cells.push([s, 1, beat === 0 ? 110 : 90])
+      if (half < d.steps_per_beat) cells.push([s + half, 1, 80])
+      if (beat % 2 === 1) cells.push([s, 3, 110])
+      else if (beat === 0 || (beat === 2 && d.beats_per_bar >= 4)) cells.push([s, 8, 110])
+    }
+  }
+  return sorted(cells)
+}
+
+/** Tempo tapé : moyenne des derniers intervalles, null tant qu'il n'y a pas deux appuis récents. */
+export function tapTempo(taps: number[]): number | null {
+  const recent = taps.slice(-5)
+  if (recent.length < 2) return null
+  const gaps = recent.slice(1).map((t, i) => t - recent[i]).filter(g => g > 150 && g < 2000)
+  if (!gaps.length) return null
+  const bpm = 60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length)
+  return Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, bpm)))
+}
+
+/** La composition au format du lecteur : mêmes pistes, membres, sections de 4 mesures. */
+export function toSheetNotes(d: Draft & { id?: number }, barsLabel = (a: number, b: number) => `Bars ${a}–${b}`): SheetNotes {
+  const step = stepSeconds(d)
+  const perBar = stepsPerBar(d)
+  const duration = d.bars * perBar * step
+  const notes: NoteRow[] = d.notes
+    .filter(([, lane]) => lane >= 0 && lane < LANES.length)
+    .map(([s, lane, v]) => [Math.round(s * step * 1000) / 1000, 0.1, LANE_PITCH[lane], v, LANE_LIMB[lane] === 'RH' || LANE_LIMB[lane] === 'RF' ? 1 : 0, 1,
+      LANE_ELEMENT[lane], LANE_LIMB[lane]])
+  const sections: [number, string][] = []
+  if (d.bars > 4) {
+    for (let bar = 0; bar < d.bars; bar += 4) {
+      sections.push([Math.round(bar * perBar * step * 1000) / 1000, barsLabel(bar + 1, Math.min(d.bars, bar + 4))])
+    }
+  }
+  return {
+    id: d.id ?? 0, title: d.title, composer: null, instrument: 'batterie', duration, bpm: d.bpm,
+    time_signature: `${d.beats_per_bar}/4`, sections, tempos: [[0, d.bpm]], notes, full: true,
+  }
+}

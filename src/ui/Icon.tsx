@@ -6,6 +6,14 @@ const PATHS = {
   pause: { d: 'M7 5h3.2v14H7zM13.8 5H17v14h-3.2z', stroke: false },
   chevron: { d: 'M6 15l6-6 6 6', stroke: true },
   sliders: { d: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', stroke: true },
+  stop: { d: 'M7 7h10v10H7z', stroke: false },
+  plus: { d: 'M12 5v14M5 12h14', stroke: true },
+  undo: { d: 'M9 13L4 8l5-5M4 8h10a6 6 0 0 1 0 12h-3', stroke: true },
+  redo: { d: 'M15 13l5-5-5-5M20 8H10a6 6 0 0 0 0 12h3', stroke: true },
+  copy: { d: 'M9 9h10v10H9zM5 15V5h10', stroke: true },
+  trash: { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', stroke: true },
+  send: { d: 'M4 12l16-8-6 16-3-7z', stroke: true },
+  close: { d: 'M6 6l12 12M18 6L6 18', stroke: true },
   user: { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.4-3.3 4.2-5 7.5-5s6.1 1.7 7.5 5', stroke: true },
 } as const
 
