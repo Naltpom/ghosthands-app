@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildHits } from './practice.ts'
-import { clearBar, deleteBar, duplicateBar, paintCell, rebar, regrid, starterBeat, tapTempo, toggleCell, toSheetNotes, type Cell } from './compose.ts'
+import { pitchedRows } from '../instruments/compose.ts'
+import { clearBar, deleteBar, duplicateBar, flipHand, paintCell, rebar, regrid, starterBeat, tapTempo, toggleCell, toSheetNotes, type Cell } from './compose.ts'
 
 test('toggle adds, removes the same dynamic, replaces another one', () => {
   let n: Cell[] = []
@@ -51,4 +52,14 @@ test('composition plays like a song: times, limbs, sections', () => {
   assert.deepEqual(sheet.sections, [[0, 'Bars 1–4'], [8, 'Bars 5–8']])
   const hits = buildHits(sheet.notes)
   assert.deepEqual(hits.map(h => [h.t, h.lane, h.limb]), [[0, 8, 'RF'], [0.5, 3, 'LH'], [0.75, 0, 'LF']])
+})
+
+test('a forced hand survives edits and goes back to automatic when it matches the split', () => {
+  let notes = flipHand([[0, 72, 90], [4, 48, 90]], 0, 72, 60)
+  assert.deepEqual(notes[0], [0, 72, 90, 1])
+  notes = duplicateBar(toggleCell(notes, 0, 72, 124), 0, 16)
+  assert.deepEqual(notes.filter(c => c[1] === 72), [[0, 72, 124, 1], [16, 72, 124, 1]])
+  assert.deepEqual(regrid(notes, 4, 3)[0], [0, 72, 124, 1])
+  assert.deepEqual(flipHand(notes, 0, 72, 60)[0], [0, 72, 124])
+  assert.deepEqual(pitchedRows([[0, 72, 90, 1], [0, 48, 90, 2]], { split: 60 }, 0.25, 16, 16).map(r => [r[2], r[4]]), [[48, 1], [72, 0]])
 })

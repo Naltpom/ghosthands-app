@@ -16,6 +16,10 @@ const PATHS = {
   close: { d: 'M6 6l12 12M18 6L6 18', stroke: true },
   up: { d: 'M12 19V5M5 12l7-7 7 7', stroke: true },
   share: { d: 'M12 15V3M7 8l5-5 5 5M5 13v6h14v-6', stroke: true },
+  chat: { d: 'M4 5h16v11H10l-5 4v-4H4z', stroke: true },
+  more: { d: 'M5 12h.01M12 12h.01M19 12h.01', stroke: true },
+  lock: { d: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', stroke: true },
+  star: { d: 'M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z', stroke: true },
   user: { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.4-3.3 4.2-5 7.5-5s6.1 1.7 7.5 5', stroke: true },
 } as const
 

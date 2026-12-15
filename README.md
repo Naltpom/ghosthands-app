@@ -14,7 +14,12 @@ enregistrement automatique, écoute en boucle sans blanc, puis entraînement dan
 proposée pour les comptes Ghost Hands (accord explicite de l'auteur, nom à créditer) ; la sélection se fait dans
 l'admin de music.chapote.fr (onglet Propositions).
 Un morceau se partage par lien (`music.chapote.fr/g/<jeton>`, ouvert dans l'app par `ghosthands://shared/<jeton>`) et se
-remixe (copie dans « My songs », Pro). Onglet « Community » : les propositions en examen ou retenues, avec votes.
+remixe (copie dans « My songs », Pro). Onglet « Community » : les publications (likes Top/New) et les élus du jour.
+
+Réseau social (`src/social/` : client d'API, types, textes, composants ; contrat dans `docs/GHOSTHANDS_SOCIAL.md` de
+ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaires, signaler et bloquer, amis et
+messages (`/inbox`, demandes de message façon Instagram), morceau d'origine d'une reprise et « Versions de la
+communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 
 - Expo SDK 58, expo-router, paquet `fr.chapote.ghosthands`, schéma de retour `ghosthands://`.
 - API : `https://music.chapote.fr/api/music/app/*` (dépôt Naltpom/ChatBot_SASS, `api/src/routers/music_app.py`).

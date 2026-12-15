@@ -6,6 +6,7 @@ import { fetchCatalog, type SheetSummary } from '../lib/catalog'
 import { useSession } from '../lib/session'
 import { Button } from '../ui/Button'
 import { Community } from '../ui/Community'
+import { InboxButton } from '../social/ui/InboxButton'
 import { MySongs } from '../ui/MySongs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
@@ -49,6 +50,7 @@ export default function Catalog() {
                 <Text style={styles.pro}>PRO</Text>
               </Pressable>
             : <Button label={t('common.goPro')} kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
+          <InboxButton />
           <Pressable accessibilityRole="button" accessibilityLabel={t('catalog.settings')} onPress={() => router.push('/settings')}
             style={({ pressed }) => [styles.account, pressed && { opacity: 0.75 }]}>
             <Icon name="user" size={22} color={colors.text} />

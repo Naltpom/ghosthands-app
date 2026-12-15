@@ -1,39 +1,96 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text } from 'react-native'
+import { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import type { CommunityGroove, Draft } from '../../lib/compose'
-import { getCommunity } from '../../lib/compositions'
 import { useT } from '../../lib/usePrefs'
+import { getPost } from '../../social/api'
+import type { Post } from '../../social/types'
+import { Comments } from '../../social/ui/Comments'
+import { openMoreMenu } from '../../social/ui/more'
 import { BackButton } from '../../ui/BackButton'
+import { Button } from '../../ui/Button'
 import { GrooveDetail } from '../../ui/GrooveDetail'
+import { Icon } from '../../ui/Icon'
 import { VoteButton } from '../../ui/VoteButton'
 import { colors } from '../../ui/theme'
+
+const PLATFORMS: Record<string, string> = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', other: 'Web' }
 
 export default function CommunitySong() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { t } = useT()
-  const [groove, setGroove] = useState<(CommunityGroove & Pick<Draft, 'notes'>) | null>(null)
+  const [post, setPost] = useState<Post | null>(null)
   const [gone, setGone] = useState(false)
 
-  useEffect(() => { getCommunity(Number(id)).then(setGroove, () => setGone(true)) }, [id])
+  const load = useCallback(() => getPost(Number(id)).then(setPost, () => setGone(true)), [id])
+  useEffect(() => { void load() }, [load])
 
-  if (!groove) return (
+  if (!post) return (
     <SafeAreaView style={styles.screen}>
       <BackButton />
       {gone ? <Text style={styles.sub}>{t('common.songError')}</Text> : <ActivityIndicator color={colors.accent} />}
     </SafeAreaView>
   )
+  const author = post.author
   return (
-    <GrooveDetail groove={groove} kicker={t(groove.status === 'selected' ? 'community.selected' : 'community.kicker')}
-      by={t('community.by', { name: groove.credit_name })} from={{ submission_id: groove.id }}
-      practice={() => router.push({ pathname: '/play/[id]', params: { id, source: 'community' } })}>
-      <VoteButton groove={groove} large onChange={g => setGroove({ ...groove, votes: g.votes, voted: g.voted })} />
+    <GrooveDetail groove={{ ...post, notes: post.notes ?? [] }} kicker={t(post.status === 'selected' ? 'community.selected' : 'community.kicker')}
+      by={author ? undefined : t('community.by', { name: post.credit_name })} from={{ submission_id: post.id }}
+      practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro'))}>
+      <View style={styles.row}>
+        {author && (
+          <Pressable accessibilityRole="link" onPress={() => router.push(`/u/${author.handle}`)} style={{ flex: 1 }}>
+            <Text style={styles.author}>@{author.handle}</Text>
+            <Text style={styles.sub}>{author.display_name}</Text>
+          </Pressable>
+        )}
+        {!post.mine && (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
+            onPress={() => openMoreMenu(t, { kind: 'post', id: post.id, handle: author?.handle }, () => router.back())}>
+            <Icon name="more" size={22} color={colors.mute} />
+          </Pressable>
+        )}
+      </View>
+      {post.elected && (
+        <View style={styles.elected}>
+          <Text style={styles.electedText}>{t('social.elected', { day: post.elected.day })}</Text>
+          {post.elected.videos.map(v => (
+            <Pressable key={v.url} accessibilityRole="link" onPress={() => void Linking.openURL(v.url)}>
+              <Text style={styles.link}>{t('social.watch', { platform: PLATFORMS[v.platform] ?? v.platform })}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <Pressable accessibilityRole={post.mine ? 'button' : 'text'} disabled={!post.mine}
+        onPress={() => router.push({ pathname: '/community/piece', params: { id: String(post.id) } })}>
+        <Text style={styles.sub}>
+          {t('social.original')} : {post.piece ? post.piece.title : t('social.originalNone')}{post.mine ? ' ›' : ''}
+        </Text>
+      </Pressable>
+      {!post.playable && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.locked}>
+          <Text style={styles.lockedTitle}>{t('social.locked')}</Text>
+          <Text style={styles.lockedText}>{t('social.lockedText')}</Text>
+        </Pressable>
+      )}
+      <View style={styles.row}>
+        <VoteButton groove={post} large onChange={g => setPost({ ...post, votes: g.votes, voted: g.voted })} />
+        <Button label={t('social.sendToFriend')} kind="chip" icon={<Icon name="send" size={16} color={colors.text} />}
+          onPress={() => router.push({ pathname: '/send/[id]', params: { id: String(post.id) } })} />
+      </View>
+      <Comments postId={post.id} onCount={d => setPost(p => (p ? { ...p, comments: p.comments + d } : p))} />
     </GrooveDetail>
   )
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 20 },
-  sub: { color: colors.mute, fontSize: 15 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  author: { color: colors.accent, fontSize: 16, fontWeight: '600' },
+  sub: { color: colors.mute, fontSize: 14 },
+  elected: { borderRadius: 12, borderWidth: 1, borderColor: colors.free, padding: 12, gap: 6 },
+  electedText: { color: colors.free, fontWeight: '700' },
+  link: { color: colors.accent, textDecorationLine: 'underline' },
+  locked: { borderRadius: 12, borderWidth: 1, borderColor: colors.accent, padding: 14, gap: 4 },
+  lockedTitle: { color: colors.accent, fontWeight: '700' },
+  lockedText: { color: colors.text, fontSize: 14, lineHeight: 20 },
 })

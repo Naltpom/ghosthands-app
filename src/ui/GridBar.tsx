@@ -11,8 +11,11 @@ export const ROW_H = 30
 export const BEAT_W = 30
 export const BAR_HEAD = 40
 
-/** Colonne de la grille : élément de batterie ou note ; `value` est la piste ou la note MIDI enregistrée dans la case. */
-export interface GridLane { value: number; name: string; color: string; bg: string }
+/**
+ * Colonne de la grille : élément de batterie ou note ; `value` est la piste ou la note MIDI enregistrée dans la case.
+ * `alt` : couleur d'une note confiée à l'autre main.
+ */
+export interface GridLane { value: number; name: string; color: string; bg: string; alt?: string }
 
 export interface GridHandlers {
   toggle: (step: number, lane: number) => void
@@ -47,10 +50,10 @@ export const GridBar = memo(function GridBar({ bar, cells, lanes, perBar, stepsP
   const first = bar * perBar
   const byCell = useMemo(() => {
     const col = new Map(lanes.map((l, i) => [l.value, i]))
-    const m = new Map<number, number>()
-    for (const [s, value, v] of cells) {
+    const m = new Map<number, [number, boolean]>()
+    for (const [s, value, v, hand] of cells) {
       const i = col.get(value)
-      if (i !== undefined) m.set((s - first) * lanes.length + i, v)
+      if (i !== undefined) m.set((s - first) * lanes.length + i, [v, hand !== undefined])
     }
     return m
   }, [cells, first, lanes])
@@ -109,8 +112,8 @@ export const GridBar = memo(function GridBar({ bar, cells, lanes, perBar, stepsP
                 </Text>
                 {lanes.map((lane, i) => {
                   const name = lane.name
-                  const v = byCell.get(row * lanes.length + i)
-                  const d = v === undefined ? null : dynamicOf(v)
+                  const c = byCell.get(row * lanes.length + i)
+                  const d = c ? dynamicOf(c[0]) : null
                   const sub = row % stepsPerBeat
                   return (
                     <View key={lane.value} style={[styles.cell, { width: colW, backgroundColor: lane.bg }]}
@@ -119,7 +122,7 @@ export const GridBar = memo(function GridBar({ bar, cells, lanes, perBar, stepsP
                       accessibilityValue={d ? { text: t(`compose.${d}`) } : undefined}
                       accessibilityActions={readOnly ? undefined : [{ name: 'activate' }]}
                       onAccessibilityAction={() => on.toggle(first + row, lane.value)}>
-                      {d && <View style={[styles.note, styles[d], { backgroundColor: lane.color }]} />}
+                      {d && <View style={[styles.note, styles[d], { backgroundColor: c?.[1] ? lane.alt ?? lane.color : lane.color }]} />}
                     </View>
                   )
                 })}

@@ -7,7 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import {
   clearBar, deleteBar, DYNAMICS, duplicateBar, dynamicOf, LANE_LIMB, LANE_PITCH, MAX_BARS, MAX_BPM, MIN_BPM,
-  paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
+  flipHand, paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
   type Cell, type Draft, type Dynamic, type Submission,
 } from '../../lib/compose'
 import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
@@ -68,6 +68,9 @@ export default function Compose() {
   docRef.current = doc
   const dynRef = useRef(dynamic)
   dynRef.current = dynamic
+  const [handMode, setHandMode] = useState(false)
+  const handRef = useRef(handMode)
+  handRef.current = handMode
   const version = useRef(1)
   const dirty = useRef(false)
   const saving = useRef(false)
@@ -240,6 +243,8 @@ export default function Compose() {
       toggle: (step, lane) => {
         const d = docRef.current
         if (!d) return
+        const split = d.instrument && isPitched(d.instrument) ? PITCHED[d.instrument].split : 0
+        if (handRef.current && split) return change({ ...d, notes: flipHand(d.notes, step, lane, split) })
         const velocity = velocityOf(dynRef.current)
         const notes = toggleCell(d.notes, step, lane, velocity)
         if (notes.length >= d.notes.length) audition(lane, velocity)
@@ -306,8 +311,11 @@ export default function Compose() {
   }, [doc?.notes, doc?.bars, doc?.steps_per_beat, perBar])
 
   const laneList = useMemo<GridLane[]>(() => (model
-    ? pitches.map(p => ({ value: p, name: noteName(p), bg: isSharp(p) ? '#0A101D' : '#111A2E',
-      color: model.parts.find(x => x.id === model.hands[handOf(model, p)])?.color ?? colors.accent }))
+    ? pitches.map(p => {
+      const colorOf = (hand: 0 | 1) => model.parts.find(x => x.id === model.hands[hand])?.color ?? colors.accent
+      const hand = handOf(model, p)
+      return { value: p, name: noteName(p), bg: isSharp(p) ? '#0A101D' : '#111A2E', color: colorOf(hand), alt: colorOf(hand ? 0 : 1) }
+    })
     : LANES.map((_, i) => ({ value: i, name: t(`lane.${i}` as Key), color: LIMB_COLORS[LANE_LIMB[i]], bg: DRUM_BG[i % 2] }))), [model, pitches, t])
 
   const leave = async (to: () => void) => {
@@ -428,6 +436,12 @@ export default function Compose() {
               ))}
             </View>
           )}
+          {!readOnly && !!model?.split && (
+            <Pressable accessibilityRole="switch" accessibilityLabel={t('compose.handMode')} accessibilityHint={t('compose.handHint')}
+              accessibilityState={{ checked: handMode }} onPress={() => setHandMode(m => !m)} style={[styles.hand, handMode && styles.dynOn]}>
+              <Text style={[styles.dynText, handMode && { color: colors.bg }]}>{t('compose.hand')}</Text>
+            </Pressable>
+          )}
         </View>
       </SafeAreaView>
 
@@ -532,6 +546,7 @@ const styles = StyleSheet.create({
   dynamics: { flex: 1, flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
   dyn: { flex: 1, minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   dynOn: { backgroundColor: colors.text },
+  hand: { minHeight: 52, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   dynText: { color: '#CBD5E1', fontSize: 13, fontWeight: '600' },
   dynMark: { borderRadius: 3, backgroundColor: colors.mute },
   mark_ghost: { width: 6, height: 6, opacity: 0.6 },

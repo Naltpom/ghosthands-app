@@ -1,16 +1,17 @@
 import type { NoteRow } from '../lib/practice.ts'
 import type { PitchedModel } from './index.ts'
 
-/** Grille de l'éditeur : [pas, note MIDI, vélocité]. */
-type Cell = [number, number, number]
+/** Grille de l'éditeur : [pas, note MIDI, vélocité, main imposée ?] (1 gauche, 2 droite). */
+type Cell = [number, number, number, number?]
 
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 
 export const noteName = (pitch: number): string => `${NAMES[pitch % 12]}${Math.floor(pitch / 12) - 1}`
 export const isSharp = (pitch: number): boolean => NAMES[pitch % 12].length > 1
 
-/** Main droite (1) ou gauche (0) d'une case : au-dessus ou au-dessous de la note de partage de l'instrument. */
-export const handOf = (model: Pick<PitchedModel, 'split'>, pitch: number): 0 | 1 => (pitch >= model.split ? 1 : 0)
+/** Main droite (1) ou gauche (0) d'une case : la main imposée, sinon au-dessus ou au-dessous de la note de partage. */
+export const handOf = (model: Pick<PitchedModel, 'split'>, pitch: number, forced?: number): 0 | 1 =>
+  (forced === 1 ? 0 : forced === 2 ? 1 : pitch >= model.split ? 1 : 0)
 
 /**
  * Cases -> notes du lecteur. Une note tient jusqu'à la suivante de la même main, une mesure au plus, sans dépasser la fin
@@ -19,9 +20,9 @@ export const handOf = (model: Pick<PitchedModel, 'split'>, pitch: number): 0 | 1
 export function pitchedRows(cells: Cell[], model: Pick<PitchedModel, 'split'>, step: number, perBar: number, totalSteps: number): NoteRow[] {
   const sorted = [...cells].sort((a, b) => a[0] - b[0] || a[1] - b[1])
   const onsets: number[][] = [[], []]
-  for (const [s, p] of sorted) onsets[handOf(model, p)].push(s)
-  return sorted.map(([s, p, v]) => {
-    const hand = handOf(model, p)
+  for (const [s, p, , f] of sorted) onsets[handOf(model, p, f)].push(s)
+  return sorted.map(([s, p, v, f]) => {
+    const hand = handOf(model, p, f)
     const next = onsets[hand].find(o => o > s) ?? totalSteps
     const length = Math.max(1, Math.min(next, totalSteps, s + perBar) - s)
     return [Math.round(s * step * 1000) / 1000, Math.round(length * step * 1000) / 1000, p, v, hand, 1]

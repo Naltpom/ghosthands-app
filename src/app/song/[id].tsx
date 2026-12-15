@@ -11,6 +11,7 @@ import { colors } from '../../ui/theme'
 import { countByPart, INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
 import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
+import { Versions } from '../../social/ui/Versions'
 
 export default function Song() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -76,6 +77,7 @@ export default function Song() {
                 </Pressable>
               ))}
             </View>
+            {!!data.piece_slug && <Versions piece={data.piece_slug} />}
           </ScrollView>
           <Button label={t('song.practice')} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
         </>

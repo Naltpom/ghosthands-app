@@ -6,6 +6,7 @@ export type NoteRow = [number, number, number, number, number, number, (string |
 
 export interface SheetNotes {
   id: number
+  piece_slug?: string
   title: string
   composer: string | null
   instrument: string
