@@ -61,6 +61,14 @@
             "enableMinifyInReleaseBuilds": false
           }
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Ghost Hands uses the camera to photograph a score and turn it into notes.",
+          "microphonePermission": false,
+          "photosPermission": "Ghost Hands opens your photos to import a score."
+        }
       ]
     ],
     "experiments": {
