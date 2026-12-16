@@ -11,7 +11,7 @@
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 18,
+      "versionCode": 19,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
@@ -104,6 +104,7 @@
     },
     "extra": {
       "apiUrl": "https://music.chapote.fr",
+      "googleWebClientId": "55021064822-niokeuhk5nmejmf89d0kf6e8vo20f7g9.apps.googleusercontent.com",
       "router": {
         "asyncRoutes": {
           "web": true

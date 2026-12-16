@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { appleAvailable } from '../lib/apple'
+import { googleAvailable } from '../lib/google'
 import { useSession, type SignInMethod } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import { BackButton } from '../ui/BackButton'
@@ -39,7 +40,8 @@ export default function Welcome() {
         {apple && (
           <AppleAuthenticationButton onPress={() => void go('apple')} />
         )}
-        <Button label={t('welcome.go')} kind={apple ? 'ghost' : undefined} onPress={() => void go('web')} />
+        {googleAvailable && <Button label={t('auth.google')} onPress={() => void go('google')} />}
+        <Button label={t('welcome.go')} kind={apple || googleAvailable ? 'ghost' : undefined} onPress={() => void go('web')} />
         <Button label={t('welcome.later')} kind="ghost" onPress={() => router.back()} />
       </View>
     </SafeAreaView>

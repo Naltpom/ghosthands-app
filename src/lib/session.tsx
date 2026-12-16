@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ActionSheetIOS } from 'react-native'
+import { ActionSheetIOS, Alert } from 'react-native'
 import { call, hasSession, signOut as apiSignOut, type Entitlement, type User } from './api'
 import * as WebBrowser from 'expo-web-browser'
 import { appleAvailable, signInWithApple } from './apple'
 import { signIn as browserSignIn } from './auth'
+import { googleAvailable, signInWithGoogle } from './google'
 import { DELETE_ACCOUNT_URL } from './config'
 import { translator } from './i18n'
 import { currentLang } from './usePrefs'
 
-export type SignInMethod = 'apple' | 'web'
+export type SignInMethod = 'apple' | 'google' | 'web'
 
 interface SessionValue {
   user: User | null
@@ -22,10 +23,17 @@ interface SessionValue {
 
 const NONE: Entitlement = { pro: false, source: null, expires_at: null }
 
-/** Sur iPhone, Apple est proposé à égalité avec la page de connexion (Google, e-mail). */
+/** Apple (iPhone) ou Google (Android) natif, proposé à égalité avec la page de connexion (e-mail, autres comptes). */
 async function pickMethod(): Promise<SignInMethod | null> {
-  if (!(await appleAvailable())) return 'web'
   const t = translator(currentLang())
+  if (googleAvailable) {
+    return new Promise(resolve => Alert.alert(t('common.signIn'), undefined, [
+      { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(null) },
+      { text: t('auth.email'), onPress: () => resolve('web') },
+      { text: t('auth.google'), onPress: () => resolve('google') },
+    ], { cancelable: true, onDismiss: () => resolve(null) }))
+  }
+  if (!(await appleAvailable())) return 'web'
   return new Promise(resolve => ActionSheetIOS.showActionSheetWithOptions(
     { options: [t('auth.apple'), t('auth.other'), t('common.cancel')], cancelButtonIndex: 2 },
     i => resolve(i === 0 ? 'apple' : i === 1 ? 'web' : null)))
@@ -33,9 +41,19 @@ async function pickMethod(): Promise<SignInMethod | null> {
 
 async function signInBy(method: SignInMethod): Promise<User | null> {
   if (method === 'web') return browserSignIn()
-  const user = await signInWithApple()
+  let user: Awaited<ReturnType<typeof signInWithGoogle>>
+  try {
+    user = await (method === 'google' ? signInWithGoogle() : signInWithApple())
+  } catch (e) {
+    if (method !== 'google') throw e
+    // Sans message, un refus de Google (client OAuth Android absent, Play Services) ressemblerait à un bouton mort.
+    const t = translator(currentLang())
+    Alert.alert(t('auth.googleFailed'), (e as Error).message)
+    return null
+  }
   return user === 'two_factor' ? browserSignIn() : user
 }
+
 const SessionContext = createContext<SessionValue | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
