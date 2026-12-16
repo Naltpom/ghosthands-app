@@ -1,4 +1,5 @@
 import { AudioContext, type AudioBuffer, type AudioBufferSourceNode, type GainNode } from 'react-native-audio-api'
+import { outputBus, tooLate } from '../../lib/audioOut'
 import { firstAt } from '../../lib/practice'
 import type { Note } from './notes'
 
@@ -30,6 +31,7 @@ interface Voice { source: AudioBufferSourceNode; gain: GainNode; end: number }
  */
 export class NotePlayer {
   private ctx = new AudioContext()
+  private out = outputBus(this.ctx)
   private buffers: AudioBuffer[] = []
   private backingBuffers: AudioBuffer[] = []
   private click: AudioBuffer | null = null
@@ -131,7 +133,9 @@ export class NotePlayer {
   }
 
   private voice(n: Note): void {
-    const start = Math.max(this.at(n.t), this.ctx.currentTime)
+    const now = this.ctx.currentTime
+    if (tooLate(this.at(n.t), now)) return
+    const start = Math.max(this.at(n.t), now)
     this.voiceAt(n, start, Math.max(start + 0.05, this.at(this.endOf(n))))
   }
 
@@ -148,7 +152,7 @@ export class NotePlayer {
     gain.gain.setValueAtTime(level, start)
     gain.gain.setTargetAtTime(0, end, bank.release / 3)
     source.connect(gain)
-    gain.connect(this.ctx.destination)
+    gain.connect(this.out)
     source.start(start)
     source.stop(end + bank.release)
     this.voices.push({ source, gain, end: end + bank.release })
@@ -183,13 +187,15 @@ export class NotePlayer {
       if (n.backing || !o.muted.includes(n.part)) this.voice(n)
     }
     while (o.metronome && this.click && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {
+      const when = this.at(this.beats[this.nextBeat++])
+      if (tooLate(when, this.ctx.currentTime)) continue
       const source = this.ctx.createBufferSource()
       const gain = this.ctx.createGain()
       source.buffer = this.click
       gain.gain.value = 0.6
       source.connect(gain)
-      gain.connect(this.ctx.destination)
-      source.start(Math.max(this.at(this.beats[this.nextBeat++]), this.ctx.currentTime))
+      gain.connect(this.out)
+      source.start(Math.max(when, this.ctx.currentTime))
     }
   }
 }

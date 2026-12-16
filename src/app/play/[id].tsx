@@ -1,7 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
 import { fetchNotes } from '../../lib/catalog'
 import { toSheetNotes } from '../../lib/compose'
 import { getCommunity, getComposition, getShared } from '../../lib/compositions'
@@ -9,7 +12,7 @@ import { INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments
 import { createPlayer, type Player } from '../../instruments/players'
 import { PitchedStage } from '../../instruments/Stage'
 import type { Key } from '../../lib/i18n'
-import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
+import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { styleOf } from '../../lib/prefs'
@@ -41,6 +44,12 @@ export default function Play() {
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const player = useRef<Player | null>(null)
+  const playingRef = useRef(false)
+  playingRef.current = playing
+  const scrolling = useRef<{ resume: boolean } | null>(null)
+  const hold = useSharedValue(-1)
+  const origin = useSharedValue(-1)
+  const scrollView = useSharedValue([0, 0, 1, 1])
 
   useEffect(() => {
     const label = (a: number, b: number) => t('compose.barsRange', { a, b })
@@ -124,6 +133,58 @@ export default function Play() {
     setClock({ wallMs: Date.now(), song: from, rate: 0 })
   }
 
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => { if (s !== 'active' && playingRef.current) stop() })
+    return () => sub.remove()
+  }, [stop])
+
+  useEffect(() => {
+    scrollView.value = [range.start, Math.max(range.start, range.end - 0.25), stage.h, bpm / base]
+  }, [range.start, range.end, stage.h, bpm, base, scrollView])
+  useEffect(() => { if (!scrolling.current) hold.value = -1 }, [clock, hold])
+
+  const scrollActions = useRef({ begin: () => {}, end: (_t: number) => {} })
+  scrollActions.current = {
+    begin: () => {
+      const p = player.current
+      if (!p) return
+      const at = p.songTime()
+      scrolling.current = { resume: playingRef.current }
+      hold.value = at
+      origin.value = at
+      if (playingRef.current) stop()
+    },
+    end: (at: number) => {
+      const s = scrolling.current
+      scrolling.current = null
+      origin.value = -1
+      if (!s) return
+      if (s.resume) void start(at)
+      else { player.current?.seek(at); setClock({ wallMs: Date.now(), song: at, rate: 0 }) }
+    },
+  }
+  const beginScroll = useCallback(() => scrollActions.current.begin(), [])
+  const endScroll = useCallback((at: number) => scrollActions.current.end(at), [])
+
+  const scroll = usePanGesture({
+    activeOffsetY: [-12, 12],
+    failOffsetX: [-30, 30],
+    onActivate: () => {
+      'worklet'
+      scheduleOnRN(beginScroll)
+    },
+    onUpdate: ev => {
+      'worklet'
+      if (origin.value < 0) return
+      const [lo, hi, h, rate] = scrollView.value
+      hold.value = scrollTime(origin.value, ev.translationY, h, rate, lo, hi)
+    },
+    onDeactivate: () => {
+      'worklet'
+      scheduleOnRN(endScroll, hold.value)
+    },
+  })
+
   const resumeAt = (t: number) => (t < range.start || t >= range.end - 0.05 ? range.start : t)
 
   const seekTo = (t: number) => {
@@ -156,13 +217,15 @@ export default function Play() {
             <Text style={styles.sub} numberOfLines={1}>{data.composer ?? t(INSTRUMENTS[key].label)}</Text>
           </View>
         </View>
-        <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          {stage.w > 0 && (pitched
-            ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={barLength} clock={clock} active={active}
-                viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
-            : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} active={active as Limb[]} viewRate={bpm / base}
-                width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
-        </View>
+        <GestureDetector gesture={scroll}>
+          <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            {stage.w > 0 && (pitched
+              ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold}
+                  active={active} viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
+              : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold} active={active as Limb[]}
+                  viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
+          </View>
+        </GestureDetector>
         {!data.full && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.preview}>
             <Text style={styles.previewText}>{t('play.preview', { s: Math.round(data.duration) })}</Text>
@@ -175,7 +238,7 @@ export default function Play() {
             style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
             {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
           </Pressable>
-          <Scrubber clock={clock} start={range.start} end={range.end} total={total} onSeek={seekTo} />
+          <Scrubber clock={clock} hold={hold} start={range.start} end={range.end} total={total} onSeek={seekTo} />
         </View>
       </SafeAreaView>
       <Sheet title={t('play.settings')} summary={summary}>

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { beatsPerBar, beatTimes, buildHits, clampBpm, firstAt, limbOf, limbsFor, sectionsOf, seekTime, type NoteRow } from './practice.ts'
+import { beatsPerBar, beatTimes, buildHits, clampBpm, firstAt, limbOf, limbsFor, scrollTime, sectionsOf, seekTime, type NoteRow } from './practice.ts'
 
 test('limb from the API, else from the element and the hand', () => {
   assert.equal(limbOf([0, 0.1, 36, 90, 1, 1, 'grosse_caisse', 'LF']), 'LF')
@@ -39,4 +39,11 @@ test('bar length from the time signature, 4 by default', () => {
   assert.equal(beatsPerBar('6/8'), 6)
   assert.equal(beatsPerBar(undefined), 4)
   assert.equal(beatsPerBar('x'), 4)
+})
+
+test('scrolling the score follows the finger and stays in the playable part', () => {
+  assert.equal(scrollTime(10, 400, 800, 1, 0, 60), 11.25)
+  assert.equal(scrollTime(10, -400, 800, 0.5, 0, 60), 9.375)
+  assert.equal(scrollTime(1, -800, 800, 1, 0, 60), 0)
+  assert.equal(scrollTime(59, 800, 800, 1, 0, 59.75), 59.75)
 })

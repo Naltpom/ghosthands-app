@@ -1,4 +1,5 @@
 import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
+import { outputBus, tooLate } from './audioOut'
 import { firstAt, type Hit } from './practice'
 
 const SAMPLES: Record<number, number> = {
@@ -27,6 +28,7 @@ export interface PlayOptions {
 /** Lecteur de batterie : chaque coup est programmé sur l'horloge audio un peu en avance (pas de dérive avec le BPM). */
 export class DrumPlayer {
   private ctx = new AudioContext()
+  private out = outputBus(this.ctx)
   private buffers = new Map<number, AudioBuffer>()
   private timer: ReturnType<typeof setInterval> | null = null
   private opts: PlayOptions | null = null
@@ -113,14 +115,15 @@ export class DrumPlayer {
 
   private sound(pitch: number, when: number, velocity: number): void {
     const buffer = this.buffers.get(pitch) ?? this.buffers.get(FALLBACK[pitch] ?? -1)
-    if (!buffer) return
+    const now = this.ctx.currentTime
+    if (!buffer || tooLate(when, now)) return
     const source = this.ctx.createBufferSource()
     const gain = this.ctx.createGain()
     source.buffer = buffer
     gain.gain.value = Math.min(1, Math.max(0.15, velocity / 110))
     source.connect(gain)
-    gain.connect(this.ctx.destination)
-    source.start(Math.max(when, this.ctx.currentTime))
+    gain.connect(this.out)
+    source.start(Math.max(when, now))
   }
 
   private tick(): void {

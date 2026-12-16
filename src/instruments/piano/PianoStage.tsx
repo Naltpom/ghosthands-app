@@ -5,7 +5,7 @@ import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
 import type { VisualStyle } from '../../lib/prefs'
 import type { Note } from '../common/notes'
 import { stageStyle } from '../common/stage'
-import { useSongNow, type Clock } from '../common/useSongNow'
+import { useSongNow, type Clock, type Hold } from '../common/useSongNow'
 import { drawPiano, PIANO_PARTS } from './draw'
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
   beats: number[]
   beatsPerBar: number
   clock: Clock
+  hold?: Hold
   active: string[]
   viewRate: number
   width: number
@@ -21,8 +22,8 @@ interface Props {
   look: VisualStyle
 }
 
-export function PianoStage({ notes, camera, beats, beatsPerBar, clock, active, viewRate, width, height, look }: Props) {
-  const now = useSongNow(clock)
+export function PianoStage({ notes, camera, beats, beatsPerBar, clock, hold, active, viewRate, width, height, look }: Props) {
+  const now = useSongNow(clock, hold)
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontSize: 11, fontWeight: 'bold' }), [])
   const track = useSharedValue({ ts: [] as number[], ds: [] as number[], pitches: [] as number[], parts: [] as number[], fingers: [] as number[], maxD: 1 })
   const cam = useSharedValue({ camT: [] as number[], camLo: [] as number[], camHi: [] as number[] })

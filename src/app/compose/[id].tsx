@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import { FlatList } from 'react-native-gesture-handler'
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -201,6 +201,11 @@ export default function Compose() {
     playStep.value = -1
     setPlaying(false)
   }, [live, playStep])
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => { if (s !== 'active' && playingRef.current) stop() })
+    return () => sub.remove()
+  }, [stop])
 
   useEffect(() => {
     if (!playing || !doc) return

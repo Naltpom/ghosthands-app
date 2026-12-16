@@ -1,7 +1,8 @@
 import { BlendMode, Canvas, createPicture, FilterMode, MipmapMode, PaintStyle, Picture, Skia, TileMode, useImage, type SkImage } from '@shopify/react-native-skia'
 import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated'
+import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
+import { useSongNow, type Hold } from '../instruments/common/useSongNow'
 import { LANES, LIMB_COLORS, LIMBS, type Hit, type Limb } from '../lib/practice'
 import { KIT_H, KIT_LAYERS, KIT_W } from './kit'
 import { colors } from './theme'
@@ -16,6 +17,7 @@ interface Props {
   beats: number[]
   beatsPerBar: number
   clock: Clock
+  hold?: Hold
   active: Limb[]
   viewRate: number
   width: number
@@ -33,7 +35,7 @@ const LANE_BG = ['#0F1729', '#0C1322']
 const RING = ['#A78BFA', '#E8B931', '#E8B931', '#E2E8F0', '#CBD5E1', '#CBD5E1', '#CBD5E1', '#E8B931', '#F43F5E']
 
 /** Piste qui défile : l'heure du morceau est recalculée à chaque image sur le fil de l'interface. */
-export function Highway({ hits, beats, beatsPerBar, clock, active, viewRate, width, height, look }: Props) {
+export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRate, width, height, look }: Props) {
   const images: (SkImage | null)[] = KIT_LAYERS.map(l => useImage(l.image))
   const { t } = useT()
   const times = useSharedValue<number[]>([])
@@ -42,11 +44,8 @@ export function Highway({ hits, beats, beatsPerBar, clock, active, viewRate, wid
   const beatTs = useSharedValue<number[]>([])
   const barEvery = useSharedValue(beatsPerBar)
   const activeMask = useSharedValue<boolean[]>([true, true, true, true])
-  const wall = useSharedValue(clock.wallMs)
-  const song = useSharedValue(clock.song)
-  const rate = useSharedValue(clock.rate)
   const scale = useSharedValue(viewRate)
-  const now = useSharedValue(clock.song)
+  const now = useSongNow(clock, hold)
 
   useEffect(() => {
     times.value = hits.map(h => h.t)
@@ -58,18 +57,7 @@ export function Highway({ hits, beats, beatsPerBar, clock, active, viewRate, wid
     barEvery.value = beatsPerBar
   }, [beats, beatsPerBar, beatTs, barEvery])
   useEffect(() => { activeMask.value = LIMBS.map(l => active.includes(l)) }, [active, activeMask])
-  useEffect(() => {
-    wall.value = clock.wallMs
-    song.value = clock.song
-    rate.value = clock.rate
-    now.value = clock.song
-  }, [clock, wall, song, rate, now])
   useEffect(() => { scale.value = viewRate }, [viewRate, scale])
-
-  useFrameCallback(() => {
-    'worklet'
-    now.value = song.value + ((Date.now() - wall.value) / 1000) * rate.value
-  })
 
   const kit = look === 1
   const trackH = kit ? height : height - LABEL_H
