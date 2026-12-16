@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router'
+import * as ScreenOrientation from 'expo-screen-orientation'
 import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SessionProvider } from '../lib/session'
@@ -7,6 +9,7 @@ import { PushBridge } from '../push/PushBridge'
 import { colors } from '../ui/theme'
 
 export default function RootLayout() {
+  useEffect(() => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP) }, [])
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>

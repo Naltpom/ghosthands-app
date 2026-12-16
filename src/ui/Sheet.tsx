@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
+import { BackHandler, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -14,12 +14,13 @@ interface Props {
   title: string
   summary: string
   children: ReactNode
+  bodyStyle?: StyleProp<ViewStyle>
 }
 
 const SPRING = { damping: 28, stiffness: 280, overshootClamping: true }
 
 /** Panneau fixé en bas : on voit son en-tête, on le tire vers le haut (ou on le touche) pour l'ouvrir, vers le bas pour le fermer. */
-export function Sheet({ title, summary, children }: Props) {
+export function Sheet({ title, summary, children, bodyStyle }: Props) {
   const { t } = useT()
   const insets = useSafeAreaInsets()
   const [open, setOpen] = useState(false)
@@ -68,7 +69,7 @@ export function Sheet({ title, summary, children }: Props) {
         <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={t('play.closeSettings')} onPress={() => snap(false)} />
       </Animated.View>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }, panel]}
+        <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 16, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right }, panel]}
           onLayout={e => { travel.value = Math.max(0, e.nativeEvent.layout.height - PEEK_H - insets.bottom) }}>
           <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={summary}
             accessibilityState={{ expanded: open }} onPress={() => snap(!open)} style={styles.head}>
@@ -81,7 +82,7 @@ export function Sheet({ title, summary, children }: Props) {
               <Animated.View style={chevron}><Icon name="chevron" size={22} color={colors.mute} /></Animated.View>
             </View>
           </Pressable>
-          <View style={styles.body} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
+          <View style={[styles.body, bodyStyle]} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
             {children}
           </View>
         </Animated.View>
@@ -93,7 +94,7 @@ export function Sheet({ title, summary, children }: Props) {
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#02060C' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, borderTopLeftRadius: 24,
-    borderTopRightRadius: 24, borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 20, elevation: 16 },
+    borderTopRightRadius: 24, borderTopWidth: 1, borderColor: colors.line, elevation: 16 },
   head: { height: PEEK_H, justifyContent: 'center', gap: 6 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
