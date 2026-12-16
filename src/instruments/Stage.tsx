@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { VisualStyle } from '../lib/prefs'
 import type { SheetNotes } from '../lib/practice'
 import type { Note } from './common/notes'
-import type { Clock } from './common/useSongNow'
+import type { Clock, Hold } from './common/useSongNow'
 import { guitarSpec } from './guitar/model'
 import { PITCHED, type PitchedKey } from './index'
 import { cameraTrack } from './piano/model'
@@ -17,6 +17,7 @@ interface Props {
   beats: number[]
   beatsPerBar: number
   clock: Clock
+  hold?: Hold
   active: string[]
   viewRate: number
   width: number

@@ -5,11 +5,13 @@ import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue } from 're
 import { scheduleOnRN } from 'react-native-worklets'
 import { formatTime, seekTime } from '../lib/practice'
 import type { Clock } from './Highway'
+import type { Hold } from '../instruments/common/useSongNow'
 import { colors } from './theme'
 import { useT } from '../lib/usePrefs'
 
 interface Props {
   clock: Clock
+  hold?: Hold
   /** Partie jouable : début et fin (fin de l'aperçu ou de la section). */
   start: number
   end: number
@@ -21,7 +23,7 @@ interface Props {
 const THUMB = 16
 
 /** Barre de progression du morceau, déplaçable ; la position avance sur le fil de l'interface. */
-export function Scrubber({ clock, start, end, total, onSeek }: Props) {
+export function Scrubber({ clock, hold, start, end, total, onSeek }: Props) {
   const { t } = useT()
   const width = useSharedValue(0)
   const wall = useSharedValue(clock.wallMs)
@@ -44,7 +46,8 @@ export function Scrubber({ clock, start, end, total, onSeek }: Props) {
     'worklet'
     if (!dragging.value) {
       const [s, e] = bounds.value
-      pos.value = Math.min(e, Math.max(s, song.value + ((Date.now() - wall.value) / 1000) * rate.value))
+      const at = hold && hold.value >= 0 ? hold.value : song.value + ((Date.now() - wall.value) / 1000) * rate.value
+      pos.value = Math.min(e, Math.max(s, at))
     }
     const sec = Math.floor(pos.value)
     if (sec !== shown.value) {

@@ -5,7 +5,7 @@ import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
 import type { VisualStyle } from '../../lib/prefs'
 import type { Note } from '../common/notes'
 import { stageStyle } from '../common/stage'
-import { useSongNow, type Clock } from '../common/useSongNow'
+import { useSongNow, type Clock, type Hold } from '../common/useSongNow'
 import { drawNeck, drawStrings, geometry } from './draw'
 import { FINGER, GESTURE, heldDurations, ROW, STOP, type StringsSpec } from './model'
 
@@ -17,6 +17,7 @@ interface Props {
   beats: number[]
   beatsPerBar: number
   clock: Clock
+  hold?: Hold
   active: string[]
   parts: string[]
   viewRate: number
@@ -26,8 +27,8 @@ interface Props {
 }
 
 /** Guitare et violon : manche vu de face, cordes couchées. */
-export function NeckStage({ spec, notes, hands, beats, beatsPerBar, clock, active, parts, viewRate, width, height, look }: Props) {
-  const now = useSongNow(clock)
+export function NeckStage({ spec, notes, hands, beats, beatsPerBar, clock, hold, active, parts, viewRate, width, height, look }: Props) {
+  const now = useSongNow(clock, hold)
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontSize: 11, fontWeight: 'bold' }), [])
   const real = look === 1
   const g = useMemo(() => geometry(spec, width, height), [spec, width, height])

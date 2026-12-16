@@ -4,14 +4,14 @@
     "slug": "ghosthands",
     "version": "0.1.0",
     "scheme": "ghosthands",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0D1220",
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 16,
+      "versionCode": 17,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
@@ -29,7 +29,7 @@
     },
     "ios": {
       "bundleIdentifier": "fr.chapote.ghosthands",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "config": {
@@ -65,6 +65,12 @@
         }
       ],
       "expo-iap",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
+        }
+      ],
       [
         "expo-build-properties",
         {

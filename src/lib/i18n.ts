@@ -64,6 +64,8 @@ const coreEn = {
   'play.position': '{at} of {total}',
   'play.songPosition': 'Song position',
   'play.closeSettings': 'Close settings',
+  'play.fullScreen': 'Full screen',
+  'play.exitFullScreen': 'Exit full screen',
 
   'mode.all': 'All',
   'mode.hands': 'Hands',
@@ -410,6 +412,8 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'play.position': '{at} sur {total}',
   'play.songPosition': 'Position dans le morceau',
   'play.closeSettings': 'Fermer les réglages',
+  'play.fullScreen': 'Plein écran',
+  'play.exitFullScreen': 'Quitter le plein écran',
 
   'mode.all': 'Tout',
   'mode.hands': 'Mains',

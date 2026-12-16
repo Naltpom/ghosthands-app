@@ -27,6 +27,8 @@ const PATHS = {
   video: { d: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 9l5 3-5 3z', stroke: true },
   users: { d: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 19c1-3 3.5-5 6-5s5 2 6 5M17 11.5a2.5 2.5 0 1 0 0-5M15 14.5c2.5 0 4.5 1.5 5.5 4', stroke: true },
   next: { d: 'M9 5l7 7-7 7', stroke: true },
+  expand: { d: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', stroke: true },
+  shrink: { d: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', stroke: true },
   batterie: { d: 'M4 10c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M7 3l4 5M17 3l-4 5', stroke: true },
   piano: { d: 'M3 5h18v14H3zM7.5 5v8M12 5v14M16.5 5v8', stroke: true },
   guitare: { d: 'M19 3l2 2-6.5 6.5M13.5 9.5a4 4 0 0 0-5.5 0 3 3 0 0 0-.5 3.5A3.5 3.5 0 0 0 5 18.5a3.5 3.5 0 0 0 5.5 1 3 3 0 0 0 3.5-.5 4 4 0 0 0 0-5.5M9.5 14.5l1 1', stroke: true },

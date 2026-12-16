@@ -1,7 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import * as ScreenOrientation from 'expo-screen-orientation'
+import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native'
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler'
+import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
 import { fetchNotes } from '../../lib/catalog'
 import { toSheetNotes } from '../../lib/compose'
 import { getCommunity, getComposition, getShared } from '../../lib/compositions'
@@ -9,7 +14,7 @@ import { INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments
 import { createPlayer, type Player } from '../../instruments/players'
 import { PitchedStage } from '../../instruments/Stage'
 import type { Key } from '../../lib/i18n'
-import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
+import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { styleOf } from '../../lib/prefs'
@@ -41,6 +46,19 @@ export default function Play() {
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const player = useRef<Player | null>(null)
+  const playingRef = useRef(false)
+  playingRef.current = playing
+  const scrolling = useRef<{ resume: boolean } | null>(null)
+  const hold = useSharedValue(-1)
+  const origin = useSharedValue(-1)
+  const scrollView = useSharedValue([0, 0, 1, 1])
+  const window = useWindowDimensions()
+  const landscape = window.width > window.height
+  const [full, setFull] = useState(false)
+  const [chrome, setChrome] = useState(true)
+  const focused = useRef(false)
+  const fullRef = useRef(full)
+  fullRef.current = full
 
   useEffect(() => {
     const label = (a: number, b: number) => t('compose.barsRange', { a, b })
@@ -124,6 +142,94 @@ export default function Play() {
     setClock({ wallMs: Date.now(), song: from, rate: 0 })
   }
 
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => { if (s !== 'active' && playingRef.current) stop() })
+    return () => sub.remove()
+  }, [stop])
+
+  useEffect(() => {
+    scrollView.value = [range.start, Math.max(range.start, range.end - 0.25), stage.h, bpm / base]
+  }, [range.start, range.end, stage.h, bpm, base, scrollView])
+  useEffect(() => { if (!scrolling.current) hold.value = -1 }, [clock, hold])
+
+  const scrollActions = useRef({ begin: () => {}, end: (_t: number) => {} })
+  scrollActions.current = {
+    begin: () => {
+      const p = player.current
+      if (!p) return
+      const at = p.songTime()
+      scrolling.current = { resume: playingRef.current }
+      hold.value = at
+      origin.value = at
+      if (playingRef.current) stop()
+    },
+    end: (at: number) => {
+      const s = scrolling.current
+      scrolling.current = null
+      origin.value = -1
+      if (!s) return
+      if (s.resume) void start(at)
+      else { player.current?.seek(at); setClock({ wallMs: Date.now(), song: at, rate: 0 }) }
+    },
+  }
+  const beginScroll = useCallback(() => scrollActions.current.begin(), [])
+  const endScroll = useCallback((at: number) => scrollActions.current.end(at), [])
+
+  const scroll = usePanGesture({
+    activeOffsetY: [-12, 12],
+    failOffsetX: [-30, 30],
+    onActivate: () => {
+      'worklet'
+      scheduleOnRN(beginScroll)
+    },
+    onUpdate: ev => {
+      'worklet'
+      if (origin.value < 0) return
+      const [lo, hi, h, rate] = scrollView.value
+      hold.value = scrollTime(origin.value, ev.translationY, h, rate, lo, hi)
+    },
+    onDeactivate: () => {
+      'worklet'
+      scheduleOnRN(endScroll, hold.value)
+    },
+  })
+
+  const toggleChrome = useCallback(() => { if (fullRef.current) setChrome(c => !c) }, [])
+  const tap = useTapGesture({
+    onActivate: () => {
+      'worklet'
+      scheduleOnRN(toggleChrome)
+    },
+  })
+  const stageGesture = useCompetingGestures(scroll, tap)
+
+  useFocusEffect(useCallback(() => {
+    focused.current = true
+    void orient(fullRef.current)
+    return () => {
+      focused.current = false
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
+    }
+  }, []))
+  useEffect(() => { if (focused.current) void orient(full) }, [full])
+
+  useEffect(() => {
+    if (!full) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setFull(false); return true })
+    return () => sub.remove()
+  }, [full])
+
+  useEffect(() => {
+    if (!full || !chrome || !playing) return
+    const hide = setTimeout(() => setChrome(false), 3000)
+    return () => clearTimeout(hide)
+  }, [full, chrome, playing])
+
+  const toggleFull = () => {
+    setChrome(true)
+    setFull(f => !f)
+  }
+
   const resumeAt = (t: number) => (t < range.start || t >= range.end - 0.05 ? range.start : t)
 
   const seekTo = (t: number) => {
@@ -146,41 +252,97 @@ export default function Play() {
   ].filter(Boolean).join(' · ')
   const total = sectionIdx === null ? data.full_duration ?? data.duration : range.end
 
+  const stageView = (
+    <GestureDetector gesture={stageGesture}>
+      <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        {stage.w > 0 && (pitched
+          ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold}
+              active={active} viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
+          : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold} active={active as Limb[]}
+              viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
+      </View>
+    </GestureDetector>
+  )
+  const playButton = (
+    <Pressable accessibilityRole="button" accessibilityLabel={t(playing ? 'play.pause' : 'play.play')} accessibilityState={{ disabled: !ready, busy: !ready }}
+      disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))}
+      style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
+      {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
+    </Pressable>
+  )
+  const scrubber = <Scrubber clock={clock} hold={hold} start={range.start} end={range.end} total={total} onSeek={seekTo} />
+  const fullButton = (
+    <Pressable accessibilityRole="button" accessibilityLabel={t(full ? 'play.exitFullScreen' : 'play.fullScreen')} onPress={toggleFull}
+      hitSlop={8} style={({ pressed }) => [styles.round44, pressed && styles.pressed]}>
+      <Icon name={full ? 'shrink' : 'expand'} size={20} color={colors.text} />
+    </Pressable>
+  )
+  const heading = (
+    <View style={styles.top}>
+      <BackButton />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
+        <Text style={styles.sub} numberOfLines={1}>{data.composer ?? t(INSTRUMENTS[key].label)}</Text>
+      </View>
+      {!landscape && fullButton}
+    </View>
+  )
+  const preview = !data.full && (
+    <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.preview}>
+      <Text style={styles.previewText} numberOfLines={landscape ? 2 : 1}>{t('play.preview', { s: Math.round(data.duration) })}</Text>
+      <Text style={styles.previewCta}>{t('play.goPro')}</Text>
+    </Pressable>
+  )
+
+  if (full) {
+    return (
+      <View style={[styles.root, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <StatusBar hidden />
+        {stageView}
+        {chrome && (
+          <>
+            <View style={[styles.fullTop, { top: insets.top + 8, left: insets.left + 12 }]}>{fullButton}</View>
+            <View style={[styles.fullBar, { bottom: insets.bottom + 8, left: insets.left + 12, right: insets.right + 12 }]}>
+              {playButton}
+              {scrubber}
+            </View>
+          </>
+        )}
+      </View>
+    )
+  }
+
   return (
     <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={[styles.screen, { paddingBottom: PEEK_H + insets.bottom + 12 }]}>
-        <View style={styles.top}>
-          <BackButton />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
-            <Text style={styles.sub} numberOfLines={1}>{data.composer ?? t(INSTRUMENTS[key].label)}</Text>
+      <StatusBar hidden={landscape} />
+      {landscape ? (
+        <SafeAreaView edges={['left', 'right']} style={[styles.screen, styles.wide, { paddingBottom: PEEK_H + insets.bottom + 8 }]}>
+          {stageView}
+          <View style={styles.side}>
+            {heading}
+            <View style={{ flex: 1 }} />
+            {preview}
+            <View style={styles.bar}>
+              {playButton}
+              {fullButton}
+            </View>
+            {scrubber}
           </View>
-        </View>
-        <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-          {stage.w > 0 && (pitched
-            ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={barLength} clock={clock} active={active}
-                viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
-            : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} active={active as Limb[]} viewRate={bpm / base}
-                width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
-        </View>
-        {!data.full && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.preview}>
-            <Text style={styles.previewText}>{t('play.preview', { s: Math.round(data.duration) })}</Text>
-            <Text style={styles.previewCta}>{t('play.goPro')}</Text>
-          </Pressable>
-        )}
-        <View style={styles.bar}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t(playing ? 'play.pause' : 'play.play')} accessibilityState={{ disabled: !ready, busy: !ready }}
-            disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))}
-            style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
-            {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
-          </Pressable>
-          <Scrubber clock={clock} start={range.start} end={range.end} total={total} onSeek={seekTo} />
-        </View>
-      </SafeAreaView>
-      <Sheet title={t('play.settings')} summary={summary}>
+        </SafeAreaView>
+      ) : (
+        <SafeAreaView edges={['top']} style={[styles.screen, { paddingBottom: PEEK_H + insets.bottom + 12 }]}>
+          {heading}
+          {stageView}
+          {preview}
+          <View style={styles.bar}>
+            {playButton}
+            {scrubber}
+          </View>
+        </SafeAreaView>
+      )}
+      <Sheet title={t('play.settings')} summary={summary} bodyStyle={landscape && styles.sheetWide}>
         {sections.length > 1 && (
-          <View style={styles.group}>
+          <View style={[styles.group, landscape && styles.half]}>
             <Text style={styles.label}>{t('play.section')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               <Button label={t('play.wholeSong')} kind={sectionIdx === null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
@@ -191,14 +353,14 @@ export default function Play() {
           </View>
         )}
         {modes.length > 1 && (
-          <View style={styles.group}>
+          <View style={[styles.group, landscape && styles.half]}>
             <Text style={styles.label}>{t('play.youPlay')}</Text>
             <View style={styles.wrap}>
               {modes.map(m => <Button key={m.id} label={t(m.label)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
             </View>
           </View>
         )}
-        <View style={styles.group}>
+        <View style={[styles.group, landscape && styles.half]}>
           <View style={styles.between}>
             <Text style={styles.label}>{t('play.tempo')}</Text>
             <Text style={styles.bpm}>{bpm} BPM <Text style={styles.sub}>{pct}%</Text></Text>
@@ -212,7 +374,7 @@ export default function Play() {
             <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => changeBpm(bpm + 5)} />
           </View>
         </View>
-        <View style={styles.toggles}>
+        <View style={[styles.toggles, landscape && styles.half]}>
           <Toggle label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine} onChange={setMuteMine} />
           <View style={styles.divider} />
           <Toggle label={t('play.metronome')} value={metronome} onChange={setMetronome} />
@@ -220,6 +382,10 @@ export default function Play() {
       </Sheet>
     </View>
   )
+}
+
+function orient(full: boolean): Promise<void> {
+  return full ? ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE) : ScreenOrientation.unlockAsync()
 }
 
 function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
@@ -248,6 +414,14 @@ const styles = StyleSheet.create({
   previewText: { color: colors.text, fontSize: 13 },
   previewCta: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 2 },
+  wide: { flexDirection: 'row', paddingTop: 8 },
+  side: { width: 232, gap: 12 },
+  round44: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  fullTop: { position: 'absolute' },
+  fullBar: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 12, paddingVertical: 8,
+    borderRadius: 20, backgroundColor: 'rgba(13, 18, 32, 0.82)' },
+  sheetWide: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 16 },
+  half: { width: '47%' },
   play: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   group: { gap: 10 },
   label: { color: colors.mute, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },

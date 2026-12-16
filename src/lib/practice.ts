@@ -141,6 +141,16 @@ export function seekTime(fraction: number, start: number, end: number, total: nu
   return Math.min(end, Math.max(start, t))
 }
 
+/** Secondes réelles visibles sur la hauteur de la vue (piste et notes qui tombent), à 100 %. */
+const SCROLL_SPAN = 2.5
+
+/** Position quand on fait glisser la partition : vers le bas avance, vers le haut recule, les notes suivent le doigt. */
+export function scrollTime(origin: number, dy: number, height: number, viewRate: number, start: number, end: number): number {
+  'worklet'
+  const t = origin + (dy / Math.max(height, 1)) * SCROLL_SPAN * Math.max(viewRate, 0.3)
+  return Math.min(end, Math.max(start, t))
+}
+
 export function beatsPerBar(timeSignature?: string): number {
   const n = Number(timeSignature?.split('/')[0])
   return Number.isInteger(n) && n > 0 && n <= 16 ? n : 4
