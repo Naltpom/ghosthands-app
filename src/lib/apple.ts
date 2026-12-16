@@ -1,7 +1,8 @@
 import * as AppleAuthentication from 'expo-apple-authentication'
 import * as Crypto from 'expo-crypto'
 import { Platform } from 'react-native'
-import { ApiError, publicCall, saveSession, type User } from './api'
+import { publicCall, saveSession, type User } from './api'
+import { secondFactorOf, type SecondFactor } from './twofa'
 
 export const appleAvailable = (): Promise<boolean> =>
   Platform.OS === 'ios' ? AppleAuthentication.isAvailableAsync() : Promise.resolve(false)
@@ -11,8 +12,8 @@ function hex(bytes: Uint8Array): string {
 }
 
 /** Feuille Apple native, puis session de l'appareil ouverte par l'API. Apple reçoit l'empreinte SHA-256 du nonce,
- * l'API le nonce brut. null : annulé ; 'two_factor' : compte à double authentification, à connecter par la page web. */
-export async function signInWithApple(): Promise<User | null | 'two_factor'> {
+ * l'API le nonce brut. null : annulé ; sinon second facteur à demander (secondFactorOf). */
+export async function signInWithApple(): Promise<User | SecondFactor | null> {
   const nonce = hex(Crypto.getRandomBytes(32))
   const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce)
   let cred: AppleAuthentication.AppleAuthenticationCredential
@@ -35,7 +36,8 @@ export async function signInWithApple(): Promise<User | null | 'two_factor'> {
     await saveSession(out.refresh_token, out.access_token, out.expires_in)
     return out.user
   } catch (e) {
-    if (e instanceof ApiError && e.status === 403 && e.message === 'two_factor_required') return 'two_factor'
+    const next = secondFactorOf(e)
+    if (next) return next
     throw e
   }
 }

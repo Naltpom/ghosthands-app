@@ -1,15 +1,16 @@
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
-import { ApiError, publicCall, saveSession, type User } from './api'
+import { publicCall, saveSession, type User } from './api'
+import { secondFactorOf, type SecondFactor } from './twofa'
 
 const extra = (Constants.expoConfig?.extra || {}) as { googleWebClientId?: string; googleIosClientId?: string }
 
 export const googleAvailable = !!extra.googleWebClientId
 
 /** Choix du compte Google du téléphone, puis session de l'appareil ouverte par l'API. Le jeton d'identité a pour
- * audience le Client ID web du site, déjà accepté par l'API. null : annulé ; 'two_factor' : compte à double
- * authentification, à connecter par la page web. */
-export async function signInWithGoogle(): Promise<User | null | 'two_factor'> {
+ * audience le Client ID web du site, déjà accepté par l'API. null : annulé ; sinon second facteur à
+ * demander (secondFactorOf). */
+export async function signInWithGoogle(): Promise<User | SecondFactor | null> {
   const { GoogleSignin, isSuccessResponse } = await import('@react-native-google-signin/google-signin')
   GoogleSignin.configure({ webClientId: extra.googleWebClientId, iosClientId: extra.googleIosClientId })
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true })
@@ -23,7 +24,8 @@ export async function signInWithGoogle(): Promise<User | null | 'two_factor'> {
     await saveSession(out.refresh_token, out.access_token, out.expires_in)
     return out.user
   } catch (e) {
-    if (e instanceof ApiError && e.status === 403 && e.message === 'two_factor_required') return 'two_factor'
+    const next = secondFactorOf(e)
+    if (next) return next
     throw e
   }
 }

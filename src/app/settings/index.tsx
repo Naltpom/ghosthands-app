@@ -100,6 +100,7 @@ export default function Settings() {
             <Row label={t('profile.title')} value={t('profile.intro')} onPress={() => router.push('/profile')} />
             <Row label={t('settings.email')} value={user.password_login === false ? t('settings.googleAccount', { email: user.email ?? '' }) : user.email} />
             {user.password_login !== false && <Row label={t('settings.password')} value={t('settings.passwordHint')} onPress={() => router.push('/settings/password')} />}
+            <Row label={t('security.title')} value={t('security.rowHint')} onPress={() => router.push('/settings/security')} />
             <Row label={t('settings.signOut')} onPress={() => void run(signOut)} last />
           </Group>
         )}

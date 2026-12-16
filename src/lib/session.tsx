@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser'
 import { appleAvailable, signInWithApple } from './apple'
 import { signIn as browserSignIn } from './auth'
 import { googleAvailable, signInWithGoogle } from './google'
+import { askCode } from './twofa'
 import { DELETE_ACCOUNT_URL } from './config'
 import { translator } from './i18n'
 import { currentLang } from './usePrefs'
@@ -43,9 +44,9 @@ async function pickMethod(): Promise<SignInMethod | null> {
 
 async function signInBy(method: SignInMethod): Promise<User | null> {
   if (method === 'web') return browserSignIn()
-  let user: Awaited<ReturnType<typeof signInWithGoogle>>
+  let result: Awaited<ReturnType<typeof signInWithGoogle>>
   try {
-    user = await (method === 'google' ? signInWithGoogle() : signInWithApple())
+    result = await (method === 'google' ? signInWithGoogle() : signInWithApple())
   } catch (e) {
     if (method !== 'google') throw e
     // Sans message, un refus de Google (client OAuth Android absent, Play Services) ressemblerait à un bouton mort.
@@ -53,9 +54,10 @@ async function signInBy(method: SignInMethod): Promise<User | null> {
     Alert.alert(t('auth.googleFailed'), (e as Error).message)
     return null
   }
-  return user === 'two_factor' ? browserSignIn() : user
+  if (result === 'web') return browserSignIn()
+  if (result && 'challenge' in result) return askCode(result.challenge)
+  return result
 }
-
 const SessionContext = createContext<SessionValue | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {

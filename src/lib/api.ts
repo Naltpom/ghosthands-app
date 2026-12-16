@@ -8,7 +8,7 @@ export interface User { id: number; email: string | null; name: string | null; p
 export interface Entitlement { pro: boolean; plan?: 'player' | 'creator' | null; source: 'google' | 'apple' | 'web' | 'gift' | null; expires_at: string | null; product_id?: string; renewing?: boolean }
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) { super(message) }
+  constructor(readonly status: number, message: string, readonly body: Record<string, unknown> = {}) { super(message) }
 }
 
 let access: { token: string; until: number } | null = null
@@ -23,7 +23,7 @@ async function raw<T>(path: string, init: RequestInit = {}, token?: string | nul
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const detail = (body as { detail?: unknown }).detail
-    throw new ApiError(res.status, typeof detail === 'string' ? detail : `HTTP ${res.status}`)
+    throw new ApiError(res.status, typeof detail === 'string' ? detail : `HTTP ${res.status}`, body as Record<string, unknown>)
   }
   return body as T
 }
