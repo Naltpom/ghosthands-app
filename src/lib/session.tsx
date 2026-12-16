@@ -23,20 +23,22 @@ interface SessionValue {
 
 const NONE: Entitlement = { pro: false, source: null, expires_at: null }
 
-/** Apple (iPhone) ou Google (Android) natif, proposé à égalité avec la page de connexion (e-mail, autres comptes). */
+/** Apple (iPhone) et Google natifs, proposés à égalité avec la page de connexion (e-mail). */
 async function pickMethod(): Promise<SignInMethod | null> {
   const t = translator(currentLang())
-  if (googleAvailable) {
-    return new Promise(resolve => Alert.alert(t('common.signIn'), undefined, [
-      { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(null) },
-      { text: t('auth.email'), onPress: () => resolve('web') },
-      { text: t('auth.google'), onPress: () => resolve('google') },
-    ], { cancelable: true, onDismiss: () => resolve(null) }))
+  if (await appleAvailable()) {
+    const methods: SignInMethod[] = googleAvailable ? ['apple', 'google', 'web'] : ['apple', 'web']
+    const labels = googleAvailable ? [t('auth.apple'), t('auth.google'), t('auth.email')] : [t('auth.apple'), t('auth.other')]
+    return new Promise(resolve => ActionSheetIOS.showActionSheetWithOptions(
+      { options: [...labels, t('common.cancel')], cancelButtonIndex: labels.length },
+      i => resolve(methods[i] ?? null)))
   }
-  if (!(await appleAvailable())) return 'web'
-  return new Promise(resolve => ActionSheetIOS.showActionSheetWithOptions(
-    { options: [t('auth.apple'), t('auth.other'), t('common.cancel')], cancelButtonIndex: 2 },
-    i => resolve(i === 0 ? 'apple' : i === 1 ? 'web' : null)))
+  if (!googleAvailable) return 'web'
+  return new Promise(resolve => Alert.alert(t('common.signIn'), undefined, [
+    { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(null) },
+    { text: t('auth.email'), onPress: () => resolve('web') },
+    { text: t('auth.google'), onPress: () => resolve('google') },
+  ], { cancelable: true, onDismiss: () => resolve(null) }))
 }
 
 async function signInBy(method: SignInMethod): Promise<User | null> {
