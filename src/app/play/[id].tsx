@@ -14,7 +14,7 @@ import { INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments
 import { createPlayer, type Player } from '../../instruments/players'
 import { PitchedStage } from '../../instruments/Stage'
 import type { Key } from '../../lib/i18n'
-import { baseBpm, beatsPerBar, beatTimes, buildHits, clampBpm, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
+import { baseBpm, beatsPerBar, beatTimes, bpmAt, buildHits, clampPct, PCT_STEP, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { styleOf } from '../../lib/prefs'
@@ -24,6 +24,7 @@ import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
 import { Icon } from '../../ui/Icon'
 import { Scrubber } from '../../ui/Scrubber'
+import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 
@@ -38,7 +39,8 @@ export default function Play() {
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
   const [mode, setMode] = useState<string>('all')
-  const [bpm, setBpm] = useState(120)
+  const [pct, setPct] = useState(100)
+  const [draftPct, setDraftPct] = useState<number | null>(null)
   const [muteMine, setMuteMine] = useState(false)
   const [metronome, setMetronome] = useState(true)
   const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined ? Number(section) : null)
@@ -68,7 +70,7 @@ export default function Play() {
           : fetchNotes(Number(id), playAll)
     Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
       setData(d)
-      setBpm(clampBpm((baseBpm(d) * prefs.tempo) / 100, baseBpm(d)))
+      setPct(clampPct(prefs.tempo))
       setMetronome(prefs.metronome)
     }, () => setError(true))
   }, [id, source, playAll])
@@ -95,14 +97,14 @@ export default function Play() {
     return () => { p.release(); player.current = null }
   }, [data, pitched, notes, hits, beats])
 
-  const start = useCallback(async (from: number, nextBpm = bpm) => {
+  const start = useCallback(async (from: number, nextPct = pct) => {
     const p = player.current
     if (!p) return
-    await p.play({ from, loopStart: range.start, to: range.end, rate: nextBpm / base, muted: muteMine ? active : [],
+    await p.play({ from, loopStart: range.start, to: range.end, rate: nextPct / 100, muted: muteMine ? active : [],
       metronome, loop: sectionIdx !== null })
     setPlaying(true)
     setClock(p.clock())
-  }, [bpm, base, range.start, range.end, muteMine, active, metronome, sectionIdx])
+  }, [pct, range.start, range.end, muteMine, active, metronome, sectionIdx])
 
   const stop = useCallback(() => {
     const p = player.current
@@ -121,14 +123,15 @@ export default function Play() {
     return () => clearInterval(watch)
   }, [playing])
 
-  const restartIfPlaying = (nextBpm?: number) => {
+  const restartIfPlaying = (nextPct?: number) => {
     const p = player.current
-    if (p && playing) void start(p.songTime(), nextBpm)
+    if (p && playing) void start(p.songTime(), nextPct)
   }
 
-  const changeBpm = (value: number) => {
-    const next = clampBpm(value, base)
-    setBpm(next)
+  const changePct = (value: number) => {
+    const next = clampPct(value)
+    setDraftPct(null)
+    setPct(next)
     restartIfPlaying(next)
   }
 
@@ -148,8 +151,8 @@ export default function Play() {
   }, [stop])
 
   useEffect(() => {
-    scrollView.value = [range.start, Math.max(range.start, range.end - 0.25), stage.h, bpm / base]
-  }, [range.start, range.end, stage.h, bpm, base, scrollView])
+    scrollView.value = [range.start, Math.max(range.start, range.end - 0.25), stage.h, pct / 100]
+  }, [range.start, range.end, stage.h, pct, scrollView])
   useEffect(() => { if (!scrolling.current) hold.value = -1 }, [clock, hold])
 
   const scrollActions = useRef({ begin: () => {}, end: (_t: number) => {} })
@@ -243,7 +246,7 @@ export default function Play() {
   if (error) return <SafeAreaView style={styles.screen}><BackButton /><Text style={styles.sub}>{t('common.songError')}</Text></SafeAreaView>
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
-  const pct = Math.round((bpm / base) * 100)
+  const shownPct = draftPct ?? pct
   const modeLabel = t(modes.find(m => m.id === mode)?.label ?? 'mode.all')
   const summary = [
     sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
@@ -257,9 +260,9 @@ export default function Play() {
       <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {stage.w > 0 && (pitched
           ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold}
-              active={active} viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
+              active={active} viewRate={pct / 100} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
           : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold} active={active as Limb[]}
-              viewRate={bpm / base} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
+              viewRate={pct / 100} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
       </View>
     </GestureDetector>
   )
@@ -363,15 +366,12 @@ export default function Play() {
         <View style={[styles.group, landscape && styles.half]}>
           <View style={styles.between}>
             <Text style={styles.label}>{t('play.tempo')}</Text>
-            <Text style={styles.bpm}>{bpm} BPM <Text style={styles.sub}>{pct}%</Text></Text>
+            <Text style={styles.bpm}>{bpmAt(base, shownPct)} BPM <Text style={styles.sub}>{shownPct}%</Text></Text>
           </View>
           <View style={styles.row}>
-            <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => changeBpm(bpm - 5)} />
-            {[50, 75, 100].map(p => (
-              <Button key={p} label={`${p}%`} kind={pct === p ? 'chipOn' : 'chip'} style={{ flex: 1, paddingHorizontal: 0 }}
-                onPress={() => changeBpm((base * p) / 100)} />
-            ))}
-            <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => changeBpm(bpm + 5)} />
+            <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => changePct(pct - PCT_STEP)} />
+            <TempoBar pct={pct} onChange={changePct} onPreview={setDraftPct} />
+            <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => changePct(pct + PCT_STEP)} />
           </View>
         </View>
         <View style={[styles.toggles, landscape && styles.half]}>
