@@ -20,6 +20,7 @@ export default function RootLayout() {
             <Stack.Screen name="pro" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="welcome" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="twofa" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="signin" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="compose/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="compose/import" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="compose/submit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

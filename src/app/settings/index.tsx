@@ -55,7 +55,7 @@ function renewal(t: Translate, lang: Lang, expires: string | null, renewing?: bo
 }
 
 export default function Settings() {
-  const { user, entitlement, signIn, signOut, deleteAccount, reload } = useSession()
+  const { user, entitlement, signIn, signOut, reload } = useSession()
   const subscribed = canPlayAll(entitlement)
   const prefs = usePrefs()
   const { t, lang } = useT()
@@ -167,7 +167,7 @@ export default function Settings() {
 
         {user && (
           <Group title={t('settings.danger')}>
-            <Row label={t('settings.delete')} value={t('settings.deleteHint')} danger last onPress={() => void deleteAccount()} />
+            <Row label={t('settings.delete')} value={t('settings.deleteHint')} danger last onPress={() => router.push('/settings/delete')} />
           </Group>
         )}
       </ScrollView>
