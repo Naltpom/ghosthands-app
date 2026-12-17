@@ -13,6 +13,8 @@ export const pushEn = {
   'push.requestsHint': 'Someone you don’t know wants to write to you',
   'push.daily': 'Song of the day',
   'push.dailyHint': 'The community elects one of your songs',
+  'push.offers': 'Offers',
+  'push.offersHint': 'A personal offer on your subscription',
   'push.off': 'Notifications are turned off for Ghost Hands on this phone.',
   'push.openSettings': 'Open phone settings',
 }
@@ -32,6 +34,8 @@ export const pushFr: Record<keyof typeof pushEn, string> = {
   'push.requestsHint': 'Quelqu’un que vous ne connaissez pas veut vous écrire',
   'push.daily': 'Morceau du jour',
   'push.dailyHint': 'La communauté élit un de vos morceaux',
+  'push.offers': 'Offres',
+  'push.offersHint': 'Une offre personnalisée sur votre abonnement',
   'push.off': 'Les notifications de Ghost Hands sont coupées sur ce téléphone.',
   'push.openSettings': 'Ouvrir les réglages du téléphone',
 }
