@@ -10,8 +10,8 @@ const yearlyTrial: StoreOffer = { basePlanIdAndroid: 'yearly', offerTokenAndroid
 test('the trial offer wins over its base plan, priced at its regular phase', () => {
   for (const offers of [[monthly, yearly, yearlyTrial], [monthly, yearlyTrial, yearly]]) {
     assert.deepEqual(plansFrom(offers), [
-      { basePlanId: 'yearly', offerToken: 'yt', price: '39,99 €/year', label: 'Yearly', trial: '7 days free' },
-      { basePlanId: 'monthly', offerToken: 'm', price: '4,99 €/month', label: 'Monthly', trial: null },
+      { basePlanId: 'yearly', offerToken: 'yt', price: '39,99 €/year', label: 'Yearly', trial: '7 days free', intro: null, offerId: null },
+      { basePlanId: 'monthly', offerToken: 'm', price: '4,99 €/month', label: 'Monthly', trial: null, intro: null, offerId: null },
     ])
   }
 })
@@ -32,7 +32,29 @@ test('App Store: one product per period, the free trial is the introductory offe
     { id: `${base}.yearly`, displayPrice: '39,99 €', subscriptionPeriodUnitIOS: 'year', introductoryPricePaymentModeIOS: 'free-trial',
       introductoryPriceSubscriptionPeriodIOS: 'week', introductoryPriceNumberOfPeriodsIOS: '1' },
   ]), [
-    { basePlanId: 'yearly', offerToken: '', price: '39,99 €/year', label: 'Yearly', trial: '1 week free' },
-    { basePlanId: 'monthly', offerToken: '', price: '4,99 €/month', label: 'Monthly', trial: null },
+    { basePlanId: 'yearly', offerToken: '', price: '39,99 €/year', label: 'Yearly', trial: '1 week free', intro: null, offerId: null },
+    { basePlanId: 'monthly', offerToken: '', price: '4,99 €/month', label: 'Monthly', trial: null, intro: null, offerId: null },
   ])
+})
+
+const winback: StoreOffer = { id: 'winback', basePlanIdAndroid: 'monthly', offerTokenAndroid: 'wb', displayPrice: '2,49 €',
+  pricingPhasesAndroid: { pricingPhaseList: [{ ...phase('2,49 €', '2490000', 'P1M'), billingCycleCount: 3 }, phase('4,99 €', '4990000', 'P1M')] } }
+const upgrade: StoreOffer = { ...winback, id: 'upgrade', offerTokenAndroid: 'up' }
+
+test('personal offers stay hidden unless they are the account’s current offer', () => {
+  assert.deepEqual(plansFrom([monthly, winback, upgrade]).map(p => p.offerToken), ['m'])
+  const [plan] = plansFrom([monthly, winback, upgrade], undefined, 'winback')
+  assert.deepEqual([plan.offerToken, plan.offerId, plan.price, plan.intro], ['wb', 'winback', '4,99 €/month', '2,49 €/month for 3 months'])
+  assert.deepEqual(plansFrom([monthly, yearlyTrial, winback], undefined, 'winback').map(p => [p.basePlanId, p.offerId]),
+    [['yearly', null], ['monthly', 'winback']])
+})
+
+test('App Store: the personal offer is the promotional offer of the same name', () => {
+  const product = { id: 'fr.chapote.ghosthands.pro.monthly', displayPrice: '9,99 €', subscriptionPeriodUnitIOS: 'month',
+    introductoryPricePaymentModeIOS: 'free-trial', introductoryPriceSubscriptionPeriodIOS: 'week',
+    subscriptionOffers: [{ id: 'downgrade', type: 'promotional', displayPrice: '4,99 €', period: { unit: 'month', value: 1 }, periodCount: 3 }] }
+  assert.deepEqual(plansFromIOS([product]).map(p => [p.trial, p.intro, p.offerId]), [['1 week free', null, null]])
+  assert.deepEqual(plansFromIOS([product], undefined, 'winback').map(p => p.offerId), [null])
+  const [plan] = plansFromIOS([product], undefined, 'downgrade')
+  assert.deepEqual([plan.trial, plan.intro, plan.offerId], [null, '4,99 €/month for 3 months', 'downgrade'])
 })
