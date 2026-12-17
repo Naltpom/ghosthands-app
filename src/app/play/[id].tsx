@@ -10,10 +10,10 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { fetchNotes } from '../../lib/catalog'
 import { toSheetNotes } from '../../lib/compose'
 import { getCommunity, getComposition, getShared } from '../../lib/compositions'
-import { INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
+import { INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED } from '../../instruments'
+import type { PartMode } from '../../instruments/common/notes'
 import { createPlayer, type Player } from '../../instruments/players'
 import { PitchedStage } from '../../instruments/Stage'
-import type { Key } from '../../lib/i18n'
 import { baseBpm, beatsPerBar, beatTimes, bpmAt, buildHits, clampPct, PCT_STEP, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
@@ -79,8 +79,8 @@ export default function Play() {
   const pitched = isPitched(key) ? key : null
   const notes = useMemo(() => (data && pitched ? PITCHED[pitched].notes(data.notes) : []), [data, pitched])
   const hits = useMemo(() => (data && !pitched ? buildHits(data.notes) : []), [data, pitched])
-  const modes: { id: string; label: Key; parts: string[] }[] = useMemo(
-    () => (pitched ? PITCHED[pitched].modes : MODES.map(m => ({ ...m, parts: limbsFor(m.id as Mode) }))), [pitched])
+  const modes: PartMode[] = useMemo(
+    () => (pitched ? partsFor(PITCHED[pitched], notes).modes : MODES.map(m => ({ ...m, parts: limbsFor(m.id as Mode) }))), [pitched, notes])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
   const beats = useMemo(() => (data ? beatTimes(data) : []), [data])
   const barLength = beatsPerBar(data?.time_signature)
@@ -247,7 +247,8 @@ export default function Play() {
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
   const shownPct = draftPct ?? pct
-  const modeLabel = t(modes.find(m => m.id === mode)?.label ?? 'mode.all')
+  const current = modes.find(m => m.id === mode)
+  const modeLabel = current ? t(current.label, current.params) : t('mode.all')
   const summary = [
     sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
     `${pct}%`,
@@ -359,7 +360,7 @@ export default function Play() {
           <View style={[styles.group, landscape && styles.half]}>
             <Text style={styles.label}>{t('play.youPlay')}</Text>
             <View style={styles.wrap}>
-              {modes.map(m => <Button key={m.id} label={t(m.label)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
+              {modes.map(m => <Button key={m.id} label={t(m.label, m.params)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
             </View>
           </View>
         )}

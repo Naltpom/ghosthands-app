@@ -1,14 +1,60 @@
 import type { NoteRow } from '../../lib/practice.ts'
-import { readNotes, type Note, type PartMode } from '../common/notes.ts'
+import { readNotes, type Note, type Part, type PartMode } from '../common/notes.ts'
 
 export const PIANO_LOW = 21
 export const PIANO_HIGH = 108
-export const HAND_COLORS: Record<string, string> = { LH: '#22D3EE', RH: '#FBBF24' }
+/** Couleur de chaque main, dans l'ordre de l'API : gauche, droite, puis gauche et droite du 2e pianiste… */
+export const HAND_COLORS = ['#22D3EE', '#FBBF24', '#A78BFA', '#FB7185', '#34D399', '#F472B6', '#60A5FA', '#FDBA74']
+export const MAX_HANDS = HAND_COLORS.length
 export const PIANO_MODES: PartMode[] = [
   { id: 'all', label: 'mode.bothHands', parts: ['LH', 'RH'] },
   { id: 'LH', label: 'hand.LH', parts: ['LH'] },
   { id: 'RH', label: 'hand.RH', parts: ['RH'] },
 ]
+
+/** Main n° `index` de l'API (0 gauche, 1 droite, 2 gauche du 2e pianiste…) -> LH, RH, LH2, RH2… */
+export function handId(index: number): string {
+  const i = Math.min(Math.max(0, Math.trunc(index)), MAX_HANDS - 1)
+  const pianist = Math.floor(i / 2) + 1
+  return (i % 2 === 1 ? 'RH' : 'LH') + (pianist > 1 ? String(pianist) : '')
+}
+
+export function handIndex(id: string): number {
+  const m = /^(LH|RH)(\d?)$/.exec(id)
+  if (!m) return -1
+  return (Number(m[2] || 1) - 1) * 2 + (m[1] === 'RH' ? 1 : 0)
+}
+
+/** Nombre de pianistes d'un morceau : 1 sauf si l'API donne des mains au-delà de la droite. */
+export function pianistsOf(notes: Pick<Note, 'part'>[]): number {
+  let top = 1
+  for (const n of notes) top = Math.max(top, handIndex(n.part))
+  return Math.floor(top / 2) + 1
+}
+
+export function pianoParts(pianists: number): Part[] {
+  const out: Part[] = []
+  for (let i = 0; i < pianists * 2; i++) {
+    const n = Math.floor(i / 2) + 1
+    const left = i % 2 === 0
+    out.push(pianists === 1
+      ? { id: handId(i), label: left ? 'hand.LH' : 'hand.RH', color: HAND_COLORS[i] }
+      : { id: handId(i), label: left ? 'hand.LHn' : 'hand.RHn', params: { n }, color: HAND_COLORS[i] })
+  }
+  return out
+}
+
+/** Ce qu'on joue : toutes les mains, un pianiste (à partir de deux), une main. */
+export function pianoModes(pianists: number): PartMode[] {
+  if (pianists <= 1) return PIANO_MODES
+  const parts = pianoParts(pianists)
+  const modes: PartMode[] = [{ id: 'all', label: 'mode.allHands', parts: parts.map(p => p.id) }]
+  for (let n = 1; n <= pianists; n++) {
+    modes.push({ id: `pianist${n}`, label: 'mode.pianist', params: { n }, parts: [handId(2 * n - 2), handId(2 * n - 1)] })
+  }
+  for (const p of parts) modes.push({ id: p.id, label: p.label, params: p.params, parts: [p.id] })
+  return modes
+}
 
 const RANK = [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6]
 
@@ -23,9 +69,9 @@ export function keyPos(pitch: number): number {
   return Math.floor(pitch / 12) * 7 + RANK[pitch % 12]
 }
 
-/** `place` = [doigt 1-5, 0 si inconnu]. Main d'après l'API (0 gauche, 1 droite). */
+/** `place` = [doigt 1-5, 0 si inconnu]. Main d'après l'API (0 gauche, 1 droite, 2 et 3 pour le 2e pianiste…). */
 export function pianoNotes(rows: NoteRow[]): Note[] {
-  return readNotes(rows, row => (row[4] === 1 ? 'RH' : 'LH')).map(n => ({ ...n, place: [n.place[0] > 0 ? n.place[0] : 0] }))
+  return readNotes(rows, row => handId(row[4])).map(n => ({ ...n, place: [n.place[0] > 0 ? n.place[0] : 0] }))
 }
 
 /** Fin réelle du son : la pédale de résonance tient la note jusqu'à son relevé. */

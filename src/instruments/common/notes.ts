@@ -13,8 +13,14 @@ export interface Note {
   place: number[]
 }
 
+/** Paramètres d'un libellé (« Main gauche {n} »). */
+export type LabelParams = Record<string, string | number>
+
+/** Qui joue : une main, une voix, avec sa couleur. */
+export interface Part { id: string; label: Key; params?: LabelParams; color: string }
+
 /** Ce que l'élève choisit de jouer : un groupe de parties. */
-export interface PartMode { id: string; label: Key; parts: string[] }
+export interface PartMode { id: string; label: Key; params?: LabelParams; parts: string[] }
 
 export function placeOf(row: NoteRow): number[] | null {
   const p = row[6]

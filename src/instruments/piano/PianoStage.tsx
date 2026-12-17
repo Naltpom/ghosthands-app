@@ -6,7 +6,8 @@ import type { VisualStyle } from '../../lib/prefs'
 import type { Note } from '../common/notes'
 import { stageStyle } from '../common/stage'
 import { useSongNow, type Clock, type Hold } from '../common/useSongNow'
-import { drawPiano, PIANO_PARTS } from './draw'
+import { drawPiano } from './draw'
+import { handId, handIndex, MAX_HANDS } from './model'
 
 interface Props {
   notes: Note[]
@@ -28,20 +29,20 @@ export function PianoStage({ notes, camera, beats, beatsPerBar, clock, hold, act
   const track = useSharedValue({ ts: [] as number[], ds: [] as number[], pitches: [] as number[], parts: [] as number[], fingers: [] as number[], maxD: 1 })
   const cam = useSharedValue({ camT: [] as number[], camLo: [] as number[], camHi: [] as number[] })
   const grid = useSharedValue({ beats, beatsPerBar })
-  const mask = useSharedValue<boolean[]>([true, true])
+  const mask = useSharedValue<boolean[]>(Array.from({ length: MAX_HANDS }, () => true))
   const rate = useSharedValue(viewRate)
 
   useEffect(() => {
     const shown = notes.filter(n => !n.backing)
     track.value = {
       ts: shown.map(n => n.t), ds: shown.map(n => n.d), pitches: shown.map(n => n.pitch),
-      parts: shown.map(n => PIANO_PARTS.indexOf(n.part)), fingers: shown.map(n => n.place[0] ?? 0),
+      parts: shown.map(n => handIndex(n.part)), fingers: shown.map(n => n.place[0] ?? 0),
       maxD: Math.min(12, shown.reduce((m, n) => Math.max(m, n.d), 0.1)),
     }
   }, [notes, track])
   useEffect(() => { cam.value = { camT: camera.map(c => c[0]), camLo: camera.map(c => c[1]), camHi: camera.map(c => c[2]) } }, [camera, cam])
   useEffect(() => { grid.value = { beats, beatsPerBar } }, [beats, beatsPerBar, grid])
-  useEffect(() => { mask.value = PIANO_PARTS.map(p => active.includes(p)) }, [active, mask])
+  useEffect(() => { mask.value = Array.from({ length: MAX_HANDS }, (_, i) => active.includes(handId(i))) }, [active, mask])
   useEffect(() => { rate.value = viewRate }, [viewRate, rate])
 
   const real = look === 1

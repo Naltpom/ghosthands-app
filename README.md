@@ -28,7 +28,7 @@ communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 - Piano, guitare, violon : un dossier par instrument dans `src/instruments/` (`model.ts` : lecture des notes,
   placement de secours, logique pure testée ; `sounds.ts` : échantillons `assets/sounds/`, rendus par
   `tools/sounds/render.py`). Le piano a son clavier (`piano/`, notes qui tombent sur les touches, cadrage qui suit les
-  notes) ; guitare et violon partagent le manche (`strings/`, notes de la couleur de leur corde, doigt posé, archet).
+  notes ; une couleur par main, et autant de mains que la partition en donne : pianiste 2, 3…) ; guitare et violon partagent le manche (`strings/`, notes de la couleur de leur corde, doigt posé, archet).
   Chaque vue a deux styles (1 réaliste, 2 épuré), choisis par instrument dans Réglages. Le dessin d'une image est une
   fonction pure (`draw.ts`) appelée par la vue. Placement des notes donné par l'API (`docs/MUSIC.md` de ChatBot_SASS),
   calculé par le modèle quand il manque. L'accompagnement d'un morceau est joué au piano, plus bas.
