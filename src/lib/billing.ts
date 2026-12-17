@@ -55,6 +55,10 @@ async function replaced(productId: string): Promise<{ purchaseToken: string; old
   return other ? { purchaseToken: other.purchaseToken!, oldProductId: other.productId } : null
 }
 
+/** L'API n'a pas signé l'offre (clé absente, offre finie) : l'écran repasse aux prix normaux plutôt que de bloquer
+ * l'achat. */
+export class OfferUnavailable extends Error {}
+
 interface SignedOfferIOS { identifier: string; keyIdentifier: string; nonce: string; signature: string; timestamp: number }
 
 /** Achat : la boutique affiche sa feuille de paiement ; l'achat est confirmé par l'API, qui le rattache au compte.
@@ -65,6 +69,7 @@ export async function buy(plan: TierPlan): Promise<Entitlement> {
   const old = IOS ? null : await replaced(plan.productId)
   const withOffer = IOS && plan.offerId
     ? await call<SignedOfferIOS>('/api/music/app/billing/apple/offer', { method: 'POST', body: JSON.stringify({ product_id: plan.productId }) })
+      .catch(() => { throw new OfferUnavailable() })
     : null
   return new Promise((resolve, reject) => {
     const done = purchaseUpdatedListener(purchase => {

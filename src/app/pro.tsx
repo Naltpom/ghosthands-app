@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { buy, holdStore, loadPlans, restore, type Tier, type TierPlan } from '../lib/billing'
+import { buy, holdStore, loadPlans, OfferUnavailable, restore, type Tier, type TierPlan } from '../lib/billing'
 import { APPLE_SUBSCRIPTIONS_URL, playSubscriptionsUrl, SITE_URL } from '../lib/config'
 import type { Key } from '../lib/i18n'
 import { isLive } from '../lib/offer'
@@ -32,7 +32,8 @@ export default function Pro() {
   const { user, entitlement, offer, dismissOffer, signIn, reload } = useSession()
   const { t, lang } = useT()
   const now = useMinute()
-  const live = isLive(offer, now) ? offer : null
+  const [offerOff, setOfferOff] = useState(false)
+  const live = isLive(offer, now) && !offerOff ? offer : null
   const current: Tier | null = entitlement.plan ?? (entitlement.pro ? 'creator' : null)
   const fromStore = entitlement.source === 'google' || entitlement.source === 'apple'
   const [shown, setShown] = useState<Tier>(live?.tier ?? (why ? TIER_FOR[why] : undefined) ?? (current ? 'creator' : 'player'))
@@ -67,7 +68,10 @@ export default function Pro() {
   const run = async (task: () => Promise<unknown>) => {
     setBusy(true)
     setMessage(null)
-    try { await task() } catch (e) { setMessage(e instanceof Error ? e.message : t('common.error')) } finally { setBusy(false) }
+    try { await task() } catch (e) {
+      if (e instanceof OfferUnavailable) setOfferOff(true)
+      setMessage(e instanceof OfferUnavailable ? t('offer.unavailable') : e instanceof Error ? e.message : t('common.error'))
+    } finally { setBusy(false) }
   }
   const subscribe = () => run(async () => {
     if (!plan || (!user && !(await signIn()))) return
