@@ -9,6 +9,7 @@ import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
+import { Icon } from '../../ui/Icon'
 import { SongThumb } from '../../ui/SongThumb'
 import { colors, fonts } from '../../ui/theme'
 import { countByPart, INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED, type Part } from '../../instruments'
@@ -113,7 +114,13 @@ export default function Song() {
           </ScrollView>
           <View style={{ gap: 10 }}>
             {!data.full && <Button label={t('song.unlock')} kind="ghost" onPress={() => router.push('/pro?why=song')} />}
-            <Button label={t('song.practice')} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
+            <View style={styles.actions}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('game.open')} onPress={() => router.push({ pathname: '/game/[id]', params: { id } })}
+                style={({ pressed }) => [styles.game, pressed && { opacity: 0.75 }]}>
+                <Icon name="gamepad" size={26} color={colors.text} />
+              </Pressable>
+              <Button label={t('song.practice')} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
+            </View>
           </View>
         </>
       )}
@@ -136,6 +143,8 @@ const styles = StyleSheet.create({
   legendCount: { fontSize: 15, fontWeight: '700' },
   preview: { borderRadius: 12, borderWidth: 1, borderColor: colors.accent, padding: 14 },
   previewText: { color: colors.accent, fontSize: 14 },
+  actions: { flexDirection: 'row', gap: 10 },
+  game: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   section: { height: 56, borderRadius: 10, backgroundColor: colors.raised, paddingHorizontal: 10, justifyContent: 'center' },
   sectionName: { color: colors.text, fontSize: 13, fontWeight: '600' },
   sectionTime: { color: colors.mute, fontSize: 12 },
