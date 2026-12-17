@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { NoteRow } from '../lib/practice.ts'
 import { chords } from './common/notes.ts'
 import { guitarNotes } from './guitar/model.ts'
-import { cameraTrack, isBlack, keyPos, MIN_KEYS, pianoNotes, soundingEnd } from './piano/model.ts'
+import { cameraTrack, handId, handIndex, isBlack, keyPos, MIN_KEYS, pianistsOf, pianoModes, pianoNotes, pianoParts, soundingEnd } from './piano/model.ts'
 import { fingerAt, heldDurations, stopAt } from './strings/model.ts'
 import { violinNotes } from './violin/model.ts'
 
@@ -18,6 +18,20 @@ test('piano notes: hand from the API, finger kept, backing flagged', () => {
   const rows: NoteRow[] = [[0, 0.5, 73, 68, 1, 1, [3]], [0, 1, 49, 60, 0, 1], [0.2, 0.5, 40, 50, 0, 0]]
   const notes = pianoNotes(rows)
   assert.deepEqual(notes.map(n => [n.pitch, n.part, n.place[0], n.backing]), [[49, 'LH', 0, false], [73, 'RH', 3, false], [40, 'LH', 0, true]])
+})
+
+test('piano with several pianists: one part per hand, a mode per pianist', () => {
+  const rows: NoteRow[] = [[0, 1, 40, 60, 0, 1], [0, 1, 70, 60, 1, 1], [0, 1, 30, 60, 2, 1], [0, 1, 90, 60, 3, 1]]
+  const notes = pianoNotes(rows)
+  assert.deepEqual(notes.map(n => n.part), ['LH2', 'LH', 'RH', 'RH2'])
+  assert.equal(pianistsOf(notes), 2)
+  assert.equal(pianistsOf(pianoNotes(rows.slice(0, 2))), 1)
+  assert.deepEqual(pianoParts(2).map(p => [p.id, p.label, p.params?.n]), [['LH', 'hand.LHn', 1], ['RH', 'hand.RHn', 1], ['LH2', 'hand.LHn', 2], ['RH2', 'hand.RHn', 2]])
+  const modes = pianoModes(2)
+  assert.deepEqual(modes.slice(0, 3).map(m => [m.id, m.parts]), [['all', ['LH', 'RH', 'LH2', 'RH2']], ['pianist1', ['LH', 'RH']], ['pianist2', ['LH2', 'RH2']]])
+  assert.deepEqual(pianoModes(1).map(m => m.id), ['all', 'LH', 'RH'])
+  assert.deepEqual([0, 1, 2, 5].map(handId), ['LH', 'RH', 'LH2', 'RH3'])
+  assert.deepEqual(['LH', 'RH2', 'violin'].map(handIndex), [0, 3, -1])
 })
 
 test('piano pedal holds a note until it is lifted', () => {
