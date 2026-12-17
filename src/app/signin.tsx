@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError, type User } from '../lib/api'
-import { emailSignIn, finishEmail, forgotPassword, resetPassword, signUp, verifySignup } from '../lib/email'
+import { emailSignIn, finishEmail, forgotPassword, resendSignupCode, resetPassword, signUp, verifySignup } from '../lib/email'
 import { emailError, emailOk, PASSWORD_MIN } from '../lib/emailForm'
 import type { Key } from '../lib/i18n'
 import type { SecondFactor } from '../lib/twofa'
@@ -103,7 +103,12 @@ export default function EmailSignIn() {
           <Link label={t('email.forgotLink')} onPress={() => goTo('forgot')} />
           <Link label={t('email.noAccount')} onPress={() => goTo('signUp')} />
         </>}
-        {step !== 'signIn' && step !== 'verify' && <Link label={t('email.backToSignIn')} onPress={() => goTo('signIn')} />}
+        {(step === 'verify' || step === 'reset') && <Link label={t('email.resend')} onPress={() => void run(async () => {
+          setToken(await (step === 'verify' ? resendSignupCode(mail) : forgotPassword(mail)))
+          setCode('')
+          setError(t('email.resent'))
+        })} />}
+        {step !== 'signIn' && <Link label={t('email.backToSignIn')} onPress={() => goTo('signIn')} />}
       </ScrollView>
     </SafeAreaView>
   )

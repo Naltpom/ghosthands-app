@@ -28,6 +28,9 @@ export const signUp = (name: string, email: string, password: string, elapsedMs:
   post<{ token: string }>('/api/music/app/signup', { name, email, password, website: '', elapsed_ms: elapsedMs })
     .then(r => r.token)
 
+export const resendSignupCode = (email: string) =>
+  post<{ token: string }>('/api/music/app/signup/resend', { email }).then(r => r.token)
+
 export const verifySignup = (token: string, code: string) => open('/api/music/app/signup/verify', { token, code })
 
 export const forgotPassword = (email: string) =>

@@ -4,7 +4,7 @@ import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import { disableTotp, enableTotp, newRecoveryCodes, setupTotp, twoFactorStatus, type TwoFactorStatus } from '../../lib/twofa'
-import { groupedSecret, totpCode } from '../../lib/twofaCode'
+import { groupedSecret, recoveryCode, totpCode } from '../../lib/twofaCode'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
@@ -47,7 +47,8 @@ export default function Security() {
       await task()
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0
-      setError(t(status === 400 ? 'twofa.wrong' : status === 429 ? 'twofa.tooMany' : 'common.error'))
+      const onSite = status === 403 && (e as Error).message === 'two_factor_on_site'
+      setError(t(onSite ? 'security.onSite' : status === 400 ? 'twofa.wrong' : status === 429 ? 'twofa.tooMany' : 'common.error'))
     } finally {
       setBusy(false)
     }
@@ -106,6 +107,7 @@ export default function Security() {
     )
   } else if (step.name === 'confirm') {
     const disable = step.action === 'disable'
+    const disableCode = totpCode(input) ?? recoveryCode(input)
     body = (
       <>
         <Text style={styles.text}>{t(disable ? 'security.disableText' : 'security.recoveryText')}</Text>
@@ -114,9 +116,9 @@ export default function Security() {
           : codeField}
         {feedback}
         <Button label={t(busy ? 'common.wait' : disable ? 'security.disable' : 'security.newCodes')}
-          disabled={busy || (disable ? input.trim().length < 6 : !code)} onPress={() => void run(async () => {
+          disabled={busy || (disable ? !disableCode : !code)} onPress={() => void run(async () => {
             if (disable) {
-              await disableTotp(input.trim())
+              await disableTotp(disableCode!)
               await load()
               go({ name: 'status' })
               setNote(t('security.disabled'))

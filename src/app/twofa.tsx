@@ -35,8 +35,7 @@ export default function TwoFactor() {
       finishCode(user)
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0
-      const spent = status === 401 && /challenge/i.test((e as Error).message)
-      setError(t(spent ? 'twofa.expired' : status === 401 ? 'twofa.wrong' : status === 429 ? 'twofa.tooMany' : 'common.error'))
+      setError(t(status === 401 ? 'twofa.expired' : status === 400 ? 'twofa.wrong' : status === 429 ? 'twofa.tooMany' : 'common.error'))
     } finally {
       setBusy(false)
     }
