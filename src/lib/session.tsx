@@ -1,16 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ActionSheetIOS, Alert } from 'react-native'
 import { call, hasSession, signOut as apiSignOut, type Entitlement, type User } from './api'
-import * as WebBrowser from 'expo-web-browser'
 import { appleAvailable, signInWithApple } from './apple'
 import { signIn as browserSignIn } from './auth'
 import { googleAvailable, signInWithGoogle } from './google'
-import { DELETE_ACCOUNT_URL } from './config'
+import { askEmail } from './email'
+import { askCode, type SecondFactor } from './twofa'
 import { translator } from './i18n'
 import type { Offer } from './offer'
 import { currentLang } from './usePrefs'
 
-export type SignInMethod = 'apple' | 'google' | 'web'
+export type SignInMethod = 'apple' | 'google' | 'email'
 
 interface SessionValue {
   user: User | null
@@ -22,34 +22,32 @@ interface SessionValue {
   reload: () => Promise<void>
   signIn: (method?: SignInMethod) => Promise<boolean>
   signOut: () => Promise<void>
-  deleteAccount: () => Promise<void>
 }
 
 const NONE: Entitlement = { pro: false, source: null, expires_at: null }
 
-/** Apple (iPhone) et Google natifs, proposés à égalité avec la page de connexion (e-mail). */
+/** Apple (iPhone), Google et e-mail, tous dans l'app. */
 async function pickMethod(): Promise<SignInMethod | null> {
   const t = translator(currentLang())
   if (await appleAvailable()) {
-    const methods: SignInMethod[] = googleAvailable ? ['apple', 'google', 'web'] : ['apple', 'web']
-    const labels = googleAvailable ? [t('auth.apple'), t('auth.google'), t('auth.email')] : [t('auth.apple'), t('auth.other')]
+    const methods: SignInMethod[] = googleAvailable ? ['apple', 'google', 'email'] : ['apple', 'email']
+    const labels = methods.map(m => t(`auth.${m}`))
     return new Promise(resolve => ActionSheetIOS.showActionSheetWithOptions(
       { options: [...labels, t('common.cancel')], cancelButtonIndex: labels.length },
       i => resolve(methods[i] ?? null)))
   }
-  if (!googleAvailable) return 'web'
+  if (!googleAvailable) return 'email'
   return new Promise(resolve => Alert.alert(t('common.signIn'), undefined, [
     { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(null) },
-    { text: t('auth.email'), onPress: () => resolve('web') },
+    { text: t('auth.email'), onPress: () => resolve('email') },
     { text: t('auth.google'), onPress: () => resolve('google') },
   ], { cancelable: true, onDismiss: () => resolve(null) }))
 }
 
 async function signInBy(method: SignInMethod): Promise<User | null> {
-  if (method === 'web') return browserSignIn()
-  let user: Awaited<ReturnType<typeof signInWithGoogle>>
+  let result: User | SecondFactor | null
   try {
-    user = await (method === 'google' ? signInWithGoogle() : signInWithApple())
+    result = await (method === 'email' ? askEmail() : method === 'google' ? signInWithGoogle() : signInWithApple())
   } catch (e) {
     if (method !== 'google') throw e
     // Sans message, un refus de Google (client OAuth Android absent, Play Services) ressemblerait à un bouton mort.
@@ -57,7 +55,10 @@ async function signInBy(method: SignInMethod): Promise<User | null> {
     Alert.alert(t('auth.googleFailed'), (e as Error).message)
     return null
   }
-  return user === 'two_factor' ? browserSignIn() : user
+  // Compte protégé seulement par clé d'accès : seule la page de connexion du site sait la vérifier.
+  if (result === 'web') return browserSignIn()
+  if (result && 'challenge' in result) return askCode(result.challenge)
+  return result
 }
 
 const SessionContext = createContext<SessionValue | null>(null)
@@ -99,12 +100,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return !!signed
     },
     signOut: async () => { await apiSignOut(); setUser(null); setEntitlement(NONE); setOffer(null) },
-    // La suppression se confirme sur le site (mot de passe ou connexion Google récente) ; un compte fermé y refuse
-    // ensuite le jeton de l'app, ce qui déconnecte au rechargement.
-    deleteAccount: async () => {
-      await WebBrowser.openBrowserAsync(DELETE_ACCOUNT_URL)
-      await reload()
-    },
   }), [user, entitlement, offer, ready, reload])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

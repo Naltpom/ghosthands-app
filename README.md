@@ -57,4 +57,4 @@ APK de test : `eas build -p android --profile preview`. Store : `eas build -p an
 4. Notifications en temps réel : sujet Pub/Sub avec un abonnement push vers
    `https://music.chapote.fr/api/music/app/billing/google/rtdn?token=<GOOGLE_PLAY_RTDN_TOKEN>`.
 5. Sécurité des données, URL de suppression du compte : `https://music.chapote.fr/account/delete` (dans l'app :
-   Réglages, « Delete account », qui ouvre cette page).
+   Réglages, « Delete account », qui supprime le compte sans quitter l'app).

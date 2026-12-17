@@ -41,7 +41,7 @@ export default function Welcome() {
           <AppleAuthenticationButton onPress={() => void go('apple')} />
         )}
         {googleAvailable && <Button label={t('auth.google')} onPress={() => void go('google')} />}
-        <Button label={t('welcome.go')} kind={apple || googleAvailable ? 'ghost' : undefined} onPress={() => void go('web')} />
+        <Button label={t('welcome.go')} kind={apple || googleAvailable ? 'ghost' : undefined} onPress={() => void go('email')} />
         <Button label={t('welcome.later')} kind="ghost" onPress={() => router.back()} />
       </View>
     </SafeAreaView>

@@ -13,7 +13,6 @@ export const IOS_PRODUCTS = {
 export const APPLE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions'
 export const RETURN_URL = 'ghosthands://auth'
 export const SITE_URL = 'https://music.chapote.fr'
-export const DELETE_ACCOUNT_URL = `${SITE_URL}/account/delete`
 export const CONTACT_EMAIL = 'contact@chapote.fr'
 export const playSubscriptionsUrl = (productId?: string) =>
   `https://play.google.com/store/account/subscriptions?${productId ? `sku=${productId}&` : ''}package=fr.chapote.ghosthands`

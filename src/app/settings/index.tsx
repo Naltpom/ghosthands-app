@@ -55,7 +55,7 @@ function renewal(t: Translate, lang: Lang, expires: string | null, renewing?: bo
 }
 
 export default function Settings() {
-  const { user, entitlement, signIn, signOut, deleteAccount, reload } = useSession()
+  const { user, entitlement, signIn, signOut, reload } = useSession()
   const subscribed = canPlayAll(entitlement)
   const prefs = usePrefs()
   const { t, lang } = useT()
@@ -100,6 +100,7 @@ export default function Settings() {
             <Row label={t('profile.title')} value={t('profile.intro')} onPress={() => router.push('/profile')} />
             <Row label={t('settings.email')} value={user.password_login === false ? t('settings.googleAccount', { email: user.email ?? '' }) : user.email} />
             {user.password_login !== false && <Row label={t('settings.password')} value={t('settings.passwordHint')} onPress={() => router.push('/settings/password')} />}
+            <Row label={t('security.title')} value={t('security.rowHint')} onPress={() => router.push('/settings/security')} />
             <Row label={t('settings.signOut')} onPress={() => void run(signOut)} last />
           </Group>
         )}
@@ -166,7 +167,7 @@ export default function Settings() {
 
         {user && (
           <Group title={t('settings.danger')}>
-            <Row label={t('settings.delete')} value={t('settings.deleteHint')} danger last onPress={() => void deleteAccount()} />
+            <Row label={t('settings.delete')} value={t('settings.deleteHint')} danger last onPress={() => router.push('/settings/delete')} />
           </Group>
         )}
       </ScrollView>
