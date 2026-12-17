@@ -17,7 +17,10 @@ interface Props {
 
 const THUMB = 22
 const span = MAX_PCT - MIN_PCT
-const fractionOf = (pct: number) => (pct - MIN_PCT) / span
+function fractionOf(pct: number): number {
+  'worklet'
+  return (pct - MIN_PCT) / span
+}
 
 /** Barre du tempo, de MIN_PCT à MAX_PCT du tempo d'origine, avec un repère à 100 %. */
 export function TempoBar({ pct, onChange, onPreview }: Props) {
