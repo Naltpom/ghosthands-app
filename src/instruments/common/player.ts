@@ -107,10 +107,10 @@ export class NotePlayer {
   }
 
   /** Une note tout de suite (essai d'un son). */
-  async hit(pitch: number, velocity: number): Promise<void> {
+  async hit(pitch: number, velocity: number, d = 0.6): Promise<void> {
     await this.ctx.resume()
     const now = this.ctx.currentTime
-    this.voiceAt({ t: 0, d: 0.6, pitch, velocity, part: '', backing: false, place: [] }, now, now + 0.6)
+    this.voiceAt({ t: 0, d, pitch, velocity, part: '', backing: false, place: [] }, now, now + d)
   }
 
   release(): void {
