@@ -7,6 +7,7 @@ import { signIn as browserSignIn } from './auth'
 import { googleAvailable, signInWithGoogle } from './google'
 import { DELETE_ACCOUNT_URL } from './config'
 import { translator } from './i18n'
+import type { Offer } from './offer'
 import { currentLang } from './usePrefs'
 
 export type SignInMethod = 'apple' | 'google' | 'web'
@@ -14,6 +15,9 @@ export type SignInMethod = 'apple' | 'google' | 'web'
 interface SessionValue {
   user: User | null
   entitlement: Entitlement
+  /** Offre personnelle en cours (48 h), ou null. */
+  offer: Offer | null
+  dismissOffer: () => Promise<void>
   ready: boolean
   reload: () => Promise<void>
   signIn: (method?: SignInMethod) => Promise<boolean>
@@ -61,17 +65,20 @@ const SessionContext = createContext<SessionValue | null>(null)
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [entitlement, setEntitlement] = useState<Entitlement>(NONE)
+  const [offer, setOffer] = useState<Offer | null>(null)
   const [ready, setReady] = useState(false)
 
   const reload = useCallback(async () => {
     try {
-      if (!(await hasSession())) { setUser(null); setEntitlement(NONE); return }
-      const me = await call<{ user: User; entitlement: Entitlement }>('/api/music/app/me')
+      if (!(await hasSession())) { setUser(null); setEntitlement(NONE); setOffer(null); return }
+      const me = await call<{ user: User; entitlement: Entitlement; offer?: Offer | null }>('/api/music/app/me')
       setUser(me.user)
       setEntitlement(me.entitlement)
+      setOffer(me.offer ?? null)
     } catch {
       setUser(null)
       setEntitlement(NONE)
+      setOffer(null)
     } finally {
       setReady(true)
     }
@@ -80,21 +87,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void reload() }, [reload])
 
   const value = useMemo<SessionValue>(() => ({
-    user, entitlement, ready, reload,
+    user, entitlement, offer, ready, reload,
+    dismissOffer: async () => {
+      setOffer(o => o && { ...o, dismissed: true })
+      await call('/api/music/app/offer/dismiss', { method: 'POST' }).catch(() => {})
+    },
     signIn: async method => {
       const how = method ?? await pickMethod()
       const signed = how && await signInBy(how)
       if (signed) await reload()
       return !!signed
     },
-    signOut: async () => { await apiSignOut(); setUser(null); setEntitlement(NONE) },
+    signOut: async () => { await apiSignOut(); setUser(null); setEntitlement(NONE); setOffer(null) },
     // La suppression se confirme sur le site (mot de passe ou connexion Google récente) ; un compte fermé y refuse
     // ensuite le jeton de l'app, ce qui déconnecte au rechargement.
     deleteAccount: async () => {
       await WebBrowser.openBrowserAsync(DELETE_ACCOUNT_URL)
       await reload()
     },
-  }), [user, entitlement, ready, reload])
+  }), [user, entitlement, offer, ready, reload])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

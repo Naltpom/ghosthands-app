@@ -8,7 +8,6 @@ import { myProfile } from '../../social/api'
 import type { Profile } from '../../social/types'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
-import { Offers } from '../../ui/Offers'
 import { ScreenTitle } from '../../ui/ScreenTitle'
 import { colors, fonts } from '../../ui/theme'
 
@@ -44,7 +43,7 @@ export default function Me() {
               <Text style={styles.name} numberOfLines={1}>{handle ? `@${handle}` : t('me.noHandle')}</Text>
               <Text style={styles.sub} numberOfLines={1}>{profile?.display_name ?? user.email ?? ''}</Text>
             </View>
-            {entitlement.pro ? <Text style={styles.pro}>PRO</Text> : entitlement.plan === 'player' ? <Text style={styles.pro}>PLAYER</Text> : null}
+            {!!entitlement.plan && <Text style={styles.pro}>{t(`tier.badge.${entitlement.plan}`)}</Text>}
           </View>
         ) : (
           <View style={[styles.card, { flexDirection: 'column', alignItems: 'stretch' }]}>
@@ -58,7 +57,7 @@ export default function Me() {
               <Text style={styles.h2} accessibilityRole="header">{t('me.offers')}</Text>
               <Text style={styles.sub}>{t('pro.sub')}</Text>
             </View>
-            <Offers tier="player" />
+            <Button label={t('me.seePlans')} onPress={() => router.push('/pro')} />
           </View>
         )}
         <View style={styles.group}>
