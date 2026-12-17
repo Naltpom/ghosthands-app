@@ -129,9 +129,24 @@ export function formatTime(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export const MIN_RATE = 0.3
-export function clampBpm(bpm: number, base: number): number {
-  return Math.round(Math.min(base, Math.max(base * MIN_RATE, bpm)))
+export const MIN_PCT = 10
+export const MAX_PCT = 190
+export const PCT_STEP = 5
+
+/** Pourcentage du tempo d'origine, entier entre MIN_PCT et MAX_PCT. */
+export function clampPct(pct: number): number {
+  return Math.round(Math.min(MAX_PCT, Math.max(MIN_PCT, pct)))
+}
+
+/** Pourcentage le plus proche d'une position sur la barre (0 à gauche, 1 à droite), par pas de PCT_STEP. */
+export function pctAt(fraction: number): number {
+  'worklet'
+  const f = Math.min(1, Math.max(0, fraction))
+  return Math.round((MIN_PCT + f * (MAX_PCT - MIN_PCT)) / PCT_STEP) * PCT_STEP
+}
+
+export function bpmAt(base: number, pct: number): number {
+  return Math.round((base * pct) / 100)
 }
 
 /** Instant visé sur une barre qui va de `start` à `total`, borné à la partie jouable `start`–`end`. */

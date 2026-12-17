@@ -1,8 +1,8 @@
 import type { Key } from '../lib/i18n.ts'
 import type { NoteRow } from '../lib/practice.ts'
-import type { Note, PartMode } from './common/notes.ts'
+import type { Note, Part, PartMode } from './common/notes.ts'
 import { GUITAR_MODES, guitarNotes } from './guitar/model.ts'
-import { HAND_COLORS, PIANO_MODES, pianoNotes } from './piano/model.ts'
+import { pianistsOf, pianoModes, pianoParts, pianoNotes } from './piano/model.ts'
 import { VIOLIN_MODES, violinNotes } from './violin/model.ts'
 
 /** Clés d'instrument de l'API (catalogue, partitions, préférences). */
@@ -26,7 +26,7 @@ export function isInstrument(key: string): key is InstrumentKey {
   return (INSTRUMENT_KEYS as string[]).includes(key)
 }
 
-export interface Part { id: string; label: Key; color: string }
+export type { Part }
 
 /**
  * Instruments à hauteur : lecture des notes, parties (qui joue quoi), ce qu'on peut travailler, et pour l'éditeur la
@@ -42,13 +42,15 @@ export interface PitchedModel {
   hands: [string, string]
   /** Première note de la fenêtre de l'éditeur à l'ouverture. */
   start: number
+  /** Parties et choix propres à un morceau (piano à plusieurs pianistes) ; sinon `parts` et `modes`. */
+  partsOf?: (notes: Note[]) => { parts: Part[]; modes: PartMode[] }
 }
 export type PitchedKey = Exclude<InstrumentKey, 'batterie'>
 
 export const PITCHED: Record<PitchedKey, PitchedModel> = {
   piano: {
-    notes: pianoNotes, modes: PIANO_MODES, range: [21, 108], split: 60, start: 60, hands: ['LH', 'RH'],
-    parts: [{ id: 'LH', label: 'hand.LH', color: HAND_COLORS.LH }, { id: 'RH', label: 'hand.RH', color: HAND_COLORS.RH }],
+    notes: pianoNotes, modes: pianoModes(1), range: [21, 108], split: 60, start: 60, hands: ['LH', 'RH'], parts: pianoParts(1),
+    partsOf: notes => { const n = pianistsOf(notes); return { parts: pianoParts(n), modes: pianoModes(n) } },
   },
   guitare: {
     notes: guitarNotes, modes: GUITAR_MODES, range: [40, 88], split: 52, start: 52, hands: ['bass', 'melody'],
@@ -58,6 +60,10 @@ export const PITCHED: Record<PitchedKey, PitchedModel> = {
     notes: violinNotes, modes: VIOLIN_MODES, range: [55, 103], split: 0, start: 67, hands: ['violin', 'violin'],
     parts: [{ id: 'violin', label: 'part.violin', color: '#38BDF8' }],
   },
+}
+
+export function partsFor(model: PitchedModel, notes: Note[]): { parts: Part[]; modes: PartMode[] } {
+  return model.partsOf?.(notes) ?? { parts: model.parts, modes: model.modes }
 }
 
 export function isPitched(key: string): key is PitchedKey {

@@ -6,6 +6,7 @@ import { fetchCatalog, type SheetSummary } from '../../lib/catalog'
 import { useSession } from '../../lib/session'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
+import { OfferPill } from '../../ui/OfferPill'
 import { SongThumb } from '../../ui/SongThumb'
 import { ScreenTitle } from '../../ui/ScreenTitle'
 import { colors, fonts } from '../../ui/theme'
@@ -86,10 +87,11 @@ export default function Catalog() {
         ListHeaderComponent={
           <View style={{ gap: 16 }}>
             <ScreenTitle title="Ghost Hands">
-              {entitlement.pro
-                ? <Text style={styles.pro} accessibilityLabel="Pro">PRO</Text>
+              {entitlement.plan
+                ? <Text style={styles.pro} onPress={() => router.push('/pro')}>{t(`tier.badge.${entitlement.plan}`)}</Text>
                 : <Button label={t('common.goPro')} kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
             </ScreenTitle>
+            <OfferPill />
             <View style={styles.search}>
               <Icon name="search" size={18} color={colors.mute} />
               <TextInput value={query} onChangeText={setQuery} placeholder={t('catalog.searchHint')} placeholderTextColor={colors.mute}

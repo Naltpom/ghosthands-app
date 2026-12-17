@@ -25,10 +25,9 @@ export interface PianoScene {
   beatsPerBar: number
 }
 
-export const PIANO_PARTS = ['LH', 'RH']
 const VISIBLE_REAL_SECONDS = 2.6
 const FLASH_REAL_SECONDS = 0.35
-const HANDS = PIANO_PARTS.map(p => HAND_COLORS[p])
+const HANDS = HAND_COLORS
 const WHITES: number[] = []
 const BLACKS: number[] = []
 for (let p = PIANO_LOW; p <= PIANO_HIGH; p++) (isBlack(p) ? BLACKS : WHITES).push(p)

@@ -84,7 +84,7 @@ export default function Settings() {
               <Text style={styles.name} numberOfLines={1}>{user.name || t('settings.yourAccount')}</Text>
               <Text style={styles.rowValue} numberOfLines={1}>{user.email}</Text>
             </View>
-            {subscribed && <Text style={styles.pro}>PRO</Text>}
+            {!!entitlement.plan && <Text style={styles.pro}>{t(`tier.badge.${entitlement.plan}`)}</Text>}
           </View>
         ) : (
           <View style={styles.signedOut}>
@@ -106,9 +106,9 @@ export default function Settings() {
         )}
 
         <Group title={t('settings.subscription')}>
-          <Row label={t(subscribed ? 'settings.pro' : 'settings.free')}
+          <Row label={t(entitlement.plan === 'creator' ? 'settings.pro' : entitlement.plan === 'player' ? 'settings.player' : 'settings.free')}
             value={subscribed ? (entitlement.source === 'gift' ? t('settings.gift') : entitlement.source === 'web' ? t('settings.fromWeb') : renewal(t, lang, entitlement.expires_at, entitlement.renewing)) : t('settings.freeHint')}
-            onPress={subscribed ? undefined : () => router.push('/pro')} right={subscribed ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
+            onPress={() => router.push('/pro')} right={subscribed ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
           {subscribed && <Row label={t('settings.manage')} value={t(entitlement.source === 'web' ? 'settings.manageWeb' : entitlement.source === 'apple' ? 'settings.manageApple' : 'settings.manageGoogle')} onPress={manage} />}
           <Row label={t('settings.restore')} last onPress={() => void run(async () => {
             if (!user && !(await signIn())) return

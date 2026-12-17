@@ -11,7 +11,7 @@ import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { SongThumb } from '../../ui/SongThumb'
 import { colors, fonts } from '../../ui/theme'
-import { countByPart, INSTRUMENTS, isInstrument, isPitched, PITCHED } from '../../instruments'
+import { countByPart, INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED, type Part } from '../../instruments'
 import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
 import { Versions } from '../../social/ui/Versions'
@@ -33,11 +33,13 @@ export default function Song() {
     if (!data) return []
     if (!isPitched(key)) {
       const counts = countByLimb(buildHits(data.notes))
-      return LIMBS.map(l => ({ id: l, label: `limb.${l}` as Key, color: LIMB_COLORS[l], count: counts[l] }))
+      return LIMBS.map((l): Part & { count: number } => ({ id: l, label: `limb.${l}` as Key, color: LIMB_COLORS[l], count: counts[l] }))
     }
     const model = PITCHED[key]
-    const counts = countByPart(model.notes(data.notes), model.parts)
-    return model.parts.map(p => ({ ...p, count: counts[p.id] }))
+    const notes = model.notes(data.notes)
+    const { parts: list } = partsFor(model, notes)
+    const counts = countByPart(notes, list)
+    return list.map(p => ({ ...p, count: counts[p.id] }))
   }, [data, key])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
   const total = data ? data.full_duration ?? data.duration : 0
@@ -75,7 +77,7 @@ export default function Song() {
                 <View style={styles.legend}>
                   {parts.map(p => (
                     <View key={p.id} style={styles.legendItem}>
-                      <Text style={styles.legendLabel} numberOfLines={1}>{t(p.label)}</Text>
+                      <Text style={styles.legendLabel} numberOfLines={1}>{t(p.label, p.params)}</Text>
                       <Text style={[styles.legendCount, { color: p.color }]}>{p.count}</Text>
                     </View>
                   ))}
@@ -128,8 +130,8 @@ const styles = StyleSheet.create({
   hint: { color: colors.mute, fontSize: 13 },
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   bar: { flexDirection: 'row', gap: 3, height: 10 },
-  legend: { flexDirection: 'row', gap: 8 },
-  legendItem: { flex: 1, minWidth: 0 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 8 },
+  legendItem: { flexGrow: 1, flexBasis: '22%', minWidth: 0 },
   legendLabel: { color: colors.mute, fontSize: 13 },
   legendCount: { fontSize: 15, fontWeight: '700' },
   preview: { borderRadius: 12, borderWidth: 1, borderColor: colors.accent, padding: 14 },
