@@ -1,5 +1,5 @@
 import { call } from '../lib/api.ts'
-import type { Comment, Conversation, Friends, Inbox, Page, Post, Profile, PublicProfile, ReportKind, Author } from './types.ts'
+import type { Comment, Conversation, Friends, Inbox, Page, Post, Profile, PublicProfile, ReportKind, Author, Motive } from './types.ts'
 
 const APP = '/api/music/app'
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -25,8 +25,8 @@ export const listComments = (id: number, before?: number) => call<{ items: Comme
 export const addComment = (id: number, body: string) => call<Comment>(`${APP}/community/${id}/comments`, json('POST', { body }))
 export const deleteComment = (id: number) => call<void>(`${APP}/comments/${id}`, { method: 'DELETE' })
 
-export const report = (kind: ReportKind, target: number | string, reason = '') =>
-  call<void>(`${APP}/reports`, json('POST', { kind, reason, ...(typeof target === 'string' ? { handle: target } : { target_id: target }) }))
+export const report = (kind: ReportKind, target: number | string, motive: Motive, reason = '') =>
+  call<void>(`${APP}/reports`, json('POST', { kind, motive, reason, ...(typeof target === 'string' ? { handle: target } : { target_id: target }) }))
 export const block = (handle: string) => call<void>(`${APP}/blocks/${h(handle)}`, { method: 'PUT' })
 export const unblock = (handle: string) => call<void>(`${APP}/blocks/${h(handle)}`, { method: 'DELETE' })
 export const listBlocks = () => call<{ users: Author[] }>(`${APP}/blocks`).then(d => d.users)

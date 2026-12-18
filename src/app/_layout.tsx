@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SessionProvider } from '../lib/session'
 import { PushBridge } from '../push/PushBridge'
+import { MoreSheetHost } from '../social/ui/MoreSheet'
 import { colors } from '../ui/theme'
 
 export default function RootLayout() {
@@ -25,6 +26,7 @@ export default function RootLayout() {
             <Stack.Screen name="compose/import" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="compose/submit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           </Stack>
+          <MoreSheetHost />
         </SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

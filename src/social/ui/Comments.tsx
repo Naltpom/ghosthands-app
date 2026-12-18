@@ -43,12 +43,7 @@ export function Comments({ postId, onCount }: { postId: number; onCount?: (delta
     } finally { setBusy(false) }
   }
 
-  const remove = (c: Comment) => Alert.alert(t('social.delete'), undefined, [
-    { text: t('social.cancel'), style: 'cancel' },
-    { text: t('social.delete'), style: 'destructive', onPress: () => {
-      deleteComment(c.id).then(() => { setItems(prev => prev.filter(x => x.id !== c.id)); onCount?.(-1) }, () => Alert.alert(t('common.error')))
-    } },
-  ])
+  const remove = (c: Comment) => deleteComment(c.id).then(() => { setItems(prev => prev.filter(x => x.id !== c.id)); onCount?.(-1) })
 
   return (
     <View style={{ gap: 10 }}>
@@ -71,8 +66,8 @@ export function Comments({ postId, onCount }: { postId: number; onCount?: (delta
             <Text style={styles.body}>{c.body}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={c.mine ? t('social.delete') : t('social.more')} hitSlop={10}
-            onPress={() => (c.mine ? remove(c) : openMoreMenu(t, { kind: 'comment', id: c.id, handle: c.author.handle },
-              () => setItems(prev => prev.filter(x => x.author.handle !== c.author.handle)), c.can_delete ? () => remove(c) : undefined))}>
+            onPress={() => openMoreMenu({ kind: 'comment', id: c.id, handle: c.author.handle, mine: c.mine },
+              () => setItems(prev => prev.filter(x => x.author.handle !== c.author.handle)), c.can_delete ? () => remove(c) : undefined)}>
             <Icon name={c.mine ? 'trash' : 'more'} size={18} color={colors.mute} />
           </Pressable>
         </View>

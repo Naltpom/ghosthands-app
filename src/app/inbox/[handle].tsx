@@ -54,7 +54,7 @@ export default function Chat() {
   const answer = (yes: boolean) => answerRequest(handle, yes).then(() => (yes ? load() : router.back()), () => Alert.alert(t('common.error')))
 
   const bubble = ({ item }: { item: Message }) => (
-    <Pressable onLongPress={() => !item.mine && !item.hidden && openMoreMenu(t, { kind: 'message', id: item.id, handle }, () => router.back())}
+    <Pressable onLongPress={() => !item.mine && !item.hidden && openMoreMenu({ kind: 'message', id: item.id, handle }, () => router.back())}
       style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>
       {item.hidden ? <Text style={styles.hidden}>{t('inbox.hidden')}</Text> : (
         <>
@@ -82,7 +82,7 @@ export default function Chat() {
             <Text style={styles.sub}>{conv.with.display_name}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
-            onPress={() => openMoreMenu(t, { kind: 'profile', handle }, () => router.back())}>
+            onPress={() => openMoreMenu({ kind: 'profile', handle }, () => router.back())}>
             <Icon name="more" size={24} color={colors.mute} />
           </Pressable>
         </View>

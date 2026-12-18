@@ -49,7 +49,7 @@ export default function UserPage() {
         <BackButton />
         {p.relation !== 'self' && (
           <Pressable accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
-            onPress={() => openMoreMenu(t, { kind: 'profile', handle: p.handle }, () => router.back())}>
+            onPress={() => openMoreMenu({ kind: 'profile', handle: p.handle }, () => router.back())}>
             <Icon name="more" size={24} color={colors.mute} />
           </Pressable>
         )}
