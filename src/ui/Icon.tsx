@@ -40,6 +40,13 @@ const PATHS = {
   note: { d: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', stroke: true },
   mic: { d: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', stroke: true },
   user: { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1.4-3.3 4.2-5 7.5-5s6.1 1.7 7.5 5', stroke: true },
+  note: { d: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', stroke: true },
+  bolt: { d: 'M13 2L4 14h7l-1 8 9-12h-7z', stroke: true },
+  skull: { d: 'M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM9.5 11h.01M14.5 11h.01M10 19v2M14 19v2', stroke: true },
+  timer: { d: 'M12 9v4l3 2M9 2h6M12 2v3M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', stroke: true },
+  help: { d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01', stroke: true },
+  retry: { d: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4', stroke: true },
+  starFill: { d: 'M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z', stroke: false },
 } as const
 
 export type IconName = keyof typeof PATHS

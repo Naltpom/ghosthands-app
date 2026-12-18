@@ -1,8 +1,6 @@
 import { call } from '../lib/api'
+import type { Board } from './board'
 import type { Level } from './model'
-
-export interface BoardEntry { rank: number | null; handle: string | null; score: number; stars: number | null; mine: boolean }
-export interface Board { level: Level; top: BoardEntry[]; me: BoardEntry | null }
 
 const path = (id: number) => `/api/music/app/sheets/${id}/game`
 
