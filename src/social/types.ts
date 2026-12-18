@@ -30,3 +30,6 @@ export interface Conversation { with: Author; state: ThreadState; messages: Mess
 export interface Friends { friends: Author[]; incoming: Author[]; outgoing: Author[] }
 
 export type ReportKind = 'post' | 'comment' | 'message' | 'profile'
+
+export const MOTIVES = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'copyright', 'impersonation', 'other'] as const
+export type Motive = typeof MOTIVES[number]
