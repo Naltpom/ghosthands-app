@@ -47,7 +47,7 @@ export default function CommunitySong() {
         )}
         {!post.mine && (
           <Pressable accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
-            onPress={() => openMoreMenu({ kind: 'post', id: post.id, handle: author?.handle }, () => router.back())}>
+            onPress={() => openMoreMenu({ kind: 'post', id: post.id, handle: author?.handle, image: !!post.image }, () => router.back())}>
             <Icon name="more" size={22} color={colors.mute} />
           </Pressable>
         )}

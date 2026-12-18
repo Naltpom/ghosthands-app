@@ -1,6 +1,7 @@
 import type { ReportKind } from '../types'
 
-export interface MoreTarget { kind: ReportKind; id?: number; handle?: string | null; mine?: boolean }
+/** `image` : la publication a une image, signalable à part. */
+export interface MoreTarget { kind: ReportKind; id?: number; handle?: string | null; mine?: boolean; image?: boolean }
 export interface MoreRequest { target: MoreTarget; onBlocked?: () => void; onDelete?: () => unknown }
 
 let show: ((r: MoreRequest) => void) | null = null
