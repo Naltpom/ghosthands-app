@@ -11,6 +11,8 @@ export type Cell = [number, number, number, number?, number?]
 export interface Draft {
   /** Clé d'instrument de l'API ; batterie par défaut. */
   instrument?: string
+  /** Son choisi par l'auteur (src/sounds/registry.ts) ; `null` ou absent = son par défaut. */
+  sound?: string | null
   title: string
   bpm: number
   beats_per_bar: number
@@ -206,6 +208,6 @@ export function toSheetNotes(d: Draft & { id?: number }, barsLabel = (a: number,
   }
   return {
     id: d.id ?? 0, title: d.title, composer: null, instrument, duration, bpm: d.bpm,
-    time_signature: `${d.beats_per_bar}/4`, sections, tempos: [[0, d.bpm]], notes, full: true,
+    time_signature: `${d.beats_per_bar}/4`, sections, tempos: [[0, d.bpm]], notes, full: true, sound: d.sound ?? null,
   }
 }

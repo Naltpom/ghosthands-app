@@ -55,6 +55,14 @@ export class NotePlayer {
     if (this.backing === this.bank) this.backingBuffers = this.buffers
   }
 
+  /** Autre jeu d'échantillons ; les notes suivantes le prennent, celles qui sonnent finissent avec l'ancien. */
+  async setBank(bank: SampleBank): Promise<void> {
+    if (bank === this.bank) return
+    const buffers = bank === this.backing ? this.backingBuffers : await Promise.all(bank.files.map(f => this.ctx.decodeAudioData(f)))
+    this.bank = bank
+    this.buffers = buffers
+  }
+
   get playing(): boolean {
     return this.timer !== null
   }

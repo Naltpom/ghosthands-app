@@ -93,6 +93,13 @@ export function MySongs() {
               <Text style={styles.createSub}>{t('import.entrySub')}</Text>
             </View>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/compose/midi')} style={({ pressed }) => [styles.create, pressed && { opacity: 0.85 }]}>
+            <View style={styles.plus}><Icon name="note" size={22} color={colors.bg} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.createTitle}>{t('midi.entry')}</Text>
+              <Text style={styles.createSub}>{t('midi.entrySub')}</Text>
+            </View>
+          </Pressable>
         </View>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=create')} style={styles.lapsed}>
