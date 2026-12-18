@@ -7,12 +7,15 @@ export const HIT_SHARE = 0.8
 const BURST = 0.28
 const PRESS = 0.18
 
-/** Une image du jeu ; `ts`, `ls`, `ms` : début, couloir et note (0 à jouer, 1 parfait, 2 bien, 3 manqué) de chaque tuile. */
+/** Une image du jeu ; `ts`, `ls`, `ms` : début, couloir et note (0 à jouer, 1 parfait, 2 bien, 3 manqué, 4 tenue lâchée) de chaque tuile. */
 export interface GameScene {
   now: number
   ts: number[]
   ls: number[]
   ms: number[]
+  /** Durée à tenir de chaque tuile (0 : simple touche) et la plus longue, qui borne la recherche. */
+  ds: number[]
+  maxD: number
   /** Dernier toucher de chaque couloir (heure du morceau). */
   pressed: number[]
   /** Secondes du morceau visibles au-dessus de la ligne. */
@@ -24,12 +27,12 @@ export interface GameScene {
 /** Couloirs où tombent les fantômes : une traîne qui s'efface vers le haut, une tête lumineuse, un éclat quand on la touche. */
 export function drawGame(canvas: SkCanvas, s: GameScene): void {
   'worklet'
-  const { now: t, ts, ls, ms, pressed, span, width, height } = s
+  const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height } = s
   const laneW = width / LANE_COUNT
   const hitY = height * HIT_SHARE
   const headH = Math.min(laneW * 0.42, 44)
   const tileW = laneW * 0.7
-  const trail = Math.min(laneW * 1.3, height * 0.22)
+  const ghostTrail = Math.min(laneW * 1.3, height * 0.22)
   const ringR = Math.min(laneW * 0.32, 34)
   const yOf = (at: number) => hitY - ((at - t) / span) * hitY
   const fill = Skia.Paint()
@@ -71,13 +74,45 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
   let hi = ts.length
   while (lo < hi) {
     const mid = (lo + hi) >> 1
-    if (ts[mid] < t - 0.6) lo = mid + 1
+    if (ts[mid] < t - 0.6 - maxD) lo = mid + 1
     else hi = mid
   }
   for (let i = lo; i < ts.length && ts[i] <= t + span; i++) {
     const lane = ls[i]
     const cx = lane * laneW + laneW / 2
     const mark = ms[i] ?? 0
+    const d = ds[i] ?? 0
+    const end = ts[i] + d
+    if (d > 0 && end > t) {
+      const hit = mark === 1 || mark === 2
+      const top = Math.max(0, yOf(end))
+      const from = hit || mark === 4 ? hitY : Math.min(height, yOf(ts[i]))
+      if (from > top) {
+        const live = hit || mark === 0
+        const bar = Skia.Paint()
+        bar.setAntiAlias(true)
+        bar.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, top), Skia.Point(0, from),
+          [Skia.Color('rgba(0,0,0,0)'), Skia.Color(live ? LANE_COLORS[lane] : '#475569')], [0, 0.25], TileMode.Clamp))
+        bar.setAlphaf(hit ? 0.85 : live ? 0.55 : 0.3)
+        const w = tileW * 0.42
+        canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - w / 2, top, w, from - top), w / 2, w / 2), bar)
+      }
+      if (hit) {
+        const glow = Skia.Paint()
+        glow.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), ringR * 2,
+          [Skia.Color(LANE_COLORS[lane]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
+        glow.setAlphaf(0.5 + 0.2 * Math.sin(t * 18))
+        canvas.drawCircle(cx, hitY, ringR * 2, glow)
+        continue
+      }
+    }
+    if (ts[i + 1] === ts[i] && !mark && !ms[i + 1]) {
+      const y = yOf(ts[i])
+      const x2 = ls[i + 1] * laneW + laneW / 2
+      fill.setColor(Skia.Color('rgba(238,241,248,0.35)'))
+      canvas.drawRect(Skia.XYWHRect(Math.min(cx, x2), y - 1.5, Math.abs(x2 - cx), 3), fill)
+    }
+    if (mark === 4) continue
     if (mark === 1 || mark === 2) {
       const age = t - ts[i]
       if (age < -0.15 || age > BURST) continue
@@ -94,14 +129,17 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
       continue
     }
     const y = yOf(ts[i])
+    const trail = d > 0 ? 0 : ghostTrail
     if (y - trail > height) continue
     const missed = mark === 3
     const color = missed ? '#475569' : LANE_COLORS[lane]
-    const tail = Skia.Paint()
-    tail.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, y - trail), Skia.Point(0, y),
-      [Skia.Color('rgba(0,0,0,0)'), Skia.Color(color)], null, TileMode.Clamp))
-    tail.setAlphaf(missed ? 0.25 : 0.45)
-    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - tileW / 2, y - trail, tileW, trail), tileW / 2, tileW / 2), tail)
+    if (trail > 0) {
+      const tail = Skia.Paint()
+      tail.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, y - trail), Skia.Point(0, y),
+        [Skia.Color('rgba(0,0,0,0)'), Skia.Color(color)], null, TileMode.Clamp))
+      tail.setAlphaf(missed ? 0.25 : 0.45)
+      canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - tileW / 2, y - trail, tileW, trail), tileW / 2, tileW / 2), tail)
+    }
     fill.setColor(Skia.Color(color))
     fill.setAlphaf(missed ? 0.5 : 1)
     canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - tileW / 2, y - headH / 2, tileW, headH), headH / 2, headH / 2), fill)

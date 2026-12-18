@@ -10,24 +10,31 @@ interface Props {
   marks: SharedValue<number[]>
   presses: SharedValue<number[]>
   clock: Clock
+  /** Position imposée (speedrun : index de la tuile à toucher) à la place de l'heure du morceau. */
+  at?: SharedValue<number>
   span: number
   width: number
   height: number
 }
 
-export function GameStage({ taps, marks, presses, clock, span, width, height }: Props) {
+export function GameStage({ taps, marks, presses, clock, at, span, width, height }: Props) {
   const times = useSharedValue<number[]>([])
   const lanes = useSharedValue<number[]>([])
-  const now = useSongNow(clock)
+  const lengths = useSharedValue<number[]>([])
+  const maxD = useSharedValue(0)
+  const songNow = useSongNow(clock)
+  const now = at ?? songNow
   useEffect(() => {
     times.value = taps.map(t => t.t)
     lanes.value = taps.map(t => t.lane)
-  }, [taps, times, lanes])
+    lengths.value = taps.map(t => t.d)
+    maxD.value = taps.reduce((m, t) => Math.max(m, t.d), 0)
+  }, [taps, times, lanes, lengths, maxD])
 
   const picture = useDerivedValue(() => {
     'worklet'
     return createPicture(canvas => drawGame(canvas, {
-      now: now.value, ts: times.value, ls: lanes.value, ms: marks.value, pressed: presses.value, span, width, height,
+      now: now.value, ts: times.value, ls: lanes.value, ms: marks.value, ds: lengths.value, maxD: maxD.value, pressed: presses.value, span, width, height,
     }), { width, height })
   })
 

@@ -21,8 +21,8 @@ const PERKS: Record<Tier, Key[]> = {
 const SOURCE = { google: 'pro.manageGoogle', apple: 'pro.manageApple', web: 'pro.fromWeb', gift: 'pro.gift' } as const
 
 /** Ce qui amène à l'abonnement, pour le titre : la fenêtre s'ouvre quand on en a besoin, jamais au lancement. */
-const WHY: Record<string, Key> = { create: 'pro.why.create', song: 'pro.why.song', remix: 'pro.why.remix' }
-const TIER_FOR: Record<string, Tier> = { create: 'creator', remix: 'creator', song: 'player' }
+const WHY: Record<string, Key> = { create: 'pro.why.create', song: 'pro.why.song', remix: 'pro.why.remix', game: 'pro.why.game' }
+const TIER_FOR: Record<string, Tier> = { create: 'creator', remix: 'creator', song: 'player', game: 'player' }
 
 /** Abonnements Joueur et Créateur : onglets et prix en haut, avantages du niveau affiché dessous, bouton fixé en bas
  * avec le prix après l'essai ou la remise. Le niveau en cours se gère dans sa boutique ; un Créateur peut passer

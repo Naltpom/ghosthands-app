@@ -16,12 +16,15 @@ l'admin de music.chapote.fr (onglet Propositions).
 Un morceau se partage par lien (`music.chapote.fr/g/<jeton>`, ouvert dans l'app par `ghosthands://shared/<jeton>`) et se
 remixe (copie dans « My songs », Pro). Onglet « Community » : les publications (likes Top/New) et les élus du jour.
 
-Jeu de rythme (`src/game/`, écran `/game/[id]`, icône manette sur la fiche d'un morceau) : ouvert à tous, connecté ou
-non. Les notes de l'élève deviennent des fantômes qui tombent sur quatre couloirs (batterie : par famille d'élément ;
-autres instruments : le couloir suit le contour de la mélodie) ; trois niveaux qui espacent plus ou moins les tuiles.
-Chaque touche réussie joue la vraie note, le reste du morceau est joué par l'app. Score, séries (multiplicateur jusqu'à
-×4), étoiles, record sur le téléphone, classement par morceau et niveau (`/api/music/app/sheets/{id}/game`, contrat
-dans `docs/GHOSTHANDS_SOCIAL.md` de ChatBot_SASS).
+Jeu de rythme (`src/game/`, écran `/game/[id]`, icône manette sur la fiche d'un morceau) : les notes de l'élève
+deviennent des fantômes qui tombent sur quatre couloirs (batterie : par famille d'élément ; autres instruments : le
+couloir suit le contour de la mélodie). Modes : Facile et Normal (ouverts à tous, connecté ou non), Difficile (accords à
+deux doigts, touches pendant une note tenue ; abonnés, une partie gratuite par jour sinon), Deathmatch (Difficile, la
+première erreur termine la partie) et Speedrun (jusqu'à 100 tuiles sans tempo, elles descendent à chaque touche, au
+chrono, +1 s par erreur), ces deux derniers pour les abonnés. Une note longue devient une tuile à tenir. Chaque touche
+réussie joue la vraie note, le reste du morceau est joué par l'app. Score, séries (jusqu'à ×4), étoiles, record sur le
+téléphone, classement par morceau et mode (`/api/music/app/sheets/{id}/game`, contrat dans `docs/GHOSTHANDS_SOCIAL.md`
+de ChatBot_SASS).
 
 Réseau social (`src/social/` : client d'API, types, textes, composants ; contrat dans `docs/GHOSTHANDS_SOCIAL.md` de
 ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaires, signaler et bloquer, amis et
