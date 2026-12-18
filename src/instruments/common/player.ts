@@ -25,6 +25,23 @@ const BACKING_GAIN = 0.45
 
 interface Voice { source: AudioBufferSourceNode; gain: GainNode; end: number }
 
+/** Échantillon d'une case de la banque et la note où il sonne juste. */
+interface Sample { buffer: AudioBuffer; root: number }
+
+/**
+ * Décode une banque ; une case dont le fichier ne se décode pas prend l'échantillon voisin le plus proche, pour
+ * qu'un seul son raté ne bloque pas tout le morceau.
+ */
+async function decodeBank(ctx: AudioContext, bank: SampleBank): Promise<Sample[]> {
+  const decoded = await Promise.all(bank.files.map(f => ctx.decodeAudioData(f).catch(() => null)))
+  const ok = decoded.flatMap((buffer, i) => (buffer ? [{ buffer, root: bank.low + i * bank.step }] : []))
+  if (!ok.length) throw new Error('no sample decoded')
+  return decoded.map((_, i) => {
+    const pitch = bank.low + i * bank.step
+    return ok.reduce((best, s) => (Math.abs(s.root - pitch) < Math.abs(best.root - pitch) ? s : best))
+  })
+}
+
 /**
  * Lecteur d'un instrument à hauteur : chaque note est programmée sur l'horloge audio un peu en avance ; les notes
  * qui sonnent encore sont coupées en douceur à la pause.
@@ -32,8 +49,8 @@ interface Voice { source: AudioBufferSourceNode; gain: GainNode; end: number }
 export class NotePlayer {
   private ctx = new AudioContext()
   private out = outputBus(this.ctx)
-  private buffers: AudioBuffer[] = []
-  private backingBuffers: AudioBuffer[] = []
+  private buffers: Sample[] = []
+  private backingBuffers: Sample[] = []
   private click: AudioBuffer | null = null
   private voices: Voice[] = []
   private timer: ReturnType<typeof setInterval> | null = null
@@ -48,9 +65,9 @@ export class NotePlayer {
     private endOf: (n: Note) => number = n => n.t + n.d) {}
 
   async load(): Promise<void> {
-    const decode = (files: number[]) => Promise.all(files.map(f => this.ctx.decodeAudioData(f)))
     ;[this.buffers, this.backingBuffers, this.click] = await Promise.all([
-      decode(this.bank.files), this.backing === this.bank ? Promise.resolve([]) : decode(this.backing.files), this.ctx.decodeAudioData(CLICK),
+      decodeBank(this.ctx, this.bank), this.backing === this.bank ? Promise.resolve([]) : decodeBank(this.ctx, this.backing),
+      this.ctx.decodeAudioData(CLICK).catch(() => null),
     ])
     if (this.backing === this.bank) this.backingBuffers = this.buffers
   }
@@ -58,7 +75,7 @@ export class NotePlayer {
   /** Autre jeu d'échantillons ; les notes suivantes le prennent, celles qui sonnent finissent avec l'ancien. */
   async setBank(bank: SampleBank): Promise<void> {
     if (bank === this.bank) return
-    const buffers = bank === this.backing ? this.backingBuffers : await Promise.all(bank.files.map(f => this.ctx.decodeAudioData(f)))
+    const buffers = bank === this.backing ? this.backingBuffers : await decodeBank(this.ctx, bank)
     this.bank = bank
     this.buffers = buffers
   }
@@ -154,8 +171,8 @@ export class NotePlayer {
     const idx = Math.min(buffers.length - 1, Math.max(0, Math.round((n.pitch - bank.low) / bank.step)))
     const source = this.ctx.createBufferSource()
     const gain = this.ctx.createGain()
-    source.buffer = buffers[idx]
-    source.playbackRate.value = Math.pow(2, (n.pitch - (bank.low + idx * bank.step)) / 12)
+    source.buffer = buffers[idx].buffer
+    source.playbackRate.value = Math.pow(2, (n.pitch - buffers[idx].root) / 12)
     const level = bank.gain * Math.min(1, Math.max(0.12, n.velocity / 115)) * (n.backing ? BACKING_GAIN : 1)
     gain.gain.setValueAtTime(level, start)
     gain.gain.setTargetAtTime(0, end, bank.release / 3)

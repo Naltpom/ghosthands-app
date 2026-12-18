@@ -24,6 +24,7 @@ INSTRUMENTS = {
     "violin-strings": (48, 55, 103, 3.4, 3.8, 10),
 }
 STEP = 3
+MIN_BYTES = 2000
 # kit : (programme du canal 10, gain en dB) ; mêmes notes que le kit standard.
 KITS = {"drums-power": (16, -5), "drums-brush": (40, 0)}
 KIT_NOTES = (36, 37, 38, 42, 43, 44, 46, 47, 48, 49, 51)
@@ -58,12 +59,26 @@ def render(data: bytes, total: float, gain: float, out: str) -> None:
                         "-ac", "1", "-ar", "32000", "-b:a", "64k", out], check=True)
 
 
+def transpose(src: str, semitones: int, out: str) -> None:
+    rate = 32000 * 2 ** (semitones / 12)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", f"asetrate={rate:.0f},aresample=32000",
+                    "-ac", "1", "-ar", "32000", "-b:a", "64k", out], check=True)
+
+
 def main():
     for name, (program, lo, hi, hold, total, gain) in INSTRUMENTS.items():
         folder = os.path.join(OUT, name)
         os.makedirs(folder, exist_ok=True)
+        last = None
         for pitch in range(lo, hi + 1, STEP):
-            render(midi(program, pitch, hold), total, gain, os.path.join(folder, f"{pitch}.mp3"))
+            out = os.path.join(folder, f"{pitch}.mp3")
+            render(midi(program, pitch, hold), total, gain, out)
+            # FluidR3_GM n'a pas d'échantillon pour certaines notes aiguës : ffmpeg écrit alors un MP3 sans aucune
+            # trame, que le décodeur d'iOS refuse ; la note est reprise de la dernière note rendue, transposée.
+            if os.path.getsize(out) < MIN_BYTES:
+                transpose(os.path.join(folder, f"{last}.mp3"), pitch - last, out)
+            else:
+                last = pitch
         print(name, len(range(lo, hi + 1, STEP)), "notes")
     for name, (program, gain) in KITS.items():
         folder = os.path.join(OUT, name)

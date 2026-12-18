@@ -11,7 +11,7 @@
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 23,
+      "versionCode": 24,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
@@ -29,7 +29,7 @@
     },
     "ios": {
       "bundleIdentifier": "fr.chapote.ghosthands",
-      "buildNumber": "9",
+      "buildNumber": "10",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "config": {
@@ -120,6 +120,12 @@
       "eas": {
         "projectId": "6b91be7e-73f4-494c-907e-4b15817999db"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6b91be7e-73f4-494c-907e-4b15817999db"
     }
   }
 }

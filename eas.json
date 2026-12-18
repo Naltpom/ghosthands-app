@@ -13,7 +13,8 @@
         "CMAKE_BUILD_PARALLEL_LEVEL": "1",
         "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1",
         "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy": "in-process"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "android": {
@@ -23,7 +24,8 @@
         "CMAKE_BUILD_PARALLEL_LEVEL": "1",
         "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1",
         "ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy": "in-process"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
