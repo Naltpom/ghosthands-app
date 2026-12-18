@@ -10,8 +10,8 @@ export interface ScoreImport {
   composition_id: number | null
   created_at: string
 }
-/** Page à envoyer : fichier local (photo ou PDF). */
-export interface Page { uri: string; name: string; type: 'image/jpeg' | 'image/png' | 'application/pdf' }
+/** Fichier à envoyer : photo ou PDF d'une partition, ou enregistrement audio (`audio/*`). */
+export interface Page { uri: string; name: string; type: string }
 
 const BASE = '/api/music/app/imports'
 
