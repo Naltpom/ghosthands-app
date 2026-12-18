@@ -68,6 +68,14 @@ iOS : `eas build -p ios --profile production`, puis `eas submit -p ios --profile
 interne Expo en distribution automatique), puis `node tools/testflight-beta.mjs <buildNumber> "<what to test>"` pour le
 groupe externe « Bêta » (clé API App Store Connect en base64 dans `ASC_API_KEY_P8_B64`).
 
+## Mise à jour à distance (EAS Update)
+
+Un changement de JavaScript ou d'assets (sons, images) part sans build :
+`eas update --channel production --message "<résumé>"` ; l'app le télécharge au lancement et l'applique au lancement
+suivant. Le canal `production` est celui des builds du store, `preview` celui des APK de test. La version d'exécution
+suit `version` d'`app.json` : un changement natif (paquet natif, plugin, permission, config) exige un build et une
+nouvelle `version`, sinon une mise à jour pourrait viser des builds qui n'ont pas le code natif attendu.
+
 ## À faire dans la Play Console (Nathan)
 
 1. Créer l'app `fr.chapote.ghosthands`.
