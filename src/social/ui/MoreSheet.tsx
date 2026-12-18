@@ -7,12 +7,12 @@ import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icon'
 import { colors, fonts } from '../../ui/theme'
 import { block, report } from '../api'
-import { MOTIVES, type Motive } from '../types'
+import { MOTIVES_BY_KIND, type Motive, type ReportKind } from '../types'
 import { setMoreHost, type MoreRequest } from './more'
 
 type Step = 'menu' | 'delete' | 'report' | 'reported' | 'block'
 
-const KIND_LABEL = { post: 'social.morePost', comment: 'social.moreComment', message: 'social.moreMessage', profile: 'social.moreProfile' } as const
+const KIND_LABEL = { post: 'social.morePost', image: 'social.moreImage', comment: 'social.moreComment', message: 'social.moreMessage', profile: 'social.moreProfile' } as const
 
 function Row({ icon, label, danger, onPress }: { icon: IconName; label: string; danger?: boolean; onPress: () => void }) {
   const color = danger ? colors.danger : colors.text
@@ -40,12 +40,13 @@ export function MoreSheetHost() {
   const [req, setReq] = useState<MoreRequest | null>(null)
   const [step, setStep] = useState<Step>('menu')
   const [motive, setMotive] = useState<Motive | null>(null)
+  const [kind, setKind] = useState<ReportKind>('post')
   const [other, setOther] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    setMoreHost(r => { setReq(r); setStep('menu'); setMotive(null); setOther(''); setBusy(false); setError(false) })
+    setMoreHost(r => { setReq(r); setKind(r.target.kind); setStep('menu'); setMotive(null); setOther(''); setBusy(false); setError(false) })
     return () => setMoreHost(null)
   }, [])
 
@@ -62,7 +63,7 @@ export function MoreSheetHost() {
   const go = (s: Step) => { setError(false); setStep(s) }
 
   const sendReport = () => target && motive && act(
-    () => report(target.kind, target.kind === 'profile' ? handle ?? '' : target.id ?? 0, motive, motive === 'other' ? other.trim() : ''),
+    () => report(kind, kind === 'profile' ? handle ?? '' : target.id ?? 0, motive, motive === 'other' ? other.trim() : ''),
     () => setStep('reported'))
   const doBlock = () => handle && act(() => block(handle), () => { const done = req?.onBlocked; close(); done?.() })
   const doDelete = () => req?.onDelete && act(async () => { await req.onDelete?.() }, close)
@@ -74,7 +75,8 @@ export function MoreSheetHost() {
         <Text style={styles.kicker}>{t(KIND_LABEL[target.kind])}{handle ? ` · @${handle}` : ''}</Text>
         <View style={styles.group}>
           {req?.onDelete && <Row icon="trash" label={t('social.delete')} danger onPress={() => go('delete')} />}
-          {!target.mine && <Row icon="flag" label={t('social.report')} onPress={() => go('report')} />}
+          {!target.mine && <Row icon="flag" label={t(target.image ? 'social.reportSong' : 'social.report')} onPress={() => { setKind(target.kind); setMotive(null); go('report') }} />}
+          {!target.mine && target.image && <Row icon="flag" label={t('social.reportImage')} onPress={() => { setKind('image'); setMotive(null); go('report') }} />}
           {canBlock && <Row icon="block" label={t('social.block', { handle: handle! })} danger onPress={() => go('block')} />}
         </View>
         <Button kind="ghost" label={t('social.cancel')} onPress={close} />
@@ -94,12 +96,12 @@ export function MoreSheetHost() {
         <Text style={styles.title}>{t('social.reportTitle')}</Text>
         <Text style={styles.text}>{t('social.reportText')}</Text>
         <View style={styles.group} accessibilityRole="radiogroup">
-          {MOTIVES.map(m => {
+          {MOTIVES_BY_KIND[kind].map(m => {
             const on = motive === m
             return (
               <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setMotive(m)}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                <Text style={[styles.rowText, { flex: 1 }]}>{t(`social.motive.${m}`)}</Text>
+                <Text style={[styles.rowText, { flex: 1 }]}>{t(kind === 'post' && m === 'sexual' ? 'social.motive.drawing' : `social.motive.${m}`)}</Text>
                 <View style={[styles.radio, on && styles.radioOn]}>{on && <Icon name="check" size={14} color={colors.bg} />}</View>
               </Pressable>
             )

@@ -1,5 +1,5 @@
 import { call } from '../lib/api.ts'
-import type { Comment, Conversation, Friends, Inbox, Page, Post, Profile, PublicProfile, ReportKind, Author, Motive } from './types.ts'
+import type { Comment, Conversation, Friends, Inbox, Page, Post, Profile, PublicProfile, ReportKind, Author, Motive, Sanction } from './types.ts'
 
 const APP = '/api/music/app'
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -40,3 +40,6 @@ export const conversation = (handle: string, before?: number) => call<Conversati
 export const sendMessage = (handle: string, body: string, submissionId?: number) =>
   call<{ state: string }>(`${APP}/messages/${h(handle)}`, json('POST', { body, submission_id: submissionId ?? null }))
 export const answerRequest = (handle: string, accept: boolean) => call<{ state: string }>(`${APP}/messages/${h(handle)}/${accept ? 'accept' : 'decline'}`, { method: 'PUT' })
+
+export const listSanctions = (mark = true) => call<{ items: Sanction[]; unseen: number }>(`${APP}/sanctions${mark ? '' : '?mark=false'}`)
+export const appealSanction = (id: number, body: string) => call<Sanction>(`${APP}/sanctions/${id}/appeal`, json('POST', { body }))
