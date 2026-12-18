@@ -1,7 +1,8 @@
-"""Rend les échantillons des instruments à hauteur (une note toutes les 3 demi-tons) depuis FluidR3_GM (licence MIT).
+"""Rend les échantillons des sons de l'app depuis FluidR3_GM (licence MIT) : instruments à hauteur (une note toutes les
+3 demi-tons) et kits de batterie autres que le kit standard (assets/drums/).
 
   sudo apt-get install fluidsynth fluid-soundfont-gm ffmpeg
-  python3 tools/sounds/render.py            # écrit assets/sounds/<instrument>/<note>.mp3
+  python3 tools/sounds/render.py            # écrit assets/sounds/<son>/<note>.mp3
 """
 import os
 import struct
@@ -10,13 +11,22 @@ import tempfile
 
 SF2 = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "sounds")
-# instrument : (programme GM, première note, dernière note, durée tenue, durée totale, gain en dB)
+# son : (programme GM, première note, dernière note, durée tenue, durée totale, gain en dB)
 INSTRUMENTS = {
     "piano": (0, 21, 108, 2.6, 3.2, 9),
+    "piano-electric": (4, 21, 108, 2.6, 3.2, 13),
+    "piano-harpsichord": (6, 21, 108, 2.0, 2.6, 7),
     "guitar": (24, 40, 88, 2.4, 3.0, 5),
+    "guitar-steel": (25, 40, 88, 2.4, 3.0, 8),
+    "guitar-electric": (27, 40, 88, 2.4, 3.0, 7),
     "violin": (40, 55, 103, 3.4, 3.8, 6),
+    "violin-pizzicato": (45, 55, 103, 0.6, 1.2, 9),
+    "violin-strings": (48, 55, 103, 3.4, 3.8, 10),
 }
 STEP = 3
+# kit : (programme du canal 10, gain en dB) ; mêmes notes que le kit standard.
+KITS = {"drums-power": (16, -5), "drums-brush": (40, 0)}
+KIT_NOTES = (36, 37, 38, 42, 43, 44, 46, 47, 48, 49, 51)
 
 
 def vlq(n: int) -> bytes:
@@ -28,11 +38,24 @@ def vlq(n: int) -> bytes:
     return bytes(out)
 
 
-def midi(program: int, pitch: int, hold: float) -> bytes:
+def midi(program: int, pitch: int, hold: float, channel: int = 0) -> bytes:
     ticks = int(hold * 960)  # 120 noires/min, 480 tics par noire : 960 tics par seconde
-    track = (b"\x00\xC0" + bytes([program]) + b"\x00\x90" + bytes([pitch, 100])
-             + vlq(ticks) + b"\x80" + bytes([pitch, 0]) + vlq(960) + b"\xFF\x2F\x00")
+    track = (bytes([0, 0xC0 | channel, program, 0, 0x90 | channel, pitch, 100])
+             + vlq(ticks) + bytes([0x80 | channel, pitch, 0]) + vlq(960) + b"\xFF\x2F\x00")
     return (b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
+
+
+def render(data: bytes, total: float, gain: float, out: str) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        mid, wav = os.path.join(tmp, "n.mid"), os.path.join(tmp, "n.wav")
+        with open(mid, "wb") as f:
+            f.write(data)
+        subprocess.run(["fluidsynth", "-ni", "-g", "0.9", "-R", "0", "-C", "0", "-F", wav, "-r", "44100", SF2, mid],
+                       check=True, capture_output=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af",
+                        f"silenceremove=start_periods=1:start_threshold=-60dB,atrim=0:{total},"
+                        f"afade=t=out:st={total - 0.25}:d=0.25,volume={gain}dB",
+                        "-ac", "1", "-ar", "32000", "-b:a", "64k", out], check=True)
 
 
 def main():
@@ -40,17 +63,14 @@ def main():
         folder = os.path.join(OUT, name)
         os.makedirs(folder, exist_ok=True)
         for pitch in range(lo, hi + 1, STEP):
-            with tempfile.TemporaryDirectory() as tmp:
-                mid, wav = os.path.join(tmp, "n.mid"), os.path.join(tmp, "n.wav")
-                with open(mid, "wb") as f:
-                    f.write(midi(program, pitch, hold))
-                subprocess.run(["fluidsynth", "-ni", "-g", "0.9", "-R", "0", "-C", "0", "-F", wav, "-r", "44100", SF2, mid],
-                               check=True, capture_output=True)
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af",
-                                f"silenceremove=start_periods=1:start_threshold=-60dB,atrim=0:{total},"
-                                f"afade=t=out:st={total - 0.25}:d=0.25,volume={gain}dB",
-                                "-ac", "1", "-ar", "32000", "-b:a", "64k", os.path.join(folder, f"{pitch}.mp3")], check=True)
+            render(midi(program, pitch, hold), total, gain, os.path.join(folder, f"{pitch}.mp3"))
         print(name, len(range(lo, hi + 1, STEP)), "notes")
+    for name, (program, gain) in KITS.items():
+        folder = os.path.join(OUT, name)
+        os.makedirs(folder, exist_ok=True)
+        for pitch in KIT_NOTES:
+            render(midi(program, pitch, 0.1, channel=9), 1.0, gain, os.path.join(folder, f"{pitch}.mp3"))
+        print(name, len(KIT_NOTES), "notes")
 
 
 if __name__ == "__main__":
