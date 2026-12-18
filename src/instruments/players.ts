@@ -1,25 +1,34 @@
 import { DrumPlayer } from '../lib/drums'
 import type { Hit, SheetNotes } from '../lib/practice'
+import { soundOf } from '../sounds/registry'
 import type { Note } from './common/notes'
 import { NotePlayer, type SampleBank } from './common/player'
-import { GUITAR_BANK } from './guitar/sounds'
+import { GUITAR_SOUNDS } from './guitar/sounds'
 import type { PitchedKey } from './index'
 import { soundingEnd } from './piano/model'
-import { PIANO_BANK } from './piano/sounds'
-import { VIOLIN_BANK } from './violin/sounds'
+import { PIANO_SOUNDS } from './piano/sounds'
+import { VIOLIN_SOUNDS } from './violin/sounds'
 
 export type Player = DrumPlayer | NotePlayer
 
-const BANKS: Record<PitchedKey, SampleBank> = { piano: PIANO_BANK, guitare: GUITAR_BANK, violon: VIOLIN_BANK }
+const SOUNDS: Record<PitchedKey, Record<string, SampleBank>> = { piano: PIANO_SOUNDS, guitare: GUITAR_SOUNDS, violon: VIOLIN_SOUNDS }
+const BACKING = PIANO_SOUNDS.grand
 
-/** Lecteur du bon instrument ; l'accompagnement des instruments à hauteur est joué au piano. */
-export function createPlayer(key: PitchedKey | null, data: SheetNotes, notes: Note[], hits: Hit[], beats: number[]): Player {
-  if (!key) return new DrumPlayer(hits, beats)
+const bankOf = (key: PitchedKey, sound?: string | null) => SOUNDS[key][soundOf(key, sound)]
+
+/** Lecteur du bon instrument et du bon son ; l'accompagnement des instruments à hauteur est joué au piano. */
+export function createPlayer(key: PitchedKey | null, data: SheetNotes, notes: Note[], hits: Hit[], beats: number[], sound?: string | null): Player {
+  if (!key) return new DrumPlayer(hits, beats, soundOf('batterie', sound))
   const pedals = key === 'piano' ? data.pedals ?? [] : []
-  return new NotePlayer(notes, beats, BANKS[key], PIANO_BANK, pedals.length ? n => soundingEnd(n, pedals) : undefined)
+  return new NotePlayer(notes, beats, bankOf(key, sound), BACKING, pedals.length ? n => soundingEnd(n, pedals) : undefined)
 }
 
 /** Lecteur vide de l'éditeur, nourri ensuite par `update`. */
-export function editorPlayer(key: PitchedKey | null): Player {
-  return key ? new NotePlayer([], [], BANKS[key], PIANO_BANK) : new DrumPlayer([], [])
+export function editorPlayer(key: PitchedKey | null, sound?: string | null): Player {
+  return key ? new NotePlayer([], [], bankOf(key, sound), BACKING) : new DrumPlayer([], [], soundOf('batterie', sound))
+}
+
+/** Change de son sans arrêter la lecture. */
+export function changeSound(player: Player, key: PitchedKey | null, sound: string | null): Promise<void> {
+  return player instanceof DrumPlayer ? player.setKit(soundOf('batterie', sound)) : player.setBank(bankOf(key ?? 'piano', sound))
 }

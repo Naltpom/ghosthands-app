@@ -87,7 +87,7 @@ export default function Game() {
 
   useEffect(() => {
     if (!data || !score) return
-    const p = createPlayer(score.pitched, data, [], [], [])
+    const p = createPlayer(score.pitched, data, [], [], [], data.sound)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setError(true))

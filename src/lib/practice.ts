@@ -23,6 +23,8 @@ export interface SheetNotes {
   strings?: number[]
   /** Piano : pédale de résonance [[t0, t1]]. */
   pedals?: [number, number][]
+  /** Son choisi par l'auteur d'une composition (src/sounds/registry.ts) ; absent = son par défaut. */
+  sound?: string | null
 }
 
 export interface Hit { t: number; lane: number; limb: Limb; pitch: number; velocity: number }
