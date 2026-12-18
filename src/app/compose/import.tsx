@@ -1,10 +1,11 @@
 import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import { router } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { getImport, listImports, startImport, type Page, type ScoreImport } from '../../imports/api'
+import { startImport, type Page } from '../../imports/api'
+import { useImportJob } from '../../imports/useImportJob'
 import { INSTRUMENTS } from '../../instruments'
 import { ApiError } from '../../lib/api'
 import type { Key } from '../../lib/i18n'
@@ -16,7 +17,6 @@ import { colors } from '../../ui/theme'
 
 const KEYS = ['piano', 'guitare', 'violon'] as const
 const MAX_PAGES = 8
-const POLL_MS = 4000
 const ERRORS: Record<string, Key> = {
   unreadable: 'import.unreadable', no_notes: 'import.unreadable', invalid_files: 'import.tooBig', one_pdf: 'import.tooBig',
   import_running: 'import.busy', too_many_imports: 'import.limit', pro_required: 'compose.proOnly', too_many_compositions: 'compose.tooMany',
@@ -27,32 +27,9 @@ export default function ImportScore() {
   const [instrument, setInstrument] = useState<(typeof KEYS)[number]>('piano')
   const [title, setTitle] = useState('')
   const [pages, setPages] = useState<Page[]>([])
-  const [job, setJob] = useState<ScoreImport | null>(null)
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const alive = useRef(true)
-
-  useEffect(() => () => { alive.current = false }, [])
-  useEffect(() => {
-    listImports().then(list => {
-      const open = list.find(j => j.status === 'queued' || j.status === 'running')
-      if (open && alive.current) setJob(open)
-    }, () => {})
-  }, [])
-
-  useEffect(() => {
-    if (!job || job.status === 'done' || job.status === 'failed') return
-    const timer = setTimeout(() => { getImport(job.id).then(j => { if (alive.current) setJob(j) }, () => {}) }, POLL_MS)
-    return () => clearTimeout(timer)
-  }, [job])
-
-  useEffect(() => {
-    if (job?.status === 'done' && job.composition_id) router.replace(`/compose/${job.composition_id}`)
-    if (job?.status === 'failed') {
-      setMessage(t(ERRORS[job.error ?? ''] ?? 'import.failed'))
-      setJob(null)
-    }
-  }, [job, t])
+  const [job, setJob] = useImportJob(error => setMessage(t(ERRORS[error] ?? 'import.failed')))
 
   const addImages = (assets: ImagePicker.ImagePickerAsset[]) =>
     setPages(p => [...p.filter(x => x.type !== 'application/pdf'), ...assets.map((a, i) => ({
