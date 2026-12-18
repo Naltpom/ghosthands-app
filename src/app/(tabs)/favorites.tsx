@@ -11,6 +11,7 @@ import { PostRow } from '../../social/ui/PostRow'
 import { ScreenTitle } from '../../ui/ScreenTitle'
 import { SongRow } from '../../ui/SongRow'
 import { colors, fonts } from '../../ui/theme'
+import { useStopOnBlur } from '../../listen/store'
 
 /** Morceaux du catalogue et publications mis en favori, du plus récent. */
 export default function FavoritesTab() {
@@ -18,6 +19,7 @@ export default function FavoritesTab() {
   const [sheets, setSheets] = useState<SheetSummary[] | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [failed, setFailed] = useState(false)
+  useStopOnBlur()
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {

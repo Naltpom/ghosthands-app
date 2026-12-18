@@ -7,12 +7,13 @@ import { Icon } from './Icon'
 import { NoteCover } from './NoteCover'
 import { colors } from './theme'
 
-/** Vignette d'un morceau : son image quand l'admin en a mis une, sinon ses notes ; pastille de l'instrument en option. */
-export const SongThumb = memo(function SongThumb({ id, instrument, width, height, radius = 10, noteHeight = 3, notes, hitLine, badge }: {
+/** Vignette d'un morceau : son image (catalogue : mise par l'admin ; communauté : `uri`), sinon ses notes ; pastille de
+ * l'instrument en option. */
+export const SongThumb = memo(function SongThumb({ id, instrument, width, height, radius = 10, noteHeight = 3, notes, hitLine, badge, uri: own }: {
   id: number; instrument?: string; width: number; height: number; radius?: number; noteHeight?: number
-  notes?: CoverNote[]; hitLine?: boolean; badge?: boolean
+  notes?: CoverNote[]; hitLine?: boolean; badge?: boolean; uri?: string | null
 }) {
-  const uri = coverUri(id)
+  const uri = own === undefined ? coverUri(id) : own
   const fallback = useMemo(() => notes ?? seededCover(id, Math.max(6, Math.round(height / (noteHeight * 2.4)))), [notes, id, height, noteHeight])
   return (
     <View style={{ width, height }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

@@ -10,6 +10,9 @@ import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
+import { levelKey } from '../../listen/Difficulty'
+import { ImageField } from '../../listen/ImageField'
+import { creatorLevels } from '../../listen/logic'
 
 const STATUS = {
   pending: ['submit.pendingTitle', 'submit.pendingText'],
@@ -24,6 +27,7 @@ export default function Submit() {
   const [comp, setComp] = useState<Composition | null>(null)
   const [credit, setCredit] = useState('')
   const [agreed, setAgreed] = useState(false)
+  const [level, setLevel] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -31,6 +35,7 @@ export default function Submit() {
     getComposition(Number(id)).then(c => {
       setComp(c)
       setCredit(c.submission?.credit_name ?? user?.name ?? '')
+      setLevel(c.submission?.level ?? c.level_auto)
     }, () => setMessage(t('common.songError')))
   }, [id, user?.name, t])
 
@@ -43,7 +48,7 @@ export default function Submit() {
   }
 
   const submit = () => run(async () => {
-    const submission = await submitComposition(Number(id), credit.trim())
+    const submission = await submitComposition(Number(id), credit.trim(), level ?? undefined)
     setComp(c => (c ? { ...c, submission } : c))
     setAgreed(false)
   })
@@ -77,8 +82,19 @@ export default function Submit() {
               </View>
             )}
 
+            <ImageField id={comp.id} image={comp.image} onChange={image => setComp(c => (c ? { ...c, image } : c))} />
+
             {canSend && (
               <>
+                <View style={{ gap: 10 }}>
+                  <Text style={styles.label}>{t('difficulty.label')}</Text>
+                  <Text style={styles.sub}>{t('difficulty.auto', { level: t(levelKey(comp.level_auto)) })}</Text>
+                  <View style={styles.levels}>
+                    {creatorLevels(comp.level_auto).map(l => (
+                      <Button key={l} label={t(levelKey(l))} kind={level === l ? 'chipOn' : 'chip'} onPress={() => setLevel(l)} />
+                    ))}
+                  </View>
+                </View>
                 <View style={{ gap: 10 }}>
                   <Text style={styles.label} nativeID="credit-label">{t('submit.credit')}</Text>
                   <TextInput value={credit} onChangeText={setCredit} maxLength={80} placeholder={t('submit.creditHint')} placeholderTextColor={colors.mute}
@@ -106,6 +122,7 @@ const styles = StyleSheet.create({
   kicker: { color: colors.accent, fontWeight: '700', fontSize: 13, letterSpacing: 1 },
   h1: { color: colors.strong, fontSize: 30, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 21 },
+  levels: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   label: { color: colors.mute, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   input: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, color: colors.strong,
     paddingHorizontal: 14, fontSize: 17 },

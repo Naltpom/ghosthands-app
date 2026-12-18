@@ -19,12 +19,14 @@ interface Props {
   by?: string
   practice: () => void
   from: { token: string } | { submission_id: number }
+  /** Haut de fiche (image et écoute), au-dessus du titre. */
+  cover?: ReactNode
   children?: ReactNode
   action?: ReactNode
 }
 
 /** Morceau d'un autre (lien partagé ou communauté) : aperçu, entraînement, remix dans « Mes morceaux ». */
-export function GrooveDetail({ groove, kicker, by, practice, from, children, action }: Props) {
+export function GrooveDetail({ groove, kicker, by, practice, from, cover, children, action }: Props) {
   const { t } = useT()
   const { entitlement } = useSession()
   const [busy, setBusy] = useState(false)
@@ -51,6 +53,7 @@ export function GrooveDetail({ groove, kicker, by, practice, from, children, act
         {action}
       </View>
       <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 16 }}>
+        {cover}
         <View style={{ gap: 6 }}>
           <Text style={styles.kicker}>{kicker}</Text>
           <Text style={styles.h1} accessibilityRole="header">{groove.title}</Text>

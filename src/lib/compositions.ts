@@ -11,9 +11,17 @@ export const createComposition = (draft: Draft) => call<Composition>(BASE, json(
 export const saveComposition = (id: number, draft: Draft, version: number) =>
   call<Composition>(`${BASE}/${id}`, json('PUT', { ...draft, instrument: draft.instrument ?? 'batterie', version }))
 export const deleteComposition = (id: number) => call<void>(`${BASE}/${id}`, { method: 'DELETE' })
-export const submitComposition = (id: number, creditName: string) =>
-  call<{ submission: Submission }>(`${BASE}/${id}/submission`, json('PUT', { credit_name: creditName, consent: true, terms: CONSENT_TERMS }))
+export const submitComposition = (id: number, creditName: string, level?: number) =>
+  call<{ submission: Submission }>(`${BASE}/${id}/submission`, json('PUT', { credit_name: creditName, consent: true, terms: CONSENT_TERMS, level }))
     .then(d => d.submission)
+
+/** Image déjà recadrée en carré par le sélecteur ; l'API la ré-encode. */
+export function setCompositionImage(id: number, uri: string): Promise<string | null> {
+  const body = new FormData()
+  body.append('file', { uri, name: 'cover.jpg', type: 'image/jpeg' } as unknown as Blob)
+  return call<{ image: string | null }>(`${BASE}/${id}/image`, { method: 'PUT', body }).then(d => d.image)
+}
+export const removeCompositionImage = (id: number) => call<{ image: null }>(`${BASE}/${id}/image`, { method: 'DELETE' })
 export const withdrawSubmission = (id: number) => call<{ submission: null }>(`${BASE}/${id}/submission`, { method: 'DELETE' })
 
 export const shareComposition = (id: number) => call<{ share_url: string }>(`${BASE}/${id}/share`, { method: 'PUT' }).then(d => d.share_url)

@@ -17,6 +17,12 @@ import { countByPart, INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED, t
 import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
 import { Versions } from '../../social/ui/Versions'
+import { DifficultyBars } from '../../listen/Difficulty'
+import { ListenBar } from '../../listen/ListenBar'
+import { PlayButton } from '../../listen/PlayButton'
+import { catalogFull } from '../../listen/sources'
+import { useStopOnBlur } from '../../listen/store'
+import { VideoLinks } from '../../listen/VideoLinks'
 
 export default function Song() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -25,6 +31,7 @@ export default function Song() {
   const { t } = useT()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
+  useStopOnBlur()
 
   useEffect(() => {
     fetchNotes(Number(id), playAll).then(setData, () => setError(true))
@@ -65,7 +72,15 @@ export default function Song() {
       {data && (
         <>
           <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 16 }}>
-            <SongThumb id={data.id} width={width} height={180} radius={20} noteHeight={7} notes={cover} hitLine />
+            <View style={{ gap: 6 }}>
+              <View>
+                <SongThumb id={data.id} width={width} height={180} radius={20} noteHeight={7} notes={cover} hitLine />
+                <View style={styles.listen} pointerEvents="box-none">
+                  <PlayButton k={`song:${data.id}`} title={data.title} size={64} make={() => catalogFull(data)} />
+                </View>
+              </View>
+              <ListenBar k={`song:${data.id}`} total={data.duration} />
+            </View>
             <View style={{ gap: 4 }}>
               <Text style={styles.kicker}>{t(INSTRUMENTS[key].label)}</Text>
               <Text style={styles.h1} accessibilityRole="header">{data.title}</Text>
@@ -73,6 +88,12 @@ export default function Song() {
                 {[data.composer, `${Math.round(baseBpm(data))} BPM`, data.time_signature, formatTime(total)].filter(Boolean).join(' · ')}
               </Text>
             </View>
+            {(!!data.level || !!data.videos?.length) && (
+              <View style={styles.meta}>
+                <DifficultyBars level={data.level} label />
+                <VideoLinks videos={data.videos} />
+              </View>
+            )}
             {hits > 0 && (
               <View style={{ gap: 10 }}>
                 <Text style={styles.h2} accessibilityRole="header">{t('song.whoPlays')}</Text>
@@ -136,6 +157,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 16 },
   kicker: { color: colors.mute, fontSize: 13, fontWeight: '600' },
+  listen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   h1: { color: colors.strong, fontSize: 28, lineHeight: 31, fontFamily: fonts.title, letterSpacing: -0.5 },
   h2: { color: colors.text, fontSize: 15, fontWeight: '600' },
   sub: { color: colors.mute, fontSize: 15 },
