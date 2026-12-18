@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { FavoriteButton } from '../../favorites/FavoriteButton'
 import { fetchNotes } from '../../lib/catalog'
 import { notesCover } from '../../lib/cover'
 import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
@@ -55,7 +56,10 @@ export default function Song() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <BackButton />
+      <View style={styles.top}>
+        <BackButton />
+        {data && <FavoriteButton kind="sheet" id={data.id} />}
+      </View>
       {error && <Text style={styles.sub}>{t('common.songError')}</Text>}
       {!data && !error && <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
       {data && (
@@ -129,6 +133,7 @@ export default function Song() {
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 16 },
   kicker: { color: colors.mute, fontSize: 13, fontWeight: '600' },
   h1: { color: colors.strong, fontSize: 28, lineHeight: 31, fontFamily: fonts.title, letterSpacing: -0.5 },

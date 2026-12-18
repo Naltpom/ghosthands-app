@@ -13,7 +13,7 @@ import { colors, fonts } from '../ui/theme'
 
 const PERKS = ['welcome.perk1', 'welcome.perk2', 'welcome.perk3'] as const
 
-/** Inscription : ouverte par l'onglet « Rejoindre » ou une action qui demande un compte. */
+/** Inscription : ouverte par l'avatar en haut à droite ou une action qui demande un compte. */
 export default function Welcome() {
   const { t } = useT()
   const { signIn } = useSession()

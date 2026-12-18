@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { FavoriteButton } from '../../favorites/FavoriteButton'
 import { useT } from '../../lib/usePrefs'
 import { getPost } from '../../social/api'
 import type { Post } from '../../social/types'
@@ -35,6 +36,7 @@ export default function CommunitySong() {
   return (
     <GrooveDetail groove={{ ...post, notes: post.notes ?? [] }} kicker={t(post.status === 'selected' ? 'community.selected' : 'community.kicker')}
       by={author ? undefined : t('community.by', { name: post.credit_name })} from={{ submission_id: post.id }}
+      action={<FavoriteButton kind="post" id={post.id} />}
       practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}>
       <View style={styles.row}>
         {author && (

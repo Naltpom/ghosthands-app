@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { BackButton } from './BackButton'
 import { colors } from './theme'
 
-export function TopBar({ title }: { title: string }) {
+export function TopBar({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <View style={styles.bar}>
       <BackButton />
       <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>{title}</Text>
+      {children}
     </View>
   )
 }
