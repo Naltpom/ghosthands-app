@@ -79,3 +79,9 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
 }
 
 export const publicCall = raw
+
+/** En-tête du compte pour un fichier lu hors de `call` (son complet d'un morceau). */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = await accessToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}

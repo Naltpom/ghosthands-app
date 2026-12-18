@@ -23,7 +23,13 @@ export interface SheetNotes {
   strings?: number[]
   /** Piano : pédale de résonance [[t0, t1]]. */
   pedals?: [number, number][]
+  level?: number | null
+  /** Son de la vidéo (chemin sur l'API) : complet si `full`, sinon l'extrait. */
+  audio?: string | null
+  videos?: Video[]
 }
+
+export interface Video { platform: 'instagram' | 'youtube' | 'tiktok' | 'facebook' | 'other'; url: string }
 
 export interface Hit { t: number; lane: number; limb: Limb; pitch: number; velocity: number }
 

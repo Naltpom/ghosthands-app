@@ -5,8 +5,13 @@ import { Icon } from '../../ui/Icon'
 import { VoteButton } from '../../ui/VoteButton'
 import { colors } from '../../ui/theme'
 import type { Post } from '../types'
+import { imageUri } from '../../listen/Cover'
+import { DifficultyBars } from '../../listen/Difficulty'
+import { PlayButton } from '../../listen/PlayButton'
+import { postCard } from '../../listen/sources'
+import { SongThumb } from '../../ui/SongThumb'
 
-/** Une publication dans une liste : titre, auteur, morceau d'origine, like. */
+/** Une publication dans une liste : image et écoute de 15 s, titre, auteur, morceau d'origine, niveau, like. */
 export function PostRow({ post, onChange }: { post: Post; onChange: (patch: Partial<Post>) => void }) {
   const { t } = useT()
   const sub = [
@@ -16,12 +21,19 @@ export function PostRow({ post, onChange }: { post: Post; onChange: (patch: Part
   ].filter(Boolean).join(' · ')
   return (
     <View style={styles.row}>
+      <View>
+        <SongThumb id={post.id} uri={imageUri(post.image)} instrument={post.instrument} width={56} height={56} badge />
+        <View style={styles.listen} pointerEvents="box-none">
+          <PlayButton k={`post:${post.id}:card`} title={post.title} size={30} make={() => postCard(post.id)} />
+        </View>
+      </View>
       <Pressable accessibilityRole="button" onPress={() => router.push(`/community/${post.id}`)} style={styles.main}>
         <View style={styles.titleLine}>
           {!post.playable && <Icon name="lock" size={14} color={colors.mute} />}
           <Text style={styles.title} numberOfLines={1}>{post.title}</Text>
         </View>
         <Text style={styles.sub} numberOfLines={1}>{sub}</Text>
+        <DifficultyBars level={post.level} />
         {post.elected
           ? <Text style={styles.picked}>{t('social.elected', { day: post.elected.day })}</Text>
           : post.status === 'selected' && <Text style={styles.picked}>{t('community.selected')}</Text>}
@@ -33,6 +45,7 @@ export function PostRow({ post, onChange }: { post: Post; onChange: (patch: Part
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  listen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   main: { flex: 1, minWidth: 0, gap: 2, minHeight: 44, justifyContent: 'center' },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { color: colors.strong, fontSize: 15, fontWeight: '600', flexShrink: 1 },

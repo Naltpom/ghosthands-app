@@ -26,6 +26,13 @@ réussie joue la vraie note, le reste du morceau est joué par l'app. Score, sé
 téléphone, classement par morceau et mode (`/api/music/app/sheets/{id}/game`, contrat dans `docs/GHOSTHANDS_SOCIAL.md`
 de ChatBot_SASS).
 
+Écoute (`src/listen/`) : bouton play sur l'image des cartes (15 s : extrait du son de la vidéo, sinon les notes à partir
+du thème) et de la fiche (tout ce que le compte peut écouter, barre de lecture déplaçable) ; son de la vidéo lu en flux
+par `expo-audio`, sinon notes rejouées par les échantillons du lecteur ; une seule écoute à la fois, coupée en quittant
+l'écran. Niveau 1 à 5 calculé par l'API (filtre et tri dans la Library et Community), ajustable d'un cran par le
+créateur à la publication ; image carrée d'une composition (recadrage du système) ; icônes Instagram, YouTube, TikTok
+des posts de la vidéo sur la fiche.
+
 Réseau social (`src/social/` : client d'API, types, textes, composants ; contrat dans `docs/GHOSTHANDS_SOCIAL.md` de
 ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaires, signaler et bloquer, amis et
 messages (`/inbox`, demandes de message façon Instagram), morceau d'origine d'une reprise et « Versions de la

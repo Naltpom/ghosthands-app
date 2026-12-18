@@ -13,6 +13,10 @@ export interface SheetSummary {
   likes: number | null
   /** Chemin de l'image du morceau sur l'API, versionné. */
   cover: string | null
+  /** Niveau 1 (débutant) à 5 (expert), calculé par l'API. */
+  level: number | null
+  /** Extrait du son de la vidéo (chemin sur l'API), ou rien. */
+  preview_audio: string | null
 }
 
 const notesCache = new Map<string, SheetNotes>()

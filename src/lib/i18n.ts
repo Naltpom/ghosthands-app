@@ -1,5 +1,6 @@
 import { gameEn, gameFr } from '../game/strings.ts'
 import { importsEn, importsFr } from '../imports/strings.ts'
+import { listenEn, listenFr } from '../listen/strings.ts'
 import { pushEn, pushFr } from '../push/strings.ts'
 import { socialEn, socialFr } from '../social/strings.ts'
 
@@ -476,7 +477,7 @@ const coreEn = {
   'share.remixPro': "Remix with Creator",
 }
 
-const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn }
+const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...listenEn }
 
 export type Key = keyof typeof en
 
@@ -949,7 +950,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'share.remixPro': "Remixer avec Créateur",
 }
 
-const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr }
+const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...listenFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }

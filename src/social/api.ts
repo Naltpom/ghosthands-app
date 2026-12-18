@@ -7,10 +7,11 @@ const q = (params: Record<string, string | number | undefined>) =>
   Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&')
 const h = (handle: string) => encodeURIComponent(handle)
 
-export type Sort = 'top' | 'new'
-export interface PostFilter { sort?: Sort; piece?: string; author?: string; instrument?: string }
+export type Sort = 'top' | 'new' | 'easy' | 'hard'
+export interface PostFilter { sort?: Sort; piece?: string; author?: string; instrument?: string; level?: number | null }
 
-export const listPosts = (f: PostFilter, offset = 0) => call<Page<Post>>(`${APP}/community?${q({ sort: f.sort ?? 'top', piece: f.piece, author: f.author, instrument: f.instrument, offset })}`)
+export const listPosts = (f: PostFilter, offset = 0) =>
+  call<Page<Post>>(`${APP}/community?${q({ sort: f.sort ?? 'top', piece: f.piece, author: f.author, instrument: f.instrument, level: f.level ?? undefined, offset })}`)
 export const getPost = (id: number) => call<Post>(`${APP}/community/${id}`)
 export const hallOfFame = (offset = 0) => call<Page<Post>>(`${APP}/hall-of-fame?offset=${offset}`)
 export const setPiece = (id: number, slug: string | null) => call<Post>(`${APP}/community/${id}/piece`, json('PUT', { piece_slug: slug }))

@@ -20,7 +20,7 @@ export interface Draft {
 }
 
 export type SubmissionStatus = 'pending' | 'selected' | 'declined'
-export interface Submission { status: SubmissionStatus; credit_name: string; version: number; created_at: string; reviewed_at: string | null }
+export interface Submission { status: SubmissionStatus; credit_name: string; version: number; created_at: string; reviewed_at: string | null; level: number | null }
 
 export interface CompositionSummary extends Omit<Draft, 'notes' | 'instrument'> {
   id: number
@@ -29,9 +29,11 @@ export interface CompositionSummary extends Omit<Draft, 'notes' | 'instrument'> 
   version: number
   updated_at: string
   submission: Submission | null
+  /** Chemin de l'image sur l'API. */
+  image: string | null
 }
 
-export interface Composition extends CompositionSummary { notes: Cell[]; share_url: string | null; remix_of_id: number | null }
+export interface Composition extends CompositionSummary { notes: Cell[]; share_url: string | null; remix_of_id: number | null; level_auto: number }
 
 /** Grille partagée par lien, ou proposée à la communauté. */
 export interface SharedGroove extends Draft { instrument: string; token: string }
@@ -45,6 +47,10 @@ export interface CommunityGroove extends Omit<Draft, 'notes'> {
   created_at: string
   note_count?: number
   notes?: Cell[]
+  /** Début du morceau, pour l'écouter quand on ne peut pas encore le jouer. */
+  preview_notes?: Cell[]
+  image?: string | null
+  level?: number | null
 }
 
 export const MAX_BARS = 128

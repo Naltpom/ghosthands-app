@@ -1,7 +1,9 @@
 import type { CommunityGroove } from '../lib/compose.ts'
+import type { Video } from '../lib/practice.ts'
+
+export type { Video }
 
 export interface Author { handle: string; display_name: string }
-export interface Video { platform: 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'other'; url: string }
 
 /** Publication de la communauté : une proposition, avec son auteur, son morceau d'origine et son élection. */
 export interface Post extends CommunityGroove {

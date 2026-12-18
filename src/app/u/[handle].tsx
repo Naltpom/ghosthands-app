@@ -13,6 +13,7 @@ import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors } from '../../ui/theme'
+import { useStopOnBlur } from '../../listen/store'
 
 /** Profil public : morceaux publiés, amitié, message, signaler ou bloquer. */
 export default function UserPage() {
@@ -21,6 +22,7 @@ export default function UserPage() {
   const { user, signIn } = useSession()
   const [p, setP] = useState<PublicProfile | null>(null)
   const [gone, setGone] = useState(false)
+  useStopOnBlur()
 
   const load = useCallback(() => getUser(handle).then(setP, () => setGone(true)), [handle])
   useEffect(() => { void load() }, [load, user])

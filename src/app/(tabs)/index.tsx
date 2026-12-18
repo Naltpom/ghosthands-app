@@ -12,8 +12,20 @@ import { ScreenTitle } from '../../ui/ScreenTitle'
 import { colors, fonts } from '../../ui/theme'
 import { INSTRUMENT_KEYS, INSTRUMENTS, isInstrument } from '../../instruments'
 import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
+import { canPlayAll } from '../../lib/access'
+import { DifficultyBars, DifficultyFilter } from '../../listen/Difficulty'
+import { byDifficulty, type DifficultySort } from '../../listen/logic'
+import { PlayButton } from '../../listen/PlayButton'
+import { catalogCard } from '../../listen/sources'
+import { useStopOnBlur } from '../../listen/store'
 
 const open = (id: number) => router.push(`/song/${id}`)
+
+function Listen({ sheet, size }: { sheet: SheetSummary; size: number }) {
+  const { entitlement } = useSession()
+  const playAll = canPlayAll(entitlement)
+  return <PlayButton k={`sheet:${sheet.id}`} title={sheet.title} size={size} make={() => catalogCard(sheet, playAll)} />
+}
 
 function Latest({ sheet }: { sheet: SheetSummary }) {
   const { t } = useT()
@@ -30,7 +42,10 @@ function Latest({ sheet }: { sheet: SheetSummary }) {
           <Text style={styles.playText}>{t('catalog.play')}</Text>
         </View>
       </View>
-      <SongThumb id={sheet.id} width={116} height={176} radius={0} noteHeight={6} hitLine />
+      <View>
+        <SongThumb id={sheet.id} width={116} height={176} radius={0} noteHeight={6} hitLine />
+        <View style={styles.listen} pointerEvents="box-none"><Listen sheet={sheet} size={44} /></View>
+      </View>
     </Pressable>
   )
 }
@@ -40,10 +55,14 @@ function Row({ sheet }: { sheet: SheetSummary }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${sheet.title}${sheet.composer ? `, ${sheet.composer}` : ''}, ${t(sheet.free ? 'catalog.free' : 'catalog.pro')}`}
       onPress={() => open(sheet.id)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
-      <SongThumb id={sheet.id} instrument={sheet.instrument} width={56} height={56} badge />
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View>
+        <SongThumb id={sheet.id} instrument={sheet.instrument} width={56} height={56} badge />
+        <View style={styles.listen} pointerEvents="box-none"><Listen sheet={sheet} size={30} /></View>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={styles.title} numberOfLines={1}>{sheet.title}</Text>
         {!!sheet.composer && <Text style={styles.sub} numberOfLines={1}>{sheet.composer}</Text>}
+        <DifficultyBars level={sheet.level} />
       </View>
       {sheet.free
         ? <Text style={styles.free}>{t('catalog.free')}</Text>
@@ -60,6 +79,9 @@ export default function Catalog() {
   const [error, setError] = useState<'catalog.error' | null>(null)
   const [query, setQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [level, setLevel] = useState<number | null>(null)
+  const [sort, setSort] = useState<DifficultySort>('none')
+  useStopOnBlur()
 
   const load = useCallback(async () => {
     try {
@@ -74,9 +96,10 @@ export default function Catalog() {
 
   const instrument = isInstrument(prefs.instrument) ? prefs.instrument : 'batterie'
   const q = query.trim().toLowerCase()
-  const shown = useMemo(() => (sheets ?? []).filter(s => s.instrument === instrument
-    && (!q || `${s.title} ${s.composer ?? ''}`.toLowerCase().includes(q))), [sheets, q, instrument])
-  const latest = useMemo(() => (q || shown.length < 2 ? null : shown.reduce((a, b) => (b.id > a.id ? b : a))), [shown, q])
+  const shown = useMemo(() => byDifficulty((sheets ?? []).filter(s => s.instrument === instrument
+    && (!q || `${s.title} ${s.composer ?? ''}`.toLowerCase().includes(q))), level, sort), [sheets, q, instrument, level, sort])
+  const filtered = !!q || level !== null || sort !== 'none'
+  const latest = useMemo(() => (filtered || shown.length < 2 ? null : shown.reduce((a, b) => (b.id > a.id ? b : a))), [shown, filtered])
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -104,6 +127,7 @@ export default function Catalog() {
                   icon={<Icon name={key} size={18} color={instrument === key ? colors.bg : colors.mute} />} />
               ))}
             </ScrollView>
+            <DifficultyFilter level={level} sort={sort} onLevel={setLevel} onSort={setSort} />
             {error && <Text style={styles.error}>{t(error)}</Text>}
             {!sheets && !error && <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
             {latest && <Latest sheet={latest} />}
@@ -147,6 +171,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger },
   empty: { color: colors.mute, textAlign: 'center', marginTop: 32 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 },
+  listen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   title: { color: colors.strong, fontSize: 16, fontWeight: '600' },
   sub: { color: colors.mute, fontSize: 13 },
   free: { color: colors.free, fontSize: 12, fontWeight: '600', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#12302A' },
