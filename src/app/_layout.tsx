@@ -8,6 +8,7 @@ import { SessionProvider } from '../lib/session'
 import { PushBridge } from '../push/PushBridge'
 import { MoreSheetHost } from '../social/ui/MoreSheet'
 import { colors } from '../ui/theme'
+import { UpdateBanner } from '../updates/UpdateBanner'
 
 export default function RootLayout() {
   useEffect(() => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP) }, [])
@@ -30,6 +31,7 @@ export default function RootLayout() {
             <Stack.Screen name="compose/submit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           </Stack>
           <MoreSheetHost />
+          <UpdateBanner />
         </SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

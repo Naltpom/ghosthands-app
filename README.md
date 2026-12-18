@@ -71,10 +71,12 @@ groupe externe « Bêta » (clé API App Store Connect en base64 dans `ASC_API_K
 ## Mise à jour à distance (EAS Update)
 
 Un changement de JavaScript ou d'assets (sons, images) part sans build :
-`eas update --channel production --message "<résumé>"` ; l'app le télécharge au lancement et l'applique au lancement
-suivant. Le canal `production` est celui des builds du store, `preview` celui des APK de test. La version d'exécution
-suit `version` d'`app.json` : un changement natif (paquet natif, plugin, permission, config) exige un build et une
-nouvelle `version`, sinon une mise à jour pourrait viser des builds qui n'ont pas le code natif attendu.
+`eas update --channel production --platform android --message "<résumé>"` puis la même commande avec
+`--platform ios` (sans `--platform`, l'export web échoue). L'app la télécharge au lancement et au retour au premier
+plan, puis propose un bandeau « Update ready » qui recharge au toucher (`src/updates/`) ; sinon elle s'applique au
+lancement suivant. Le canal `production` est celui des builds du store, `preview` celui des APK de test. La version
+d'exécution suit `version` d'`app.json` : un changement natif (paquet natif, plugin, permission, config) exige un build
+et une nouvelle `version`, sinon une mise à jour pourrait viser des builds qui n'ont pas le code natif attendu.
 
 ## À faire dans la Play Console (Nathan)
 
