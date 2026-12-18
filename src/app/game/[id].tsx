@@ -1,15 +1,15 @@
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { useSharedValue } from 'react-native-reanimated'
+import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { getBoard, submitScore, type Board } from '../../game/api'
-import { loadBests, saveBest } from '../../game/bests'
-import { autoPart, gameEvents, scoreOf } from '../../game/events'
+import { hardTrialLeft, loadBests, saveBest, spendHardTrial } from '../../game/bests'
 import { HIT_SHARE } from '../../game/draw'
+import { autoPart, gameEvents, scoreOf } from '../../game/events'
 import { GameStage } from '../../game/GameStage'
-import { Leaderboard } from '../../game/Leaderboard'
-import { buildTaps, GameScore, LANE_COUNT, LEVELS, type Bests, type Grade, type Level } from '../../game/model'
+import { formatScore, Leaderboard } from '../../game/Leaderboard'
+import { buildTaps, GameScore, LANE_COUNT, LEVELS, Speedrun, type Bests, type Grade, type Level, type Tap } from '../../game/model'
 import type { Clock } from '../../instruments/common/useSongNow'
 import { NotePlayer } from '../../instruments/common/player'
 import { createPlayer, type Player } from '../../instruments/players'
@@ -25,17 +25,21 @@ import { Icon } from '../../ui/Icon'
 import { colors, fonts } from '../../ui/theme'
 
 type Phase = 'menu' | 'play' | 'paused' | 'end'
-interface Hud { score: number; combo: number; grade: Grade | null; seq: number }
-interface Result { score: number; stars: number; accuracy: number; perfect: number; good: number; miss: number; bestCombo: number; newBest: boolean }
+interface Hud { score: number; combo: number; grade: Grade | 'penalty' | null; seq: number }
+interface Result { score: number; stars: number; accuracy: number; perfect: number; good: number; miss: number; bestCombo: number; mistakes: number; dead: boolean; newBest: boolean }
+interface Run { s: Speedrun; startMs: number | null }
 
-const SPAN: Record<Level, number> = { easy: 1.7, normal: 1.35, hard: 1.05 }
+const SPAN: Record<Level, number> = { easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
 const TICK_MS = 40
-const GRADE_COLOR: Record<Grade, string> = { perfect: colors.strong, good: colors.accent, miss: colors.danger }
+const GRADE_COLOR: Record<Grade | 'penalty', string> = {
+  perfect: colors.strong, good: colors.accent, hold: colors.free, miss: colors.danger, broken: colors.danger, penalty: colors.danger,
+}
+const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun']
 
 export default function Game() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { entitlement, user } = useSession()
-  const playAll = canPlayAll(entitlement)
+  const subscribed = canPlayAll(entitlement)
   const { t } = useT()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
@@ -43,23 +47,30 @@ export default function Game() {
   const [level, setLevel] = useState<Level>('normal')
   const [phase, setPhase] = useState<Phase>('menu')
   const [bests, setBests] = useState<Bests>({})
+  const [trial, setTrial] = useState(true)
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const [hud, setHud] = useState<Hud>({ score: 0, combo: 0, grade: null, seq: 0 })
+  const [elapsed, setElapsed] = useState(0)
   const [result, setResult] = useState<Result | null>(null)
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [board, setBoard] = useState<Board | null>(null)
   const player = useRef<Player | null>(null)
   const game = useRef<GameScore | null>(null)
+  const run = useRef<Run | null>(null)
   const opts = useRef<PlayOptions | null>(null)
+  const fingers = useRef(new Map<number, number>())
   const phaseRef = useRef(phase)
   const enter = (next: Phase) => { phaseRef.current = next; setPhase(next) }
   const marks = useSharedValue<number[]>([])
   const presses = useSharedValue<number[]>(new Array(LANE_COUNT).fill(-99))
+  const cursor = useSharedValue(0)
+  const speedrun = level === 'speedrun'
 
   useEffect(() => {
-    fetchNotes(Number(id), playAll).then(setData, () => setError(true))
+    fetchNotes(Number(id), subscribed).then(setData, () => setError(true))
     void loadBests().then(setBests)
-  }, [id, playAll])
+    void hardTrialLeft().then(setTrial)
+  }, [id, subscribed])
 
   useEffect(() => {
     setBoard(null)
@@ -68,8 +79,11 @@ export default function Game() {
 
   const score = useMemo(() => (data ? scoreOf(data) : null), [data])
   const taps = useMemo(() => (score ? buildTaps(gameEvents(score), level) : []), [score, level])
+  const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i })) : taps), [taps, speedrun])
   useEffect(() => { marks.value = new Array(taps.length).fill(0) }, [taps, marks])
-  const end = data ? Math.min(data.duration, (taps[taps.length - 1]?.t ?? 0) + 1.5) : 0
+  const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
+  const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && !trial))
+  const locked = closed(level)
 
   useEffect(() => {
     if (!data || !score) return
@@ -80,12 +94,21 @@ export default function Game() {
     return () => { p.release(); player.current = null }
   }, [data, score])
 
-  const show = (g: GameScore, grade: Grade | null) => {
-    marks.value = Array.from(g.marks)
-    setHud(h => ({ score: g.score, combo: g.combo, grade: grade ?? h.grade, seq: grade ? h.seq + 1 : h.seq }))
+  const sound = (tap: Tap) => {
+    const p = player.current
+    if (!p) return
+    for (const n of tap.notes) {
+      if (p instanceof NotePlayer) void p.hit(n.pitch, n.velocity, Math.min(2, Math.max(0.2, tap.d || n.d)))
+      else void p.hit(n.pitch, n.velocity)
+    }
   }
 
-  const run = async (from: number) => {
+  const show = (marksOf: Uint8Array, next: Partial<Hud>, grade: Hud['grade']) => {
+    marks.value = Array.from(marksOf)
+    setHud(h => ({ ...h, ...next, grade: grade ?? h.grade, seq: grade ? h.seq + 1 : h.seq }))
+  }
+
+  const play = async (from: number) => {
     const p = player.current
     if (!p || !opts.current) return
     await p.play({ ...opts.current, from })
@@ -96,22 +119,36 @@ export default function Game() {
   const start = () => {
     const p = player.current
     if (!p || !score || !taps.length) return
+    if (locked) { router.push('/pro?why=game'); return }
+    if (level === 'hard' && !subscribed) { void spendHardTrial(); setTrial(false) }
+    fingers.current.clear()
+    setResult(null)
+    setHud({ score: 0, combo: 0, grade: null, seq: 0 })
+    if (speedrun) {
+      const s = new Speedrun(taps)
+      run.current = { s, startMs: null }
+      game.current = null
+      cursor.value = 0
+      setElapsed(0)
+      marks.value = Array.from(s.marks)
+      enter('play')
+      return
+    }
+    run.current = null
     const auto = autoPart(score, taps)
     if (p instanceof NotePlayer) p.update(auto.notes, [])
     else p.update(auto.hits, [])
-    const g = new GameScore(taps)
+    const g = new GameScore(taps, level)
     game.current = g
-    setResult(null)
-    setHud({ score: 0, combo: 0, grade: null, seq: 0 })
     marks.value = Array.from(g.marks)
     const from = Math.min(0, taps[0].t - SPAN[level] - 0.6)
     opts.current = { from, loopStart: from, to: end, rate: 1, muted: [], metronome: false, loop: false }
-    void run(from)
+    void play(from)
   }
 
   const pause = useCallback(() => {
     const p = player.current
-    if (!p || phaseRef.current !== 'play') return
+    if (!p || phaseRef.current !== 'play' || run.current) return
     p.stop()
     setClock(p.clock())
     enter('paused')
@@ -119,34 +156,49 @@ export default function Game() {
 
   const resume = () => {
     const p = player.current
-    if (p) void run(Math.max(opts.current?.from ?? 0, p.songTime() - 1))
+    if (p) void play(Math.max(opts.current?.from ?? 0, p.songTime() - 1))
   }
 
   const finish = useCallback(async () => {
-    const p = player.current
-    const g = game.current
-    if (!p || !g || phaseRef.current !== 'play') return
+    if (phaseRef.current !== 'play') return
     enter('end')
-    p.stop()
-    g.expire(Infinity)
-    setClock(p.clock())
-    const stars = g.stars()
-    const newBest = g.score > 0 && await saveBest(Number(id), level, g.score, stars)
-    if (user && data?.full && g.score > 0) submitScore(Number(id), level, g.score, stars).then(setBoard, () => {})
-    setResult({ score: g.score, stars, accuracy: g.accuracy(), perfect: g.perfect, good: g.good, miss: g.miss, bestCombo: g.bestCombo, newBest })
+    const r = run.current
+    const g = game.current
+    let out: Result
+    if (r) {
+      const time = r.s.timeMs(r.startMs === null ? 0 : Date.now() - r.startMs)
+      const stars = r.s.penalties === 0 ? 3 : r.s.penalties <= 2 ? 2 : r.s.penalties <= 5 ? 1 : 0
+      out = { score: time, stars, accuracy: 0, perfect: 0, good: 0, miss: 0, bestCombo: 0, mistakes: r.s.penalties, dead: false, newBest: false }
+    } else if (g) {
+      const p = player.current
+      p?.stop()
+      if (p) setClock(p.clock())
+      if (!g.dead) g.expire(Infinity)
+      out = { score: g.score, stars: g.stars(), accuracy: g.accuracy(), perfect: g.perfect, good: g.good, miss: g.miss,
+        bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
+    } else return
+    out.newBest = out.score > 0 && await saveBest(Number(id), level, out.score, out.stars)
+    if (user && data?.full && out.score > 0) submitScore(Number(id), level, out.score, out.stars).then(setBoard, () => {})
+    setResult(out)
     void loadBests().then(setBests)
   }, [id, level, user, data])
 
   useEffect(() => {
     if (phase !== 'play') return
     const timer = setInterval(() => {
+      if (phaseRef.current !== 'play') return
+      const r = run.current
+      if (r) {
+        if (r.startMs !== null) setElapsed(r.s.timeMs(Date.now() - r.startMs))
+        return
+      }
       const p = player.current
       const g = game.current
-      if (!p || !g || phaseRef.current !== 'play') return
+      if (!p || !g) return
       const now = p.songTime()
-      const missed = g.expire(now)
-      if (missed.length) show(g, 'miss')
-      if (now >= end || !p.playing) void finish()
+      const out = g.expire(now)
+      if (out.length) show(g.marks, { score: g.score, combo: g.combo }, out[out.length - 1].grade)
+      if (g.dead || now >= end || !p.playing) void finish()
     }, TICK_MS)
     return () => clearInterval(timer)
   }, [phase, end, finish])
@@ -156,22 +208,49 @@ export default function Game() {
     return () => sub.remove()
   }, [pause])
 
-  const touch = (e: GestureResponderEvent) => {
-    const p = player.current
-    const g = game.current
-    if (phaseRef.current !== 'play' || !p || !g || !stage.w) return
-    const now = p.songTime()
-    for (const touchPoint of e.nativeEvent.changedTouches) {
-      const lane = Math.min(LANE_COUNT - 1, Math.max(0, Math.floor((touchPoint.locationX / stage.w) * LANE_COUNT)))
+  const laneAt = (x: number) => Math.min(LANE_COUNT - 1, Math.max(0, Math.floor((x / stage.w) * LANE_COUNT)))
+
+  const touchSpeedrun = (r: Run, lane: number) => {
+    r.startMs ??= Date.now()
+    presses.value = presses.value.map((v, i) => (i === lane ? cursor.value : v))
+    const tap = taps[r.s.index]
+    if (r.s.touch(lane)) {
+      sound(tap)
+      cursor.value = withTiming(r.s.index, { duration: 90 })
+      show(r.s.marks, {}, null)
+      if (r.s.done) void finish()
+    } else show(r.s.marks, {}, 'penalty')
+  }
+
+  const touchStart = (e: GestureResponderEvent) => {
+    if (phaseRef.current !== 'play' || !stage.w) return
+    const r = run.current
+    for (const point of e.nativeEvent.changedTouches) {
+      const lane = laneAt(point.locationX)
+      if (r) { touchSpeedrun(r, lane); continue }
+      const p = player.current
+      const g = game.current
+      if (!p || !g) return
+      const now = p.songTime()
+      fingers.current.set(Number(point.identifier), lane)
       presses.value = presses.value.map((v, i) => (i === lane ? now : v))
       const j = g.touch(lane, now)
-      if (j) {
-        for (const n of taps[j.index].notes) {
-          if (p instanceof NotePlayer) void p.hit(n.pitch, n.velocity, Math.min(2, Math.max(0.2, n.d)))
-          else void p.hit(n.pitch, n.velocity)
-        }
-      }
-      show(g, j?.grade ?? null)
+      if (j) sound(taps[j.index])
+      show(g.marks, { score: g.score, combo: g.combo }, j?.grade ?? null)
+      if (g.dead) void finish()
+    }
+  }
+
+  const touchEnd = (e: GestureResponderEvent) => {
+    const g = game.current
+    const p = player.current
+    for (const point of e.nativeEvent.changedTouches) {
+      const lane = fingers.current.get(Number(point.identifier))
+      fingers.current.delete(Number(point.identifier))
+      if (lane === undefined || !g || !p || phaseRef.current !== 'play') continue
+      const j = g.release(lane, p.songTime())
+      if (j) show(g.marks, { score: g.score, combo: g.combo }, j.grade)
+      if (g.dead) void finish()
     }
   }
 
@@ -179,37 +258,46 @@ export default function Game() {
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
   const best = bests[`${data.id}:${level}`]
+  const note = locked ? t(level === 'hard' ? 'game.trialUsed' : 'game.locked') : level === 'hard' && !subscribed ? t('game.trial') : null
   const levelPicker = (
     <View style={{ gap: 10 }}>
       <Text style={styles.label}>{t('game.level')}</Text>
-      <View style={styles.row}>
-        {LEVELS.map(l => <Button key={l} label={t(`game.level.${l}`)} kind={level === l ? 'chipOn' : 'chip'} onPress={() => setLevel(l)} style={{ flex: 1 }} />)}
+      <View style={styles.wrap}>
+        {LEVELS.map(l => (
+          <Button key={l} label={t(`game.level.${l}`)} kind={level === l ? 'chipOn' : 'chip'} onPress={() => setLevel(l)}
+            icon={closed(l) ? <Icon name="lock" size={14} color={level === l ? colors.bg : colors.mute} /> : undefined} />
+        ))}
       </View>
-      <Text style={styles.sub}>{best ? t('game.best', { score: best.score.toLocaleString() }) : ' '}</Text>
+      <Text style={styles.body}>{t(`game.about.${level}`)}</Text>
+      {note && <Text style={styles.sub}>{note}</Text>}
+      {best && <Text style={styles.sub}>{t('game.best', { score: formatScore(level, best.score) })}</Text>}
     </View>
   )
-
-  const boardView = <Leaderboard board={board} signedIn={!!user} full={data.full} />
+  const boardView = <Leaderboard board={board} level={level} signedIn={!!user} full={data.full} />
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        {phase === 'play' ? (
+        {phase === 'play' && !speedrun ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('game.pause')} onPress={pause} hitSlop={8} style={styles.round}>
             <Icon name="pause" size={20} />
           </Pressable>
         ) : <BackButton />}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{data.title}</Text>
-          <Text style={styles.sub} numberOfLines={1}>{t('game.title')}</Text>
+          <Text style={styles.sub} numberOfLines={1}>{`${t('game.title')} · ${t(`game.level.${level}`)}`}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={styles.label}>{t('game.score')}</Text>
-          <Text style={styles.score} accessibilityLiveRegion="polite">{hud.score.toLocaleString()}</Text>
+          <Text style={styles.label}>{t(speedrun ? 'game.time' : 'game.score')}</Text>
+          <Text style={styles.score} accessibilityLiveRegion="polite">{speedrun ? formatScore(level, elapsed) : hud.score.toLocaleString()}</Text>
         </View>
       </View>
-      <View style={styles.stage} onTouchStart={touch} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        {stage.w > 0 && <GameStage taps={taps} marks={marks} presses={presses} clock={clock} span={SPAN[level]} width={stage.w} height={stage.h} />}
+      <View style={styles.stage} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
+        onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        {stage.w > 0 && (
+          <GameStage taps={shown} marks={marks} presses={presses} clock={clock} at={speedrun ? cursor : undefined} span={SPAN[level]}
+            width={stage.w} height={stage.h} />
+        )}
         {phase === 'play' && (
           <View style={[styles.feedback, { top: stage.h * HIT_SHARE - 120 }]} pointerEvents="none">
             {hud.grade && <Text key={hud.seq} style={[styles.grade, { color: GRADE_COLOR[hud.grade] }]}>{t(`game.${hud.grade}`)}</Text>}
@@ -221,7 +309,7 @@ export default function Game() {
             <Text style={styles.h1}>{t('game.title')}</Text>
             <Text style={styles.body}>{t('game.intro')}</Text>
             {levelPicker}
-            <Button label={t('game.start')} onPress={start} disabled={!ready || !taps.length} />
+            <Button label={t(locked ? 'game.unlock' : 'game.start')} onPress={start} disabled={!ready || !taps.length} />
             {boardView}
           </ScrollView>
         )}
@@ -236,20 +324,25 @@ export default function Game() {
           <ScrollView style={styles.panel} contentContainerStyle={styles.panelBody}>
             {!result ? <ActivityIndicator color={colors.accent} /> : (
               <>
+                {result.dead && <Text style={[styles.newBest, { color: colors.danger }]}>{t('game.over')}</Text>}
                 <Text style={styles.stars} accessibilityLabel={t('game.stars', { n: result.stars })}>
                   {[0, 1, 2].map(i => (i < result.stars ? '★' : '☆')).join(' ')}
                 </Text>
-                <Text style={styles.big}>{result.score.toLocaleString()}</Text>
+                <Text style={styles.big}>{formatScore(level, result.score)}</Text>
                 {result.newBest && <Text style={styles.newBest}>{t('game.newBest')}</Text>}
                 <View style={styles.stats}>
-                  <Stat label={t('game.accuracy')} value={`${Math.round(result.accuracy * 100)} %`} />
-                  <Stat label={t('game.bestCombo')} value={String(result.bestCombo)} />
-                  <Stat label={t('game.perfect')} value={String(result.perfect)} />
-                  <Stat label={t('game.good')} value={String(result.good)} />
-                  <Stat label={t('game.miss')} value={String(result.miss)} />
+                  {speedrun ? <Stat label={t('game.mistakes')} value={String(result.mistakes)} /> : (
+                    <>
+                      <Stat label={t('game.accuracy')} value={`${Math.round(result.accuracy * 100)} %`} />
+                      <Stat label={t('game.bestCombo')} value={String(result.bestCombo)} />
+                      <Stat label={t('game.perfect')} value={String(result.perfect)} />
+                      <Stat label={t('game.good')} value={String(result.good)} />
+                      <Stat label={t('game.miss')} value={String(result.miss)} />
+                    </>
+                  )}
                 </View>
                 {levelPicker}
-                <Button label={t('game.again')} onPress={start} disabled={!ready} />
+                <Button label={t(locked ? 'game.unlock' : 'game.again')} onPress={start} disabled={!ready} />
                 {boardView}
               </>
             )}
@@ -285,7 +378,7 @@ const styles = StyleSheet.create({
   panelBody: { flexGrow: 1, padding: 20, gap: 18, justifyContent: 'center' },
   h1: { color: colors.strong, fontSize: 28, lineHeight: 31, fontFamily: fonts.title, letterSpacing: -0.5 },
   body: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  row: { flexDirection: 'row', gap: 8 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stars: { color: colors.pro, fontSize: 34, textAlign: 'center', letterSpacing: 4 },
   big: { color: colors.strong, fontSize: 44, fontFamily: fonts.title, textAlign: 'center', fontVariant: ['tabular-nums'] },
   newBest: { color: colors.free, fontSize: 15, fontWeight: '700', textAlign: 'center' },

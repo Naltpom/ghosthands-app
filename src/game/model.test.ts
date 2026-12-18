@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { autoPart, gameEvents, scoreOf } from './events.ts'
 import type { NoteRow } from '../lib/practice.ts'
-import { buildTaps, drumLane, drumWeight, GameScore, multiplier, nextLane, parseBests, starsFor, type GameEvent } from './model.ts'
+import { buildTaps, drumLane, drumWeight, GameScore, multiplier, nextLane, parseBests, Speedrun, starsFor, type GameEvent } from './model.ts'
 
 const note = (t: number, pitch: number, weight = 80): GameEvent => ({ t, pitch, velocity: 80, d: 0.2, weight, src: 0 })
 
@@ -11,7 +11,7 @@ test('a chord is one tile; tiles closer than the level gap keep the strongest', 
   const hard = buildTaps(events, 'hard')
   assert.deepEqual(hard.map(t => t.t), [0.1, 0.5])
   assert.deepEqual(buildTaps(events, 'easy').map(t => t.t), [0.1, 0.6])
-  assert.equal(buildTaps(events.slice(0, 2), 'hard')[0].notes.length, 2)
+  assert.equal(buildTaps(events.slice(0, 2), 'normal')[0].notes.length, 2)
   const normal = buildTaps([note(0, 60), note(0.1, 62, 120), note(0.4, 64)], 'normal')
   assert.deepEqual(normal.map(t => t.t), [0.1, 0.4])
 })
@@ -33,7 +33,7 @@ test('drums keep their family lane and prefer snare over hi-hat', () => {
 
 test('touches are graded, combos multiply points, passed tiles are missed', () => {
   const taps = buildTaps([note(1, 60), note(2, 62), note(3, 64)], 'normal')
-  const game = new GameScore(taps)
+  const game = new GameScore(taps, 'normal')
   assert.equal(game.touch(taps[0].lane, 1.03)?.grade, 'perfect')
   assert.equal(game.touch(0, 1.5), null)
   assert.equal(game.combo, 0)
@@ -48,6 +48,7 @@ test('touches are graded, combos multiply points, passed tiles are missed', () =
 test('multiplier, stars, saved bests', () => {
   assert.deepEqual([0, 9, 10, 25, 99].map(multiplier), [1, 1, 2, 3, 4])
   assert.deepEqual([0.5, 0.6, 0.85, 0.97].map(starsFor), [0, 1, 2, 3])
+  assert.deepEqual(parseBests('{"4:speedrun":{"score":9000,"stars":0}}'), { '4:speedrun': { score: 9000, stars: 0 } })
   assert.deepEqual(parseBests('{"12:hard":{"score":900,"stars":2},"x":{"score":1,"stars":1},"3:easy":{"score":"a"}}'), { '12:hard': { score: 900, stars: 2 } })
   assert.deepEqual(parseBests('nope'), {})
 })
@@ -61,4 +62,53 @@ test('sheet notes become events; what is not on a tile is left to the app', () =
   assert.deepEqual(autoPart(score, taps).hits.map(h => h.pitch), [42])
   const piano = scoreOf({ ...data, instrument: 'piano', notes: [[0, 1, 60, 80, 1, 1], [0, 1, 48, 80, 0, 0]] })
   assert.deepEqual(gameEvents(piano).map(e => e.pitch), [60])
+})
+
+const long = (t: number, pitch: number, d: number): GameEvent => ({ ...note(t, pitch), d })
+
+test('long notes become holds; released early they break, held to the end they score', () => {
+  const taps = buildTaps([long(0, 60, 1.2), note(2, 62)], 'normal')
+  assert.deepEqual(taps.map(t => t.d), [1.2, 0])
+  assert.deepEqual(buildTaps([long(0, 60, 1.2), note(0.9, 62)], 'normal').map(t => t.d), [0.78, 0])
+  const game = new GameScore(taps, 'normal')
+  game.touch(taps[0].lane, 0)
+  assert.equal(game.release(taps[0].lane, 0.5)?.grade, 'broken')
+  assert.deepEqual([game.combo, game.marks[0]], [0, 4])
+  const again = new GameScore(taps, 'normal')
+  again.touch(taps[0].lane, 0.01)
+  assert.deepEqual(again.expire(1.25).map(j => j.grade), ['hold'])
+  assert.equal(again.score, 150)
+})
+
+test('hard: two-note chords, taps during a hold avoid its lane, never three fingers', () => {
+  const chord = buildTaps([note(0, 72), note(0, 60), note(0, 64)], 'hard')
+  assert.equal(chord.length, 2)
+  assert.notEqual(chord[0].lane, chord[1].lane)
+  assert.deepEqual(chord.map(t => t.notes.length).sort(), [1, 2])
+  const over = buildTaps([long(0, 60, 2), note(0.5, 60), note(1, 72), note(1, 65)], 'hard')
+  assert.equal(over[0].d, 2)
+  assert.ok(over.slice(1).every(t => t.lane !== over[0].lane && t.d === 0))
+  assert.equal(over.length, 3)
+  assert.equal(buildTaps([note(0, 72), note(0, 60)], 'normal').length, 1)
+})
+
+test('deathmatch ends on the first mistake, keeping the score', () => {
+  const taps = buildTaps([note(1, 60), note(2, 62), note(3, 64)], 'deathmatch')
+  const game = new GameScore(taps, 'deathmatch')
+  game.touch(taps[0].lane, 1)
+  game.touch((taps[1].lane + 1) % 4, 1.5)
+  assert.ok(game.dead && game.done)
+  assert.equal(game.score, 100)
+  assert.equal(game.touch(taps[1].lane, 2), null)
+})
+
+test('speedrun: single taps only, wrong lane costs a second', () => {
+  const taps = buildTaps([note(0, 60), note(0, 72), note(0.05, 64), long(0.3, 62, 3)], 'speedrun')
+  assert.ok(taps.every(t => t.d === 0))
+  assert.equal(taps.length, 3)
+  const run = new Speedrun(taps)
+  assert.equal(run.touch((taps[0].lane + 1) % 4), false)
+  taps.forEach(t => run.touch(t.lane))
+  assert.ok(run.done)
+  assert.equal(run.timeMs(4200), 5200)
 })

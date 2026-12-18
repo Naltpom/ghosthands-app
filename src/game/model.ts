@@ -4,22 +4,39 @@
  */
 export interface GameEvent { t: number; pitch: number; velocity: number; d: number; weight: number; src: number; lane?: number }
 
-/** Tuile à toucher : un groupe de notes attaquées ensemble, posé sur un des couloirs. */
-export interface Tap { t: number; lane: number; notes: GameEvent[] }
+/** Tuile à toucher : un groupe de notes attaquées ensemble, posé sur un des couloirs ; `d` > 0 : note à tenir. */
+export interface Tap { t: number; lane: number; d: number; notes: GameEvent[] }
 
-export type Level = 'easy' | 'normal' | 'hard'
-export const LEVELS: Level[] = ['easy', 'normal', 'hard']
+export type Level = 'easy' | 'normal' | 'hard' | 'deathmatch' | 'speedrun'
+export const LEVELS: Level[] = ['easy', 'normal', 'hard', 'deathmatch', 'speedrun']
 export const LANE_COUNT = 4
 
-/** Écart minimal entre deux tuiles (secondes du morceau) : ce qui tombe plus près est joué par l'app. */
-export const LEVEL_GAP: Record<Level, number> = { easy: 0.42, normal: 0.24, hard: 0.13 }
+/**
+ * Règles d'un mode. `gap` : écart minimal entre deux tuiles (secondes du morceau), ce qui tombe plus près est joué par
+ * l'app ; `chords` : deux tuiles à la fois ; `overlap` : des tuiles pendant une note tenue ; `suddenDeath` : une erreur
+ * termine la partie.
+ */
+export interface LevelRule { gap: number; holds: boolean; chords: boolean; overlap: boolean; suddenDeath: boolean }
+export const RULES: Record<Level, LevelRule> = {
+  easy: { gap: 0.42, holds: true, chords: false, overlap: false, suddenDeath: false },
+  normal: { gap: 0.24, holds: true, chords: false, overlap: false, suddenDeath: false },
+  hard: { gap: 0.16, holds: true, chords: true, overlap: true, suddenDeath: false },
+  deathmatch: { gap: 0.16, holds: true, chords: true, overlap: true, suddenDeath: true },
+  speedrun: { gap: 0, holds: false, chords: false, overlap: false, suddenDeath: false },
+}
+
+/** Durée à partir de laquelle une note devient une tuile à tenir. */
+export const HOLD_MIN = 0.6
+export const SPEEDRUN_TILES = 100
+export const SPEEDRUN_PENALTY_MS = 1000
 
 export const PERFECT = 0.07
 export const GOOD = 0.14
 
-export type Grade = 'perfect' | 'good' | 'miss'
-const GRADE_CODE: Record<Grade, number> = { perfect: 1, good: 2, miss: 3 }
-const POINTS = { perfect: 100, good: 60 }
+export type Grade = 'perfect' | 'good' | 'miss' | 'hold' | 'broken'
+/** Note d'une tuile : 0 à jouer, 1 parfait, 2 bien, 3 manqué, 4 note tenue lâchée trop tôt. */
+const MARK: Record<Grade, number> = { perfect: 1, good: 2, miss: 3, hold: 0, broken: 4 }
+const POINTS = { perfect: 100, good: 60, hold: 50 }
 
 /** Notes attaquées ensemble (accord, coups simultanés), à 20 ms près. */
 function groups(events: GameEvent[]): GameEvent[][] {
@@ -33,31 +50,47 @@ function groups(events: GameEvent[]): GameEvent[][] {
 }
 
 const weightOf = (g: GameEvent[]) => Math.max(...g.map(e => e.weight))
-const top = (g: GameEvent[]) => Math.max(...g.map(e => e.pitch))
+const heaviest = (g: GameEvent[]) => g.reduce((a, b) => (b.weight > a.weight ? b : a))
 
 /**
- * Tuiles d'un morceau pour un niveau. Deux tuiles trop proches : la plus forte reste. Couloir donné par l'événement
- * (batterie : par famille d'élément), sinon par le contour de la mélodie : elle monte, la tuile va à droite.
+ * Tuiles d'un morceau pour un mode. Deux groupes trop proches : le plus fort reste. Couloir donné par l'événement
+ * (batterie : par famille d'élément), sinon par le contour de la mélodie : elle monte, la tuile va à droite. Jamais plus
+ * de deux doigts à la fois : un accord ou une note tenue occupe les deux.
  */
 export function buildTaps(events: GameEvent[], level: Level): Tap[] {
-  const gap = LEVEL_GAP[level]
+  const rule = RULES[level]
   const kept: GameEvent[][] = []
   for (const g of groups(events)) {
     const last = kept[kept.length - 1]
-    if (!last || g[0].t - last[0].t >= gap - 1e-6) { kept.push(g); continue }
+    if (!last || g[0].t - last[0].t >= rule.gap - 1e-6) { kept.push(g); continue }
     const before = kept[kept.length - 2]
-    if (weightOf(g) > weightOf(last) && (!before || g[0].t - before[0].t >= gap - 1e-6)) kept[kept.length - 1] = g
+    if (weightOf(g) > weightOf(last) && (!before || g[0].t - before[0].t >= rule.gap - 1e-6)) kept[kept.length - 1] = g
   }
+  const list = level === 'speedrun' ? kept.slice(0, SPEEDRUN_TILES) : kept
   const taps: Tap[] = []
   let lane = 1
   let prevTop = -1
-  for (const g of kept) {
-    const fixed = g.reduce((a, b) => (b.weight > a.weight ? b : a)).lane
-    if (fixed !== undefined) lane = fixed
-    else if (prevTop >= 0) lane = nextLane(lane, top(g) - prevTop)
-    prevTop = top(g)
-    taps.push({ t: g[0].t, lane, notes: g })
-  }
+  let holdEnd = -1
+  let holdLane = -1
+  list.forEach((g, i) => {
+    const head = heaviest(g)
+    if (head.lane !== undefined) lane = head.lane
+    else if (prevTop >= 0) lane = nextLane(lane, head.pitch - prevTop)
+    prevTop = head.pitch
+    const t = g[0].t
+    const during = t < holdEnd - 1e-6
+    const at = during && lane === holdLane ? (lane > 0 ? lane - 1 : lane + 1) : lane
+    const others = g.filter(e => e !== head && e.pitch !== head.pitch)
+    const chord = rule.chords && !during && others.length > 0
+    const next = list[i + 1]?.[0].t ?? Infinity
+    const room = rule.overlap ? head.d : Math.min(head.d, next - t - 0.12)
+    const d = rule.holds && !during && room >= HOLD_MIN ? room : 0
+    if (d) { holdEnd = t + d; holdLane = at }
+    if (chord) {
+      taps.push({ t, lane: at, d, notes: g.filter(e => !others.includes(e)) })
+      taps.push({ t, lane: at >= 2 ? at - 2 : at + 2, d: 0, notes: others })
+    } else taps.push({ t, lane: at, d, notes: g })
+  })
   return taps
 }
 
@@ -88,7 +121,7 @@ export function multiplier(combo: number): number {
   return Math.min(4, 1 + Math.floor(combo / 10))
 }
 
-export function gradeOf(delta: number): Grade | null {
+export function gradeOf(delta: number): 'perfect' | 'good' | null {
   const a = Math.abs(delta)
   if (a <= PERFECT) return 'perfect'
   if (a <= GOOD) return 'good'
@@ -97,7 +130,7 @@ export function gradeOf(delta: number): Grade | null {
 
 export interface Judgement { index: number; grade: Grade; points: number }
 
-/** Partie en cours : tuiles jugées, score, série. `marks[i]` : 0 à jouer, 1 parfait, 2 bien, 3 manqué. */
+/** Partie en rythme : tuiles jugées, notes tenues en cours, score, série. `marks[i]` : voir MARK. */
 export class GameScore {
   marks: Uint8Array
   score = 0
@@ -106,37 +139,64 @@ export class GameScore {
   perfect = 0
   good = 0
   miss = 0
+  /** Mort subite : la partie s'est arrêtée sur une erreur. */
+  dead = false
   private nextOpen = 0
   private taps: Tap[]
+  private rule: LevelRule
+  /** Note tenue en cours par couloir. */
+  private holding = new Map<number, number>()
 
-  constructor(taps: Tap[]) {
+  constructor(taps: Tap[], level: Level) {
     this.taps = taps
+    this.rule = RULES[level]
     this.marks = new Uint8Array(taps.length)
   }
 
   get done(): boolean {
-    return this.perfect + this.good + this.miss === this.taps.length
+    return this.dead || (this.perfect + this.good + this.miss === this.taps.length && !this.holding.size)
   }
 
-  /** Toucher d'un couloir à l'instant `now` : la plus ancienne tuile de ce couloir dans la fenêtre, sinon rien (la série casse). */
+  /** Doigt posé sur un couloir : la plus ancienne tuile de ce couloir dans la fenêtre, sinon une erreur (la série casse). */
   touch(lane: number, now: number): Judgement | null {
+    if (this.dead) return null
     for (let i = this.nextOpen; i < this.taps.length && this.taps[i].t <= now + GOOD; i++) {
       const tap = this.taps[i]
       if (this.marks[i] || tap.lane !== lane) continue
       const grade = gradeOf(now - tap.t)
       if (!grade) continue
+      if (tap.d > 0) this.holding.set(lane, i)
       return this.mark(i, grade)
     }
-    this.combo = 0
+    this.fault()
     return null
   }
 
-  /** Tuiles passées sans être touchées. */
+  /** Doigt levé : une note tenue lâchée avant sa fin est cassée. */
+  release(lane: number, now: number): Judgement | null {
+    const i = this.holding.get(lane)
+    if (i === undefined || this.dead) return null
+    this.holding.delete(lane)
+    const tap = this.taps[i]
+    if (now >= tap.t + tap.d - GOOD) return this.held(i)
+    this.marks[i] = MARK.broken
+    this.fault()
+    return { index: i, grade: 'broken', points: 0 }
+  }
+
+  /** Tuiles passées sans être touchées, notes tenues arrivées au bout. */
   expire(now: number): Judgement[] {
     const out: Judgement[] = []
+    if (this.dead) return out
+    for (const [lane, i] of this.holding) {
+      if (now < this.taps[i].t + this.taps[i].d) continue
+      this.holding.delete(lane)
+      out.push(this.held(i))
+    }
     while (this.nextOpen < this.taps.length && this.taps[this.nextOpen].t < now - GOOD) {
       if (!this.marks[this.nextOpen]) out.push(this.mark(this.nextOpen, 'miss'))
       this.nextOpen++
+      if (this.dead) break
     }
     return out
   }
@@ -147,14 +207,25 @@ export class GameScore {
   }
 
   stars(): number {
-    return starsFor(this.accuracy())
+    return this.dead ? 0 : starsFor(this.accuracy())
   }
 
-  private mark(i: number, grade: Grade): Judgement {
-    this.marks[i] = GRADE_CODE[grade]
+  private fault(): void {
+    this.combo = 0
+    if (this.rule.suddenDeath) this.dead = true
+  }
+
+  private held(i: number): Judgement {
+    const points = POINTS.hold * multiplier(this.combo)
+    this.score += points
+    return { index: i, grade: 'hold', points }
+  }
+
+  private mark(i: number, grade: 'perfect' | 'good' | 'miss'): Judgement {
+    this.marks[i] = MARK[grade]
     if (grade === 'miss') {
       this.miss++
-      this.combo = 0
+      this.fault()
       return { index: i, grade, points: 0 }
     }
     this[grade]++
@@ -167,11 +238,42 @@ export class GameScore {
   }
 }
 
+/** Speedrun : les tuiles descendent une à une au toucher, le chrono compte ; une erreur ajoute une seconde. */
+export class Speedrun {
+  index = 0
+  penalties = 0
+  marks: Uint8Array
+  private taps: Tap[]
+
+  constructor(taps: Tap[]) {
+    this.taps = taps
+    this.marks = new Uint8Array(taps.length)
+  }
+
+  get done(): boolean {
+    return this.index >= this.taps.length
+  }
+
+  touch(lane: number): boolean {
+    if (this.done) return false
+    if (this.taps[this.index].lane !== lane) { this.penalties++; return false }
+    this.marks[this.index++] = MARK.perfect
+    return true
+  }
+
+  timeMs(elapsedMs: number): number {
+    return Math.round(elapsedMs + this.penalties * SPEEDRUN_PENALTY_MS)
+  }
+}
+
 export function starsFor(accuracy: number): number {
   return accuracy >= 0.95 ? 3 : accuracy >= 0.8 ? 2 : accuracy >= 0.6 ? 1 : 0
 }
 
-/** Meilleurs scores gardés sur le téléphone, par morceau et niveau (`<id>:<niveau>`). */
+/** Le chrono du speedrun gagne quand il est plus bas ; les autres modes, au score. */
+export const lowerIsBetter = (level: Level): boolean => level === 'speedrun'
+
+/** Meilleurs scores gardés sur le téléphone, par morceau et mode (`<id>:<mode>`). */
 export type Bests = Record<string, { score: number; stars: number }>
 
 export function parseBests(raw: string | null): Bests {
@@ -180,7 +282,7 @@ export function parseBests(raw: string | null): Bests {
     const out: Bests = {}
     for (const [k, x] of Object.entries(v)) {
       const b = x as { score?: unknown; stars?: unknown }
-      if (/^\d+:(easy|normal|hard)$/.test(k) && Number.isInteger(b?.score) && Number.isInteger(b?.stars)) out[k] = { score: b.score as number, stars: b.stars as number }
+      if (/^\d+:(easy|normal|hard|deathmatch|speedrun)$/.test(k) && Number.isInteger(b?.score) && Number.isInteger(b?.stars)) out[k] = { score: b.score as number, stars: b.stars as number }
     }
     return out
   } catch {
