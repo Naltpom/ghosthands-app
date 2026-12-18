@@ -15,7 +15,8 @@ import { handOf, isSharp, noteName, pitchWindow } from '../../instruments/compos
 import { isPitched, PITCHED } from '../../instruments'
 import type { Note } from '../../instruments/common/notes'
 import { NotePlayer } from '../../instruments/common/player'
-import { editorPlayer, type Player } from '../../instruments/players'
+import { changeSound, editorPlayer, type Player } from '../../instruments/players'
+import { SOUNDS, soundOf, storedSound } from '../../sounds/registry'
 import { beatTimes, buildHits, LANES, LIMB_COLORS, type Hit } from '../../lib/practice'
 import type { Key } from '../../lib/i18n'
 import { useSession } from '../../lib/session'
@@ -40,7 +41,7 @@ function feed(p: Player, events: Hit[] | Note[], beats: number[], to?: number): 
   else p.update(events as Hit[], beats, to)
 }
 
-const draftOf = (c: Draft): Draft => ({ instrument: c.instrument, title: c.title, bpm: c.bpm, beats_per_bar: c.beats_per_bar, steps_per_beat: c.steps_per_beat, bars: c.bars, notes: c.notes })
+const draftOf = (c: Draft): Draft => ({ instrument: c.instrument, sound: c.sound ?? null, title: c.title, bpm: c.bpm, beats_per_bar: c.beats_per_bar, steps_per_beat: c.steps_per_beat, bars: c.bars, notes: c.notes })
 
 export default function Compose() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -106,7 +107,7 @@ export default function Compose() {
 
   useEffect(() => {
     if (!doc) return
-    const p = editorPlayer(key)
+    const p = editorPlayer(key, docRef.current?.sound)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setReady(false))
@@ -352,6 +353,12 @@ export default function Compose() {
 
   const colW = width > 0 ? Math.floor((width - BEAT_W) / lanes.length) : 0
   const h = barHeight(perBar)
+  const instrument = key ?? 'batterie'
+  const pickSound = (s: string) => {
+    change({ ...doc, sound: storedSound(instrument, s) }, false)
+    const p = player.current
+    if (p) void changeSound(p, key, s).then(() => p.hit(model ? model.start + 7 : 38, 96))
+  }
   const setBpm = (bpm: number) => change({ ...doc, bpm: Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, bpm))) }, false)
   const tap = () => {
     const now = Date.now()
@@ -462,6 +469,14 @@ export default function Compose() {
       <Sheet title={t('compose.settings')} summary={[t('compose.summary', { bpm: doc.bpm, beats: doc.beats_per_bar, bars: barCount }), submitted].filter(Boolean).join(' · ')}>
         {!readOnly && (
           <>
+            <View style={styles.group}>
+              <Text style={styles.label}>{t('sound.label')}</Text>
+              <View style={styles.wrap}>
+                {SOUNDS[instrument].map(s => (
+                  <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(instrument, doc.sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
+                ))}
+              </View>
+            </View>
             <View style={styles.group}>
               <View style={styles.between}>
                 <Text style={styles.label}>{t('compose.tempo')}</Text>

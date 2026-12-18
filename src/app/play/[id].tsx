@@ -12,11 +12,13 @@ import { toSheetNotes } from '../../lib/compose'
 import { getCommunity, getComposition, getShared } from '../../lib/compositions'
 import { INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED } from '../../instruments'
 import type { PartMode } from '../../instruments/common/notes'
-import { createPlayer, type Player } from '../../instruments/players'
+import { changeSound, createPlayer, type Player } from '../../instruments/players'
+import { SOUNDS, soundOf } from '../../sounds/registry'
 import { PitchedStage } from '../../instruments/Stage'
 import { baseBpm, beatsPerBar, beatTimes, bpmAt, buildHits, clampPct, PCT_STEP, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
+import type { Key } from '../../lib/i18n'
 import { styleOf } from '../../lib/prefs'
 import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
@@ -43,6 +45,7 @@ export default function Play() {
   const [draftPct, setDraftPct] = useState<number | null>(null)
   const [muteMine, setMuteMine] = useState(false)
   const [metronome, setMetronome] = useState(true)
+  const [sound, setSound] = useState<string | null>(null)
   const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined ? Number(section) : null)
   const [playing, setPlaying] = useState(false)
   const [stage, setStage] = useState({ w: 0, h: 0 })
@@ -70,6 +73,7 @@ export default function Play() {
           : fetchNotes(Number(id), playAll)
     Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
       setData(d)
+      setSound(d.sound ?? null)
       setPct(clampPct(prefs.tempo))
       setMetronome(prefs.metronome)
     }, () => setError(true))
@@ -90,12 +94,17 @@ export default function Play() {
 
   useEffect(() => {
     if (!data) return
-    const p = createPlayer(pitched, data, notes, hits, beats)
+    const p = createPlayer(pitched, data, notes, hits, beats, sound)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setError(true))
     return () => { p.release(); player.current = null }
   }, [data, pitched, notes, hits, beats])
+
+  const pickSound = (next: string) => {
+    setSound(next)
+    if (player.current) void changeSound(player.current, pitched, next)
+  }
 
   const start = useCallback(async (from: number, nextPct = pct) => {
     const p = player.current
@@ -364,6 +373,14 @@ export default function Play() {
             </View>
           </View>
         )}
+        <View style={[styles.group, landscape && styles.half]}>
+          <Text style={styles.label}>{t('sound.label')}</Text>
+          <View style={styles.wrap}>
+            {SOUNDS[key].map(s => (
+              <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(key, sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
+            ))}
+          </View>
+        </View>
         <View style={[styles.group, landscape && styles.half]}>
           <View style={styles.between}>
             <Text style={styles.label}>{t('play.tempo')}</Text>

@@ -1,0 +1,31 @@
+export const soundsEn = {
+  'sound.label': 'Sound',
+  'sound.standard': 'Studio kit',
+  'sound.power': 'Rock kit',
+  'sound.brush': 'Jazz brushes',
+  'sound.grand': 'Grand piano',
+  'sound.electric': 'Electric',
+  'sound.harpsichord': 'Harpsichord',
+  'sound.nylon': 'Nylon',
+  'sound.steel': 'Steel',
+  'sound.violin': 'Violin',
+  'sound.pizzicato': 'Pizzicato',
+  'sound.strings': 'Strings',
+  'sound.creator': "Creator's pick",
+}
+
+export const soundsFr: Record<keyof typeof soundsEn, string> = {
+  'sound.label': 'Son',
+  'sound.standard': 'Kit studio',
+  'sound.power': 'Kit rock',
+  'sound.brush': 'Balais jazz',
+  'sound.grand': 'Piano à queue',
+  'sound.electric': 'Électrique',
+  'sound.harpsichord': 'Clavecin',
+  'sound.nylon': 'Nylon',
+  'sound.steel': 'Folk',
+  'sound.violin': 'Violon',
+  'sound.pizzicato': 'Pizzicato',
+  'sound.strings': 'Cordes',
+  'sound.creator': 'Choix du créateur',
+}
