@@ -54,6 +54,10 @@ communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 APK de test : `eas build -p android --profile preview`. Store : `eas build -p android --profile production` puis
 `eas submit -p android --profile production` (piste interne, brouillon), avec l'accord de Nathan.
 
+iOS : `eas build -p ios --profile production`, puis `eas submit -p ios --profile production --id <build>` (TestFlight, groupe
+interne Expo en distribution automatique), puis `node tools/testflight-beta.mjs <buildNumber> "<what to test>"` pour le
+groupe externe « Bêta » (clé API App Store Connect en base64 dans `ASC_API_KEY_P8_B64`).
+
 ## À faire dans la Play Console (Nathan)
 
 1. Créer l'app `fr.chapote.ghosthands`.
