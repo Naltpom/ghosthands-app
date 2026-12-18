@@ -19,6 +19,7 @@ let modeSet = false
 export class AudioEngine implements Engine {
   private player: AudioPlayer
   private to = Infinity
+  private released = false
 
   constructor(uri: string, headers: Record<string, string>, private fallback: number) {
     this.player = createAudioPlayer({ uri, headers }, { updateInterval: 250 })
@@ -43,7 +44,7 @@ export class AudioEngine implements Engine {
 
   play(from: number, to: number): void {
     this.to = to
-    void this.player.seekTo(from).then(() => this.player.play())
+    void this.player.seekTo(from).then(() => { if (!this.released) this.player.play() })
   }
 
   pause(): void {
@@ -58,7 +59,10 @@ export class AudioEngine implements Engine {
     return this.player.duration > 0 ? this.player.duration : this.fallback
   }
 
+  /** `remove` seul ne coupe pas toujours un son en cours : on le met en pause d'abord. */
   release(): void {
+    this.released = true
+    this.player.pause()
     this.player.remove()
   }
 }
