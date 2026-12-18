@@ -1,0 +1,25 @@
+import { router } from 'expo-router'
+import { Pressable, StyleSheet, Text } from 'react-native'
+import { useSession } from '../lib/session'
+import { useT } from '../lib/usePrefs'
+import { Icon } from './Icon'
+import { colors, fonts } from './theme'
+
+/** Avatar en haut à droite des onglets : ouvre Moi, ou l'inscription hors connexion. */
+export function MeButton() {
+  const { t } = useT()
+  const { user } = useSession()
+  const initial = (user?.name ?? user?.email ?? '').trim().slice(0, 1).toUpperCase()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t(user ? 'tabs.me' : 'tabs.join')} hitSlop={6}
+      onPress={() => router.push(user ? '/me' : '/welcome')} style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.75 }]}>
+      {initial ? <Text style={styles.initial}>{initial}</Text> : <Icon name="user" size={20} color={colors.text} />}
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.border,
+    alignItems: 'center', justifyContent: 'center' },
+  initial: { color: colors.text, fontSize: 17, fontFamily: fonts.title },
+})

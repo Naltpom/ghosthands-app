@@ -100,6 +100,13 @@ export function MySongs() {
               <Text style={styles.createSub}>{t('midi.entrySub')}</Text>
             </View>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/compose/audio')} style={({ pressed }) => [styles.create, pressed && { opacity: 0.85 }]}>
+            <View style={styles.plus}><Icon name="mic" size={22} color={colors.bg} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.createTitle}>{t('audio.entry')}</Text>
+              <Text style={styles.createSub}>{t('audio.entrySub')}</Text>
+            </View>
+          </Pressable>
         </View>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=create')} style={styles.lapsed}>

@@ -13,6 +13,7 @@ export interface Post extends CommunityGroove {
   elected: { day: string; videos: Video[] } | null
   playable: boolean
   mine: boolean
+  image?: string | null
 }
 
 export interface Page<T> { items: T[]; next_offset: number | null }
@@ -31,7 +32,23 @@ export interface Inbox { threads: ThreadSummary[]; unread: number; requests: num
 export interface Conversation { with: Author; state: ThreadState; messages: Message[]; next_before: number | null }
 export interface Friends { friends: Author[]; incoming: Author[]; outgoing: Author[] }
 
-export type ReportKind = 'post' | 'comment' | 'message' | 'profile'
+export type ReportKind = 'post' | 'image' | 'comment' | 'message' | 'profile'
 
 export const MOTIVES = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'copyright', 'impersonation', 'other'] as const
 export type Motive = typeof MOTIVES[number]
+
+/** Motifs proposés selon le type de contenu signalé (mêmes listes que l'API). */
+export const MOTIVES_BY_KIND: Record<ReportKind, readonly Motive[]> = {
+  post: ['spam', 'sexual', 'hate', 'copyright', 'other'],
+  image: ['sexual', 'violence', 'hate', 'copyright', 'impersonation', 'other'],
+  comment: ['spam', 'harassment', 'hate', 'sexual', 'other'],
+  message: ['spam', 'harassment', 'hate', 'sexual', 'other'],
+  profile: ['impersonation', 'spam', 'hate', 'other'],
+}
+
+export interface Sanction {
+  id: number; kind: ReportKind; target_id: number; motive: Motive
+  preview: { title?: string; credit_name?: string; image?: string | null; body?: string; handle?: string; display_name?: string; bio?: string; gone?: boolean }
+  created_at: string; seen: boolean; appeal: string | null; appeal_at: string | null
+  appeal_status: 'pending' | 'upheld' | 'reversed' | null; decided_at: string | null
+}

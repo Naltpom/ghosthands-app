@@ -7,13 +7,14 @@ import { useSession } from '../../lib/session'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { OfferPill } from '../../ui/OfferPill'
+import { SongRow } from '../../ui/SongRow'
 import { SongThumb } from '../../ui/SongThumb'
 import { ScreenTitle } from '../../ui/ScreenTitle'
 import { colors, fonts } from '../../ui/theme'
 import { INSTRUMENT_KEYS, INSTRUMENTS, isInstrument } from '../../instruments'
 import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { canPlayAll } from '../../lib/access'
-import { DifficultyBars, DifficultyFilter } from '../../listen/Difficulty'
+import { DifficultyFilter } from '../../listen/Difficulty'
 import { byDifficulty, type DifficultySort } from '../../listen/logic'
 import { PlayButton } from '../../listen/PlayButton'
 import { catalogCard } from '../../listen/sources'
@@ -46,27 +47,6 @@ function Latest({ sheet }: { sheet: SheetSummary }) {
         <SongThumb id={sheet.id} width={116} height={176} radius={0} noteHeight={6} hitLine />
         <View style={styles.listen} pointerEvents="box-none"><Listen sheet={sheet} size={44} /></View>
       </View>
-    </Pressable>
-  )
-}
-
-function Row({ sheet }: { sheet: SheetSummary }) {
-  const { t } = useT()
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${sheet.title}${sheet.composer ? `, ${sheet.composer}` : ''}, ${t(sheet.free ? 'catalog.free' : 'catalog.pro')}`}
-      onPress={() => open(sheet.id)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
-      <View>
-        <SongThumb id={sheet.id} instrument={sheet.instrument} width={56} height={56} badge />
-        <View style={styles.listen} pointerEvents="box-none"><Listen sheet={sheet} size={30} /></View>
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={styles.title} numberOfLines={1}>{sheet.title}</Text>
-        {!!sheet.composer && <Text style={styles.sub} numberOfLines={1}>{sheet.composer}</Text>}
-        <DifficultyBars level={sheet.level} />
-      </View>
-      {sheet.free
-        ? <Text style={styles.free}>{t('catalog.free')}</Text>
-        : <Icon name="lock" size={18} color={colors.mute} />}
     </Pressable>
   )
 }
@@ -145,7 +125,7 @@ export default function Catalog() {
             <Text style={styles.signInText}>{t('catalog.signIn')}</Text>
           </Pressable>
         ) : undefined}
-        renderItem={({ item }) => <Row sheet={item} />} />
+        renderItem={({ item }) => <SongRow sheet={item} />} />
     </SafeAreaView>
   )
 }
@@ -170,11 +150,8 @@ const styles = StyleSheet.create({
   h2: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },
   error: { color: colors.danger },
   empty: { color: colors.mute, textAlign: 'center', marginTop: 32 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 },
   listen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.strong, fontSize: 16, fontWeight: '600' },
   sub: { color: colors.mute, fontSize: 13 },
-  free: { color: colors.free, fontSize: 12, fontWeight: '600', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#12302A' },
   signIn: { paddingVertical: 18, alignItems: 'center' },
   signInText: { color: colors.mute, textDecorationLine: 'underline' },
 })

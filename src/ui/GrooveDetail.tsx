@@ -22,10 +22,11 @@ interface Props {
   /** Haut de fiche (image et écoute), au-dessus du titre. */
   cover?: ReactNode
   children?: ReactNode
+  action?: ReactNode
 }
 
 /** Morceau d'un autre (lien partagé ou communauté) : aperçu, entraînement, remix dans « Mes morceaux ». */
-export function GrooveDetail({ groove, kicker, by, practice, from, cover, children }: Props) {
+export function GrooveDetail({ groove, kicker, by, practice, from, cover, children, action }: Props) {
   const { t } = useT()
   const { entitlement } = useSession()
   const [busy, setBusy] = useState(false)
@@ -47,7 +48,10 @@ export function GrooveDetail({ groove, kicker, by, practice, from, cover, childr
 
   return (
     <SafeAreaView style={styles.screen}>
-      <BackButton />
+      <View style={styles.top}>
+        <BackButton />
+        {action}
+      </View>
       <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 16 }}>
         {cover}
         <View style={{ gap: 6 }}>
@@ -69,6 +73,7 @@ export function GrooveDetail({ groove, kicker, by, practice, from, cover, childr
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 16 },
   kicker: { color: colors.accent, fontWeight: '700', fontSize: 13, letterSpacing: 1, textTransform: 'uppercase' },
   h1: { color: colors.strong, fontSize: 30, fontWeight: '700' },

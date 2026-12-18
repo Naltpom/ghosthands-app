@@ -1,7 +1,7 @@
 import * as Application from 'expo-application'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { restore } from '../../lib/billing'
@@ -12,6 +12,7 @@ import { LANG_PREFS, styleOf, TEMPOS, VISUAL_STYLES } from '../../lib/prefs'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
+import { listSanctions } from '../../social/api'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 import { TopBar } from '../../ui/TopBar'
@@ -61,6 +62,11 @@ export default function Settings() {
   const { t, lang } = useT()
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [removed, setRemoved] = useState(0)
+
+  useFocusEffect(useCallback(() => {
+    if (user) listSanctions(false).then(d => setRemoved(d.unseen), () => {})
+  }, [user]))
 
   const run = async (task: () => Promise<string | null | void>) => {
     if (busy) return
@@ -101,6 +107,8 @@ export default function Settings() {
             <Row label={t('settings.email')} value={user.password_login === false ? t('settings.googleAccount', { email: user.email ?? '' }) : user.email} />
             {user.password_login !== false && <Row label={t('settings.password')} value={t('settings.passwordHint')} onPress={() => router.push('/settings/password')} />}
             <Row label={t('security.title')} value={t('security.rowHint')} onPress={() => router.push('/settings/security')} />
+            <Row label={t('mod.title')} value={t('mod.row')} onPress={() => router.push('/settings/moderation')}
+              right={removed > 0 ? <Text style={styles.badge}>{t('mod.rowNew', { n: removed })}</Text> : undefined} />
             <Row label={t('settings.signOut')} onPress={() => void run(signOut)} last />
           </Group>
         )}
@@ -176,6 +184,7 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  badge: { color: colors.bg, backgroundColor: colors.danger, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12, gap: 16 },
   content: { gap: 24, paddingBottom: 40 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },

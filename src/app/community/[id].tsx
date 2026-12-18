@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { FavoriteButton } from '../../favorites/FavoriteButton'
 import { useT } from '../../lib/usePrefs'
 import { getPost } from '../../social/api'
 import type { Post } from '../../social/types'
@@ -44,6 +45,7 @@ export default function CommunitySong() {
       by={author ? undefined : t('community.by', { name: post.credit_name })} from={{ submission_id: post.id }}
       cover={<Cover k={`post:${post.id}`} id={post.id} title={post.title} image={post.image} total={postNotes(post).duration}
         make={() => postFull(post)} />}
+      action={<FavoriteButton kind="post" id={post.id} />}
       practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}>
       <View style={styles.row}>
         {author && (
@@ -54,7 +56,7 @@ export default function CommunitySong() {
         )}
         {!post.mine && (
           <Pressable accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
-            onPress={() => openMoreMenu({ kind: 'post', id: post.id, handle: author?.handle }, () => router.back())}>
+            onPress={() => openMoreMenu({ kind: 'post', id: post.id, handle: author?.handle, image: !!post.image }, () => router.back())}>
             <Icon name="more" size={22} color={colors.mute} />
           </Pressable>
         )}

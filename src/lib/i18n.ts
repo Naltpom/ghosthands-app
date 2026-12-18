@@ -1,3 +1,4 @@
+import { favoritesEn, favoritesFr } from '../favorites/strings.ts'
 import { createEn, createFr } from '../create/strings.ts'
 import { gameEn, gameFr } from '../game/strings.ts'
 import { importsEn, importsFr } from '../imports/strings.ts'
@@ -44,6 +45,7 @@ const coreEn = {
   'song.loopHint': 'Tap one to loop it',
   'me.signedOut': 'Sign in to pick a @username, write songs and message friends.',
   'me.page': 'My public page',
+  'me.follow': 'Follow Ghost Hands',
   'me.noHandle': 'No @username yet',
 
   'song.preview': "Preview: the first {s} s. Subscribe for the whole song.",
@@ -479,7 +481,7 @@ const coreEn = {
   'share.remixPro': "Remix with Creator",
 }
 
-const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...listenEn }
+const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn }
 
 export type Key = keyof typeof en
 
@@ -517,6 +519,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'song.loopHint': 'Touchez-en une pour la boucler',
   'me.signedOut': 'Connectez-vous pour choisir un @pseudo, écrire des morceaux et écrire à vos amis.',
   'me.page': 'Ma page publique',
+  'me.follow': 'Suivre Ghost Hands',
   'me.noHandle': 'Pas encore de @pseudo',
 
   'song.preview': "Aperçu : les {s} premières secondes. Abonnez-vous pour le morceau entier.",
@@ -952,7 +955,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'share.remixPro': "Remixer avec Créateur",
 }
 
-const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...listenFr }
+const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }
