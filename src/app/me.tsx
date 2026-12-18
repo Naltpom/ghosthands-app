@@ -2,14 +2,15 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useSession } from '../../lib/session'
-import { useT } from '../../lib/usePrefs'
-import { myProfile } from '../../social/api'
-import type { Profile } from '../../social/types'
-import { Button } from '../../ui/Button'
-import { Icon } from '../../ui/Icon'
-import { ScreenTitle } from '../../ui/ScreenTitle'
-import { colors, fonts } from '../../ui/theme'
+import { useSession } from '../lib/session'
+import { useT } from '../lib/usePrefs'
+import { myProfile } from '../social/api'
+import type { Profile } from '../social/types'
+import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
+import { FollowLinks } from '../ui/FollowLinks'
+import { TopBar } from '../ui/TopBar'
+import { colors, fonts } from '../ui/theme'
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -20,7 +21,7 @@ function Row({ label, onPress }: { label: string; onPress: () => void }) {
   )
 }
 
-/** Son compte : profil, page publique, abonnement et réglages. */
+/** Son compte, ouvert par l'avatar en haut à droite : profil, page publique, abonnement, réglages et pages Ghost Hands. */
 export default function Me() {
   const { t } = useT()
   const { user, entitlement, signIn } = useSession()
@@ -33,8 +34,13 @@ export default function Me() {
 
   const handle = profile?.handle
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScreenTitle title={t('tabs.me')} />
+    <SafeAreaView style={styles.screen} >
+      <TopBar title={t('tabs.me')}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('settings.title')} hitSlop={8} onPress={() => router.push('/settings')}
+          style={({ pressed }) => [styles.gear, pressed && { opacity: 0.75 }]}>
+          <Icon name="gear" size={22} color={colors.text} />
+        </Pressable>
+      </TopBar>
       <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 24 }}>
         {user ? (
           <View style={styles.card}>
@@ -65,8 +71,8 @@ export default function Me() {
           {!!handle && <Row label={t('me.page')} onPress={() => router.push(`/u/${handle}`)} />}
           {(entitlement.pro || entitlement.plan === 'player') && <Row label={t(entitlement.pro ? 'pro.titlePro' : 'pro.titlePlayer')} onPress={() => router.push('/pro')} />}
           {user && <Row label={t('push.title')} onPress={() => router.push('/settings/notifications')} />}
-          <Row label={t('settings.title')} onPress={() => router.push('/settings')} />
         </View>
+        <FollowLinks />
       </ScrollView>
     </SafeAreaView>
   )
@@ -83,5 +89,6 @@ const styles = StyleSheet.create({
   group: { borderRadius: 16, backgroundColor: colors.card, overflow: 'hidden' },
   row: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: colors.line },
   rowLabel: { color: colors.text, fontSize: 16 },
+  gear: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   h2: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },
 })

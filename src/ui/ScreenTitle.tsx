@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { MeButton } from './MeButton'
 import { colors, fonts } from './theme'
 
-/** Titre d'un onglet, avec ses actions à droite. */
+/** Titre d'un onglet, avec ses actions et l'avatar de Moi à droite. */
 export function ScreenTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <View style={styles.bar}>
       <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>{title}</Text>
-      {children && <View style={styles.actions}>{children}</View>}
+      <View style={styles.actions}>
+        {children}
+        <MeButton />
+      </View>
     </View>
   )
 }

@@ -7,6 +7,7 @@ import { useSession } from '../../lib/session'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { OfferPill } from '../../ui/OfferPill'
+import { SongRow } from '../../ui/SongRow'
 import { SongThumb } from '../../ui/SongThumb'
 import { ScreenTitle } from '../../ui/ScreenTitle'
 import { colors, fonts } from '../../ui/theme'
@@ -31,23 +32,6 @@ function Latest({ sheet }: { sheet: SheetSummary }) {
         </View>
       </View>
       <SongThumb id={sheet.id} width={116} height={176} radius={0} noteHeight={6} hitLine />
-    </Pressable>
-  )
-}
-
-function Row({ sheet }: { sheet: SheetSummary }) {
-  const { t } = useT()
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${sheet.title}${sheet.composer ? `, ${sheet.composer}` : ''}, ${t(sheet.free ? 'catalog.free' : 'catalog.pro')}`}
-      onPress={() => open(sheet.id)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
-      <SongThumb id={sheet.id} instrument={sheet.instrument} width={56} height={56} badge />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.title} numberOfLines={1}>{sheet.title}</Text>
-        {!!sheet.composer && <Text style={styles.sub} numberOfLines={1}>{sheet.composer}</Text>}
-      </View>
-      {sheet.free
-        ? <Text style={styles.free}>{t('catalog.free')}</Text>
-        : <Icon name="lock" size={18} color={colors.mute} />}
     </Pressable>
   )
 }
@@ -121,7 +105,7 @@ export default function Catalog() {
             <Text style={styles.signInText}>{t('catalog.signIn')}</Text>
           </Pressable>
         ) : undefined}
-        renderItem={({ item }) => <Row sheet={item} />} />
+        renderItem={({ item }) => <SongRow sheet={item} />} />
     </SafeAreaView>
   )
 }
@@ -146,10 +130,7 @@ const styles = StyleSheet.create({
   h2: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },
   error: { color: colors.danger },
   empty: { color: colors.mute, textAlign: 'center', marginTop: 32 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 },
-  title: { color: colors.strong, fontSize: 16, fontWeight: '600' },
   sub: { color: colors.mute, fontSize: 13 },
-  free: { color: colors.free, fontSize: 12, fontWeight: '600', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#12302A' },
   signIn: { paddingVertical: 18, alignItems: 'center' },
   signInText: { color: colors.mute, textDecorationLine: 'underline' },
 })
