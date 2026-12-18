@@ -9,6 +9,7 @@ const LINKS: { icon: IconName; label: string; url: string }[] = [
   { icon: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/ghosthands.music/' },
   { icon: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@ghosthands.music' },
   { icon: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@ghosthandsmusic' },
+  { icon: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61597248713760' },
   { icon: 'threads', label: 'Threads', url: 'https://www.threads.com/@ghosthands.music' },
   { icon: 'globe', label: 'music.chapote.fr', url: SITE_URL },
 ]
