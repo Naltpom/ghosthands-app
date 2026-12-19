@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router'
+import { useKeepAwake } from 'expo-keep-awake'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -22,6 +23,7 @@ export default function RootLayout() {
   useEffect(() => { void lockDefault() }, [])
   useEffect(() => { applyPalette(colorBlind) }, [colorBlind])
   useEffect(startTelemetry, [])
+  useKeepAwake()
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
