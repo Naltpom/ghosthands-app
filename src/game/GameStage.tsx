@@ -1,15 +1,16 @@
 import { Canvas, createPicture, Picture } from '@shopify/react-native-skia'
-import { useEffect } from 'react'
-import { useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated'
-import { useSongNow, type Clock } from '../instruments/common/useSongNow'
-import { drawGame } from './draw'
+import { memo, useEffect, useMemo } from 'react'
+import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated'
+import type { Clock } from '../instruments/common/useSongNow'
+import { drawGame, drawOver, drawUnder, makePaints } from './draw'
 import type { Tap } from './model'
 
 interface Props {
   taps: Tap[]
   marks: SharedValue<number[]>
   presses: SharedValue<number[]>
-  clock: Clock
+  /** Dernière correspondance horloge murale -> morceau, recalée sur l'audio pendant la partie. */
+  clock: SharedValue<Clock>
   /** Position imposée (speedrun : index de la tuile à toucher) à la place de l'heure du morceau. */
   at?: SharedValue<number>
   span: number
@@ -17,12 +18,16 @@ interface Props {
   height: number
 }
 
-export function GameStage({ taps, marks, presses, clock, at, span, width, height }: Props) {
+/** Part de l'écart rattrapée à chaque image : un recalage glisse au lieu de faire sauter les tuiles. */
+const SLEW = 0.12
+const SNAP = 0.25
+
+export const GameStage = memo(function GameStage({ taps, marks, presses, clock, at, span, width, height }: Props) {
   const times = useSharedValue<number[]>([])
   const lanes = useSharedValue<number[]>([])
   const lengths = useSharedValue<number[]>([])
   const maxD = useSharedValue(0)
-  const songNow = useSongNow(clock)
+  const songNow = useSharedValue(0)
   const now = at ?? songNow
   useEffect(() => {
     times.value = taps.map(t => t.t)
@@ -31,16 +36,30 @@ export function GameStage({ taps, marks, presses, clock, at, span, width, height
     maxD.value = taps.reduce((m, t) => Math.max(m, t.d), 0)
   }, [taps, times, lanes, lengths, maxD])
 
+  useFrameCallback(frame => {
+    'worklet'
+    const c = clock.value
+    const target = c.song + ((Date.now() - c.wallMs) / 1000) * c.rate
+    const guess = songNow.value + ((frame.timeSincePreviousFrame ?? 0) / 1000) * c.rate
+    songNow.value = c.rate === 0 || Math.abs(target - guess) > SNAP ? target : guess + (target - guess) * SLEW
+  })
+
+  const frame = { width, height, span }
+  const under = useMemo(() => createPicture(c => drawUnder(c, frame), { width, height }), [width, height, span])
+  const over = useMemo(() => createPicture(c => drawOver(c, frame), { width, height }), [width, height, span])
+  const paints = useMemo(makePaints, [])
+
   const picture = useDerivedValue(() => {
     'worklet'
     return createPicture(canvas => drawGame(canvas, {
-      now: now.value, ts: times.value, ls: lanes.value, ms: marks.value, ds: lengths.value, maxD: maxD.value, pressed: presses.value, span, width, height,
+      now: now.value, ts: times.value, ls: lanes.value, ms: marks.value, ds: lengths.value, maxD: maxD.value, pressed: presses.value,
+      span, width, height, under, over, paints,
     }), { width, height })
-  })
+  }, [now, span, width, height, under, over, paints])
 
   return (
     <Canvas style={{ width, height }} pointerEvents="none">
       <Picture picture={picture} />
     </Canvas>
   )
-}
+})

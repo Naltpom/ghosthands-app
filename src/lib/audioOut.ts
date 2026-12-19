@@ -24,6 +24,19 @@ export function outputBus(ctx: AudioContext): GainNode {
   return bus
 }
 
+/** Porte devant le bus : tout ce qui y passe (notes qui sonnent, coups déjà programmés) se coupe d'un seul geste. */
+export function openGate(ctx: AudioContext, bus: GainNode): GainNode {
+  const gate = ctx.createGain()
+  gate.connect(bus)
+  return gate
+}
+
+export function closeGate(ctx: AudioContext, gate: GainNode): void {
+  gate.gain.cancelScheduledValues(ctx.currentTime)
+  gate.gain.setTargetAtTime(0, ctx.currentTime, 0.015)
+  setTimeout(() => gate.disconnect(), 200)
+}
+
 /** Une note programmée trop tard (fil JS bloqué, app en arrière-plan) est sautée plutôt que jouée en paquet. */
 export const LATE = 0.06
 
