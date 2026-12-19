@@ -2,9 +2,9 @@ import { router, useRootNavigationState } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { useSession } from '../lib/session'
 import { loadPrefs } from '../lib/usePrefs'
-import { markOnboarding, myProfile } from '../social/api'
+import { myProfile } from '../social/api'
 import type { Profile } from '../social/types'
-import { nextStep, ONBOARDING_VERSION } from './version'
+import { nextStep } from './version'
 
 /** Après le pseudo (ou d'emblée sans compte) : accueil guidé si sa version n'a pas été vue. `replace` quand on sort
  * de l'écran du pseudo, pour ne pas y revenir. */
@@ -15,10 +15,7 @@ export async function continueOnboarding(profile: Profile | null, signedIn: bool
     if (replace) router.replace('/onboarding')
     else router.push('/onboarding')
   }
-  else {
-    if (replace) router.back()
-    if (step === 'sync') void markOnboarding(ONBOARDING_VERSION).catch(() => {})
-  }
+  else if (replace) router.back()
 }
 
 /** Pseudo obligatoire d'abord pour un compte qui n'en a pas, puis accueil guidé versionné par compte (et par
