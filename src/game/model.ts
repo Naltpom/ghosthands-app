@@ -30,8 +30,8 @@ export const HOLD_MIN = 0.6
 export const SPEEDRUN_TILES = 100
 export const SPEEDRUN_PENALTY_MS = 1000
 
-export const PERFECT = 0.07
-export const GOOD = 0.14
+export const PERFECT = 0.08
+export const GOOD = 0.18
 
 export type Grade = 'perfect' | 'good' | 'miss' | 'hold' | 'broken'
 /** Note d'une tuile : 0 à jouer, 1 parfait, 2 bien, 3 manqué, 4 note tenue lâchée trop tôt. */
@@ -55,7 +55,8 @@ const heaviest = (g: GameEvent[]) => g.reduce((a, b) => (b.weight > a.weight ? b
 /**
  * Tuiles d'un morceau pour un mode. Deux groupes trop proches : le plus fort reste. Couloir donné par l'événement
  * (batterie : par famille d'élément), sinon par le contour de la mélodie : elle monte, la tuile va à droite. Jamais plus
- * de deux doigts à la fois : un accord ou une note tenue occupe les deux.
+ * de deux doigts à la fois, un par moitié d'écran : les deux tuiles d'un accord, comme une touche pendant une note
+ * tenue, tombent l'une à gauche, l'autre à droite (un pouce chacune).
  */
 export function buildTaps(events: GameEvent[], level: Level): Tap[] {
   const rule = RULES[level]
@@ -79,7 +80,7 @@ export function buildTaps(events: GameEvent[], level: Level): Tap[] {
     prevTop = head.pitch
     const t = g[0].t
     const during = t < holdEnd - 1e-6
-    const at = during && lane === holdLane ? (lane > 0 ? lane - 1 : lane + 1) : lane
+    const at = during && half(lane) === half(holdLane) ? other(lane) : lane
     const others = g.filter(e => e !== head && e.pitch !== head.pitch)
     const chord = rule.chords && !during && others.length > 0
     const next = list[i + 1]?.[0].t ?? Infinity
@@ -88,11 +89,15 @@ export function buildTaps(events: GameEvent[], level: Level): Tap[] {
     if (d) { holdEnd = t + d; holdLane = at }
     if (chord) {
       taps.push({ t, lane: at, d, notes: g.filter(e => !others.includes(e)) })
-      taps.push({ t, lane: at >= 2 ? at - 2 : at + 2, d: 0, notes: others })
+      taps.push({ t, lane: other(at), d: 0, notes: others })
     } else taps.push({ t, lane: at, d, notes: g })
   })
   return taps
 }
+
+const half = (lane: number) => (lane < LANE_COUNT / 2 ? 0 : 1)
+/** Même place dans l'autre moitié de l'écran. */
+const other = (lane: number) => (lane < LANE_COUNT / 2 ? lane + LANE_COUNT / 2 : lane - LANE_COUNT / 2)
 
 /** Pas d'un couloir à l'autre selon l'intervalle ; contre un bord, la tuile repart de l'autre côté. */
 export function nextLane(lane: number, interval: number): number {

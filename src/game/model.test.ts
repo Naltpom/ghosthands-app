@@ -80,14 +80,14 @@ test('long notes become holds; released early they break, held to the end they s
   assert.equal(again.score, 150)
 })
 
-test('hard: two-note chords, taps during a hold avoid its lane, never three fingers', () => {
+test('hard: two fingers at most, one on each half of the screen', () => {
   const chord = buildTaps([note(0, 72), note(0, 60), note(0, 64)], 'hard')
   assert.equal(chord.length, 2)
-  assert.notEqual(chord[0].lane, chord[1].lane)
+  assert.notEqual(chord[0].lane < 2, chord[1].lane < 2)
   assert.deepEqual(chord.map(t => t.notes.length).sort(), [1, 2])
   const over = buildTaps([long(0, 60, 2), note(0.5, 60), note(1, 72), note(1, 65)], 'hard')
   assert.equal(over[0].d, 2)
-  assert.ok(over.slice(1).every(t => t.lane !== over[0].lane && t.d === 0))
+  assert.ok(over.slice(1).every(t => (t.lane < 2) !== (over[0].lane < 2) && t.d === 0))
   assert.equal(over.length, 3)
   assert.equal(buildTaps([note(0, 72), note(0, 60)], 'normal').length, 1)
 })
