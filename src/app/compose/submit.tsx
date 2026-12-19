@@ -83,6 +83,8 @@ export default function Submit() {
             )}
 
             <ImageField id={comp.id} image={comp.image} onChange={image => setComp(c => (c ? { ...c, image } : c))} />
+            <ImageField id={comp.id} slot="background" image={comp.background ?? null}
+              onChange={background => setComp(c => (c ? { ...c, background } : c))} />
 
             {canSend && (
               <>

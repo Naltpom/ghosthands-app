@@ -22,6 +22,9 @@ export const listenEn = {
   'image.remove': 'Remove',
   'image.hint': 'Shown in the lists and on the song page. Crop it to a square.',
   'image.error': 'This image could not be sent.',
+  'background.label': 'Background photo',
+  'background.add': 'Add a photo',
+  'background.hint': 'Shown behind the ghost hands in the feed. Crop it upright.',
   'video.watch': 'Watch on {platform}',
 }
 
@@ -49,5 +52,8 @@ export const listenFr: Record<keyof typeof listenEn, string> = {
   'image.remove': 'Retirer',
   'image.hint': 'Affichée dans les listes et sur la fiche. Recadrez-la en carré.',
   'image.error': 'Cette image n’a pas pu être envoyée.',
+  'background.label': 'Photo de fond',
+  'background.add': 'Ajouter une photo',
+  'background.hint': 'Affichée derrière les mains fantômes dans le feed. Recadrez-la en hauteur.',
   'video.watch': 'Voir sur {platform}',
 }

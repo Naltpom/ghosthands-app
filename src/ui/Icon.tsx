@@ -23,6 +23,7 @@ const PATHS = {
   camera: { d: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', stroke: true },
   library: { d: 'M5 4v16M10 4v16M15 5l4 15', stroke: true },
   heart: { d: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', stroke: true },
+  heartFill: { d: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', stroke: false },
   search: { d: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5', stroke: true },
   video: { d: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 9l5 3-5 3z', stroke: true },
   users: { d: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 19c1-3 3.5-5 6-5s5 2 6 5M17 11.5a2.5 2.5 0 1 0 0-5M15 14.5c2.5 0 4.5 1.5 5.5 4', stroke: true },

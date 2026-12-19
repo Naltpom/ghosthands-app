@@ -17,7 +17,8 @@ let started = false
 
 const version = () => `${Application.nativeApplicationVersion ?? '0'}+${Application.nativeBuildVersion ?? '0'}`
 
-function install(): Promise<string> {
+/** Identifiant de cette installation, gardé sur le téléphone. */
+export function install(): Promise<string> {
   installId ??= AsyncStorage.getItem(INSTALL_KEY).then(async id => {
     if (id) return id
     const fresh = Crypto.randomUUID()

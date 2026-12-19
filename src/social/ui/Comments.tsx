@@ -6,12 +6,16 @@ import { useT } from '../../lib/usePrefs'
 import { Icon } from '../../ui/Icon'
 import { colors } from '../../ui/theme'
 import { handleSocialError } from '../act'
+import { addSheetComment, listSheetComments } from '../../feed/api'
 import { addComment, deleteComment, listComments } from '../api'
 import type { Comment } from '../types'
 import { openMoreMenu } from './more'
 
-/** Commentaires publics d'une publication, du plus récent ; signaler, bloquer, supprimer le sien. */
-export function Comments({ postId, onCount }: { postId: number; onCount?: (delta: number) => void }) {
+interface Props { postId?: number; sheetId?: number; title?: boolean; onCount?: (delta: number) => void }
+
+/** Commentaires publics d'une publication ou d'un morceau du catalogue, du plus récent ; signaler, bloquer, supprimer le
+ * sien. */
+export function Comments({ postId, sheetId, title = true, onCount }: Props) {
   const { t } = useT()
   const { user, signIn } = useSession()
   const [items, setItems] = useState<Comment[]>([])
@@ -20,11 +24,11 @@ export function Comments({ postId, onCount }: { postId: number; onCount?: (delta
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async (before?: number) => {
-    const d = await listComments(postId, before).catch(() => null)
+    const d = await (sheetId !== undefined ? listSheetComments(sheetId, before) : listComments(postId ?? 0, before)).catch(() => null)
     if (!d) return
     setItems(prev => (before ? [...prev, ...d.items] : d.items))
     setNext(d.next_before)
-  }, [postId])
+  }, [postId, sheetId])
 
   useEffect(() => { void load() }, [load])
 
@@ -34,7 +38,7 @@ export function Comments({ postId, onCount }: { postId: number; onCount?: (delta
     if (!body) return
     setBusy(true)
     try {
-      const c = await addComment(postId, body)
+      const c = await (sheetId !== undefined ? addSheetComment(sheetId, body) : addComment(postId ?? 0, body))
       setItems(prev => [c, ...prev])
       setText('')
       onCount?.(1)
@@ -47,7 +51,7 @@ export function Comments({ postId, onCount }: { postId: number; onCount?: (delta
 
   return (
     <View style={{ gap: 10 }}>
-      <Text style={styles.h2}>{t('social.comments')}</Text>
+      {title && <Text style={styles.h2}>{t('social.comments')}</Text>}
       <View style={styles.compose}>
         <TextInput value={text} onChangeText={setText} placeholder={t('social.commentHint')} placeholderTextColor={colors.mute}
           style={styles.input} maxLength={500} multiline accessibilityLabel={t('social.commentHint')} />
