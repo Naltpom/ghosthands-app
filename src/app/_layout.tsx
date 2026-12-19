@@ -8,6 +8,7 @@ import { SessionProvider } from '../lib/session'
 import { PushBridge } from '../push/PushBridge'
 import { MoreSheetHost } from '../social/ui/MoreSheet'
 import { colors } from '../ui/theme'
+import { StoreUpdate } from '../updates/StoreUpdate'
 import { UpdateBanner } from '../updates/UpdateBanner'
 import { Gates } from '../onboarding/Gates'
 import { startTelemetry } from '../telemetry'
@@ -48,6 +49,7 @@ export default function RootLayout() {
           <Gates />
           <MoreSheetHost />
           <UpdateBanner />
+          <StoreUpdate />
         </SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
