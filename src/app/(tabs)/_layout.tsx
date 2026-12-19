@@ -4,6 +4,9 @@ import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { clearFavorites, loadFavorites } from '../../favorites/store'
 import { useSession } from '../../lib/session'
+import { canPlayAll } from '../../lib/access'
+import { fetchNotes } from '../../lib/catalog'
+import { syncOffline } from '../../offline/store'
 import { useT } from '../../lib/usePrefs'
 import { useInboxCount } from '../../social/useInboxCount'
 import { Icon, type IconName } from '../../ui/Icon'
@@ -19,11 +22,12 @@ export default function TabsLayout() {
   const unread = useInboxCount()
   const insets = useSafeAreaInsets()
   const signedIn = !!user
+  const playAll = canPlayAll(entitlement)
 
   useEffect(() => {
-    if (signedIn) void loadFavorites().catch(() => {})
+    if (signedIn) void loadFavorites().then(f => syncOffline(f.sheets, playAll, id => fetchNotes(id, playAll))).catch(() => {})
     else clearFavorites()
-  }, [signedIn])
+  }, [signedIn, playAll])
 
   const needsAccount = { tabPress: (e: { preventDefault: () => void }) => { if (!signedIn) { e.preventDefault(); router.push('/welcome') } } }
 

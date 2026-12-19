@@ -1,6 +1,8 @@
 import { call } from './api'
 import { API_URL } from './config'
 import type { SheetNotes } from './practice'
+import { readCatalog, readSong, saveCatalog, saveSong } from '../offline/store'
+import { isFavorite } from '../favorites/store'
 
 export interface SheetSummary {
   id: number
@@ -28,8 +30,17 @@ export function coverUri(id: number): string | null {
 }
 
 /** Tout le catalogue en une requête : l'onglet d'instrument filtre sur place. */
+/** Le dernier catalogue reçu reste sur le téléphone : la liste s'affiche sans réseau. */
 export async function fetchCatalog(): Promise<SheetSummary[]> {
-  const out = await call<{ sheets: SheetSummary[] }>('/api/music/app/catalog')
+  let out: { sheets: SheetSummary[] }
+  try {
+    out = await call<{ sheets: SheetSummary[] }>('/api/music/app/catalog')
+    saveCatalog(JSON.stringify(out))
+  } catch (e) {
+    const saved = await readCatalog()
+    if (!saved) throw e
+    out = JSON.parse(saved) as { sheets: SheetSummary[] }
+  }
   covers.clear()
   for (const s of out.sheets) if (s.cover) covers.set(s.id, API_URL + s.cover)
   return out.sheets
@@ -40,7 +51,15 @@ export async function fetchNotes(id: number, pro: boolean): Promise<SheetNotes> 
   const key = `${id}:${pro}`
   const cached = notesCache.get(key)
   if (cached) return cached
-  const data = await call<SheetNotes>(`/api/music/app/sheets/${id}/notes`)
+  let data: SheetNotes
+  try {
+    data = await call<SheetNotes>(`/api/music/app/sheets/${id}/notes`)
+    if (isFavorite('sheet', id)) saveSong(data)
+  } catch (e) {
+    const saved = await readSong(id)
+    if (!saved) throw e
+    return saved
+  }
   notesCache.set(key, data)
   return data
 }

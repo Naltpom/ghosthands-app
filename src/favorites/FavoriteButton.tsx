@@ -1,5 +1,8 @@
 import { Pressable, StyleSheet } from 'react-native'
+import { canPlayAll } from '../lib/access'
+import { fetchNotes } from '../lib/catalog'
 import { useSession } from '../lib/session'
+import { saveSong } from '../offline/store'
 import { useT } from '../lib/usePrefs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
@@ -8,12 +11,14 @@ import { toggleFavorite, useFavoriteIds } from './store'
 
 export function FavoriteButton({ kind, id }: { kind: FavoriteKind; id: number }) {
   const { t } = useT()
-  const { user, signIn } = useSession()
+  const { user, signIn, entitlement } = useSession()
   const on = useFavoriteIds()[kind].has(id)
 
   const press = async () => {
     if (!user && !(await signIn())) return
+    const adding = !on
     await toggleFavorite(kind, id).catch(() => {})
+    if (adding && kind === 'sheet') void fetchNotes(id, canPlayAll(entitlement)).then(saveSong, () => {})
   }
 
   return (

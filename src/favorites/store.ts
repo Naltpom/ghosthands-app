@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { call } from '../lib/api'
 import type { Post } from '../social/types'
+import { dropSong } from '../offline/store'
 import { NO_FAVORITES, withFavorite, type FavoriteIds, type FavoriteKind } from './model'
 
 export interface Favorites { sheets: number[]; posts: Post[] }
@@ -25,6 +26,8 @@ export async function loadFavorites(): Promise<Favorites> {
   return out
 }
 
+export const isFavorite = (kind: FavoriteKind, id: number) => ids[kind].has(id)
+
 export function clearFavorites() {
   set(NO_FAVORITES)
 }
@@ -39,4 +42,5 @@ export async function toggleFavorite(kind: FavoriteKind, id: number): Promise<vo
     set(withFavorite(ids, kind, id, !on))
     throw e
   }
+  if (kind === 'sheet' && !on) dropSong(id)
 }
