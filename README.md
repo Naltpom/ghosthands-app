@@ -57,6 +57,9 @@ Premier lancement (`src/onboarding/`, écran `/onboarding`) : instrument, niveau
 niveau ; une installation qui avait déjà des préférences le saute. Un compte connecté sans @pseudo se le voit demander
 (`/handle`) à la connexion et à chaque ouverture de l'app tant qu'il n'en a pas.
 
+Partage du score (`src/scoreshare/`, bouton de l'écran de fin du jeu) : image 1080 × 1920 (format story) dessinée par
+Skia hors écran (titre, mode, étoiles, score, rang, lien de la fiche du morceau), partagée par `expo-sharing`.
+
 Plantages et usage (`src/telemetry/`) : plantages (gestionnaire global, écran de secours `ErrorBoundary`, un plantage
 fatal est gardé sur le téléphone et envoyé au lancement suivant) et événements d'une liste fermée, envoyés par lots à
 `/api/music/app/telemetry` ; lus dans l'onglet « Santé de l'app » de music.chapote.fr/admin.
