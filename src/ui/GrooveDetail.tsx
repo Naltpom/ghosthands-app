@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useState, type ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../lib/api'
 import type { Draft } from '../lib/compose'
@@ -18,6 +18,8 @@ interface Props {
   kicker: string
   by?: string
   practice: () => void
+  /** Ouvre le jeu sur ce morceau ; sans elle, pas de bouton manette. */
+  game?: () => void
   from: { token: string } | { submission_id: number }
   /** Haut de fiche (image et écoute), au-dessus du titre. */
   cover?: ReactNode
@@ -26,7 +28,7 @@ interface Props {
 }
 
 /** Morceau d'un autre (lien partagé ou communauté) : aperçu, entraînement, remix dans « Mes morceaux ». */
-export function GrooveDetail({ groove, kicker, by, practice, from, cover, children, action }: Props) {
+export function GrooveDetail({ groove, kicker, by, practice, game, from, cover, children, action }: Props) {
   const { t } = useT()
   const { entitlement } = useSession()
   const [busy, setBusy] = useState(false)
@@ -64,7 +66,15 @@ export function GrooveDetail({ groove, kicker, by, practice, from, cover, childr
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
       </ScrollView>
       <View style={{ gap: 10 }}>
-        <Button label={t('compose.practice')} onPress={practice} />
+        <View style={styles.actions}>
+          {game && (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('game.open')} onPress={game}
+              style={({ pressed }) => [styles.game, pressed && { opacity: 0.75 }]}>
+              <Icon name="gamepad" size={26} color={colors.text} />
+            </Pressable>
+          )}
+          <Button label={t('compose.practice')} style={{ flex: 1 }} onPress={practice} />
+        </View>
         <Button label={entitlement.pro ? t('share.remix') : t('share.remixPro')} kind="ghost" disabled={busy}
           icon={<Icon name="copy" size={18} color={colors.text} />} onPress={() => void makeRemix()} />
       </View>
@@ -73,6 +83,8 @@ export function GrooveDetail({ groove, kicker, by, practice, from, cover, childr
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', gap: 10 },
+  game: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 16 },
   kicker: { color: colors.accent, fontWeight: '700', fontSize: 13, letterSpacing: 1, textTransform: 'uppercase' },

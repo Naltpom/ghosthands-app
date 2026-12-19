@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useT } from '../lib/usePrefs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
-import { listChallenges, type Challenge } from './api'
+import { challengeSong, listChallenges, songParams, type Challenge } from './api'
 import { formatScore } from './board'
 
 /** Défis reçus, dans Moi : un toucher ouvre la partie dans le bon mode. */
@@ -17,7 +17,7 @@ export function ChallengesList() {
     <View style={styles.group}>
       <Text style={styles.head}>{t('challenge.mine')}</Text>
       {items.slice(0, 5).map(c => (
-        <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/game/${c.sheet_id}?level=${c.level}`)}
+        <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/game/[id]', params: { ...songParams(challengeSong(c)), level: c.level } })}
           style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.raised }]}>
           <Icon name="bolt" size={16} color={c.beaten ? colors.mute : colors.accent} />
           <View style={{ flex: 1, minWidth: 0 }}>

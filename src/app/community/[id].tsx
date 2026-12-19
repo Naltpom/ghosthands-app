@@ -46,7 +46,8 @@ export default function CommunitySong() {
       cover={<Cover k={`post:${post.id}`} id={post.id} title={post.title} image={post.image} total={postNotes(post).duration}
         make={() => postFull(post)} />}
       action={<FavoriteButton kind="post" id={post.id} />}
-      practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}>
+      practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}
+      game={() => (post.playable ? router.push({ pathname: '/game/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}>
       <View style={styles.row}>
         {author && (
           <Pressable accessibilityRole="link" onPress={() => router.push(`/u/${author.handle}`)} style={{ flex: 1 }}>

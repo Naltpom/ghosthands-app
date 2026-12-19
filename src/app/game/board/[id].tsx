@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { getBoard } from '../../../game/api'
+import { gameSong, getBoard } from '../../../game/api'
 import { boardRows, formatScore, type Board, type BoardEntry } from '../../../game/board'
 import { BoardHints, BoardList, PODIUM } from '../../../game/Leaderboard'
 import { LEVELS, type Level } from '../../../game/model'
@@ -13,7 +13,7 @@ import { colors, fonts } from '../../../ui/theme'
 
 /** Classement complet d'un morceau : un onglet par mode, le podium, les places 4 à 10, puis le joueur et ses voisins. */
 export default function GameBoard() {
-  const { id, level: start, title } = useLocalSearchParams<{ id: string; level?: Level; title?: string }>()
+  const { id, level: start, title, source } = useLocalSearchParams<{ id: string; level?: Level; title?: string; source?: string }>()
   const { user } = useSession()
   const { t } = useT()
   const [level, setLevel] = useState<Level>(start && LEVELS.includes(start) ? start : 'normal')
@@ -23,8 +23,8 @@ export default function GameBoard() {
   useEffect(() => {
     setBoard(null)
     setFailed(false)
-    getBoard(Number(id), level).then(setBoard, () => setFailed(true))
-  }, [id, level, user])
+    getBoard(gameSong(id, source), level).then(setBoard, () => setFailed(true))
+  }, [id, source, level, user])
 
   const podium = board?.top.slice(0, 3) ?? []
   const rows = board ? boardRows(board, 10).slice(podium.length) : []

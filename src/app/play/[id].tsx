@@ -9,9 +9,7 @@ import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } f
 import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
-import { fetchNotes } from '../../lib/catalog'
-import { toSheetNotes } from '../../lib/compose'
-import { getCommunity, getComposition, getShared } from '../../lib/compositions'
+import { loadSong, type SongSource } from '../../lib/songSource'
 import { INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED } from '../../instruments'
 import type { PartMode } from '../../instruments/common/notes'
 import { changeSound, createPlayer, type Player } from '../../instruments/players'
@@ -37,7 +35,7 @@ import { useWaitMode } from '../../hear/useWaitMode'
 import { noteName, targetsOf } from '../../hear/wait'
 
 export default function Play() {
-  const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: 'mine' | 'shared' | 'community' }>()
+  const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: SongSource }>()
   const { entitlement } = useSession()
   const playAll = canPlayAll(entitlement)
   const { t } = useT()
@@ -75,10 +73,7 @@ export default function Play() {
 
   useEffect(() => {
     const label = (a: number, b: number) => t('compose.barsRange', { a, b })
-    const load = source === 'mine' ? getComposition(Number(id)).then(c => toSheetNotes(c, label))
-      : source === 'shared' ? getShared(id).then(c => toSheetNotes(c, label))
-        : source === 'community' ? getCommunity(Number(id)).then(c => toSheetNotes(c, label))
-          : fetchNotes(Number(id), playAll)
+    const load = loadSong(id, source, playAll, label)
     Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
       setData(d)
       track('play_start')
