@@ -1,3 +1,4 @@
+import { STANDARD } from '../../lib/palettes.ts'
 import type { NoteRow } from '../../lib/practice.ts'
 import { readNotes, type Note, type PartMode } from '../common/notes.ts'
 import { assignStrings, maxStopOf, type StringsSpec } from '../strings/model.ts'
@@ -9,13 +10,14 @@ export const GUITAR_MODES: PartMode[] = [
   { id: 'bass', label: 'part.bass', parts: ['bass'] },
 ]
 const MAX_FRET = 19
+export const GUITAR_COLORS = [...STANDARD.guitar]
 
 export function guitarSpec(notes: Note[]): StringsSpec {
   return {
     open: GUITAR_OPEN,
     span: Math.max(12, Math.min(MAX_FRET, maxStopOf(notes) + 1)),
     frets: true,
-    colors: ['#F472B6', '#A78BFA', '#38BDF8', '#34D399', '#FBBF24', '#FB923C'],
+    colors: GUITAR_COLORS,
     names: ['E', 'B', 'G', 'D', 'A', 'E'],
   }
 }

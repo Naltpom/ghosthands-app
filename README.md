@@ -57,6 +57,11 @@ Premier lancement (`src/onboarding/`, écran `/onboarding`) : instrument, niveau
 niveau ; une installation qui avait déjà des préférences le saute. Un compte connecté sans @pseudo se le voit demander
 (`/handle`) à la connexion et à chaque ouverture de l'app tant qu'il n'en a pas.
 
+Accessibilité et confort (Réglages) : couleurs pour daltoniens (`src/lib/palettes.ts`, palette d'Okabe et Ito appliquée
+sur place par `src/ui/palette.ts` aux couloirs du jeu, membres, mains et cordes) ; décompte d'une mesure avant le
+départ du lecteur (`src/lib/countin.ts`, pas aux boucles ni aux déplacements) ; une tablette Android (plus petit côté
+≥ 600 dp, `src/lib/orientation.ts`) tourne librement, un téléphone reste en portrait hors du plein écran.
+
 Parrainage (`src/referral/`, écran `/invite` depuis Moi) : le code est le @pseudo ; un compte de moins de 30 jours
 saisit celui d'un ami, et les deux reçoivent un mois de Joueur dès que l'invité a joué une minute dans la journée.
 

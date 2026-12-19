@@ -1,5 +1,6 @@
 import { AudioContext, type AudioBuffer, type AudioBufferSourceNode, type GainNode } from 'react-native-audio-api'
 import { outputBus, tooLate } from '../../lib/audioOut'
+import { countInTimes, type CountIn } from '../../lib/countin'
 import { firstAt } from '../../lib/practice'
 import type { Note } from './notes'
 
@@ -16,6 +17,8 @@ export interface PlayOptions {
   loop: boolean
   /** Boucle sans blanc : la reprise est programmée sur l'horloge audio, juste après la fin. */
   gapless?: boolean
+  /** Une mesure de clics avant le départ, à ce départ seulement (ni aux boucles, ni après un déplacement). */
+  countIn?: CountIn
 }
 
 const CLICK = require('../../../assets/drums/76.wav')
@@ -96,9 +99,11 @@ export class NotePlayer {
   async play(opts: PlayOptions): Promise<void> {
     this.stop()
     await this.ctx.resume()
-    this.opts = opts
+    this.opts = { ...opts, countIn: undefined }
     this.startSong = opts.from
-    this.startCtx = this.ctx.currentTime + 0.08
+    const lead = countInTimes(opts.countIn, this.ctx.currentTime + 0.08, opts.rate)
+    for (const when of lead.clicks) this.clickAt(when, 0.8)
+    this.startCtx = this.ctx.currentTime + 0.08 + lead.lead
     this.nextNote = firstAt(this.notes, opts.from)
     this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
     this.scheduledTo = opts.from
@@ -212,15 +217,18 @@ export class NotePlayer {
       if (n.backing || !o.muted.includes(n.part)) this.voice(n)
     }
     while (o.metronome && this.click && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {
-      const when = this.at(this.beats[this.nextBeat++])
-      if (tooLate(when, this.ctx.currentTime)) continue
-      const source = this.ctx.createBufferSource()
-      const gain = this.ctx.createGain()
-      source.buffer = this.click
-      gain.gain.value = 0.6
-      source.connect(gain)
-      gain.connect(this.out)
-      source.start(Math.max(when, this.ctx.currentTime))
+      this.clickAt(this.at(this.beats[this.nextBeat++]), 0.6)
     }
+  }
+
+  private clickAt(when: number, volume: number): void {
+    if (!this.click || tooLate(when, this.ctx.currentTime)) return
+    const source = this.ctx.createBufferSource()
+    const gain = this.ctx.createGain()
+    source.buffer = this.click
+    gain.gain.value = volume
+    source.connect(gain)
+    gain.connect(this.out)
+    source.start(Math.max(when, this.ctx.currentTime))
   }
 }

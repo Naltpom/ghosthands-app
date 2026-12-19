@@ -1,4 +1,5 @@
 import type { Key } from './i18n.ts'
+import { STANDARD } from './palettes.ts'
 
 export type Limb = 'LH' | 'RH' | 'LF' | 'RF'
 /** [t, d, hauteur, vélocité, main, rôle, élément de batterie ou placement (autres instruments), membre]. */
@@ -36,7 +37,7 @@ export interface Video { platform: 'instagram' | 'youtube' | 'tiktok' | 'faceboo
 export interface Hit { t: number; lane: number; limb: Limb; pitch: number; velocity: number }
 
 export const LIMBS: Limb[] = ['LH', 'RH', 'LF', 'RF']
-export const LIMB_COLORS: Record<Limb, string> = { LH: '#22D3EE', RH: '#FBBF24', LF: '#A78BFA', RF: '#FB7185' }
+export const LIMB_COLORS: Record<Limb, string> = { ...STANDARD.limbs }
 
 export const LANES = ['HH pedal', 'Hi-hat', 'Crash', 'Snare', 'Tom 1', 'Tom 2', 'Floor', 'Ride', 'Kick'] as const
 

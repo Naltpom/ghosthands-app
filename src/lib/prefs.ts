@@ -8,14 +8,14 @@ export type VisualStyle = 1 | 2
  * `level` : niveau choisi au premier lancement (1 à 5) ; `onboarded` : premier lancement guidé terminé ou passé. */
 export interface Prefs {
   metronome: boolean; tempo: number; lang: LangPref; styles: Record<string, VisualStyle>; instrument: string
-  latencyMs: number | null; level: number | null; onboarded: boolean
+  latencyMs: number | null; level: number | null; onboarded: boolean; countIn: boolean; colorBlind: boolean
 }
 
 export const TEMPOS = [50, 75, 100] as const
 export const LANG_PREFS: LangPref[] = ['system', 'en', 'fr']
 export const VISUAL_STYLES: VisualStyle[] = [1, 2]
 export const MAX_LATENCY_MS = 400
-export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', latencyMs: null, level: null, onboarded: false }
+export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', latencyMs: null, level: null, onboarded: false, countIn: true, colorBlind: false }
 
 export function parsePrefs(raw: string | null): Prefs {
   try {
@@ -31,6 +31,8 @@ export function parsePrefs(raw: string | null): Prefs {
       level: Number.isInteger(v.level) && (v.level as number) >= 1 && (v.level as number) <= 5 ? v.level as number : null,
       // Des préférences déjà enregistrées sans ce champ : l'app était installée avant l'accueil guidé.
       onboarded: typeof v.onboarded === 'boolean' ? v.onboarded : raw !== null,
+      countIn: typeof v.countIn === 'boolean' ? v.countIn : DEFAULT_PREFS.countIn,
+      colorBlind: v.colorBlind === true,
     }
   } catch {
     return DEFAULT_PREFS

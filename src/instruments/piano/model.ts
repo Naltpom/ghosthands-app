@@ -1,10 +1,11 @@
+import { STANDARD } from '../../lib/palettes.ts'
 import type { NoteRow } from '../../lib/practice.ts'
 import { readNotes, type Note, type Part, type PartMode } from '../common/notes.ts'
 
 export const PIANO_LOW = 21
 export const PIANO_HIGH = 108
 /** Couleur de chaque main, dans l'ordre de l'API : gauche, droite, puis gauche et droite du 2e pianiste… */
-export const HAND_COLORS = ['#22D3EE', '#FBBF24', '#A78BFA', '#FB7185', '#34D399', '#F472B6', '#60A5FA', '#FDBA74']
+export const HAND_COLORS = [...STANDARD.hands]
 export const MAX_HANDS = HAND_COLORS.length
 export const PIANO_MODES: PartMode[] = [
   { id: 'all', label: 'mode.bothHands', parts: ['LH', 'RH'] },

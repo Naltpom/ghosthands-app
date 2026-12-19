@@ -1,3 +1,4 @@
+import { STANDARD } from '../../lib/palettes.ts'
 import type { NoteRow } from '../../lib/practice.ts'
 import { chords, readNotes, type Note, type PartMode } from '../common/notes.ts'
 import { assignStrings, FINGER, GESTURE, maxStopOf, STOP, type StringsSpec } from '../strings/model.ts'
@@ -6,6 +7,7 @@ import { assignStrings, FINGER, GESTURE, maxStopOf, STOP, type StringsSpec } fro
 export const VIOLIN_OPEN = [76, 69, 62, 55]
 export const VIOLIN_MODES: PartMode[] = [{ id: 'all', label: 'part.violin', parts: ['violin'] }]
 const MAX_STOP = 19
+export const VIOLIN_COLORS = [...STANDARD.violin]
 // Première position : demi-tons au-dessus de la corde à vide -> doigt.
 const FIRST_POSITION = [0, 1, 1, 2, 2, 3, 4, 4]
 
@@ -14,7 +16,7 @@ export function violinSpec(notes: Note[]): StringsSpec {
     open: VIOLIN_OPEN,
     span: Math.max(9, Math.min(MAX_STOP, maxStopOf(notes) + 1)),
     frets: false,
-    colors: ['#F472B6', '#38BDF8', '#34D399', '#FB923C'],
+    colors: VIOLIN_COLORS,
     names: ['E', 'A', 'D', 'G'],
   }
 }
