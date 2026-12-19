@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { getBoard, startRun, submitScore } from '../../game/api'
+import { getBoard, listChallenges, startRun, submitScore, type Challenge } from '../../game/api'
 import { track } from '../../telemetry'
 import { sendPractice } from '../../progress/api'
 import { formatScore, type Board } from '../../game/board'
@@ -28,6 +28,7 @@ import { useSession } from '../../lib/session'
 import { usePrefs, useT } from '../../lib/usePrefs'
 import { heard } from '../../game/calibrate'
 import { BackButton } from '../../ui/BackButton'
+import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors, fonts } from '../../ui/theme'
 
@@ -44,14 +45,15 @@ const GRADE_COLOR: Record<Grade | 'penalty', string> = {
 const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun']
 
 export default function Game() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, level: asked } = useLocalSearchParams<{ id: string; level?: string }>()
   const { entitlement, user, signIn } = useSession()
   const subscribed = canPlayAll(entitlement)
   const { t } = useT()
   const [data, setData] = useState<SheetNotes | null>(null)
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
-  const [level, setLevel] = useState<Level>('normal')
+  const [level, setLevel] = useState<Level>(LEVELS.includes(asked as Level) ? asked as Level : 'normal')
+  const [challenges, setChallenges] = useState<Challenge[]>([])
   const [phase, setPhase] = useState<Phase>('menu')
   const prefs = usePrefs()
   const latency = useRef(prefs.latencyMs)
@@ -85,6 +87,8 @@ export default function Game() {
     fetchNotes(Number(id), subscribed).then(setData, () => setError(true))
     void loadBests().then(setBests)
   }, [id, subscribed])
+
+  useEffect(() => { if (user) listChallenges().then(setChallenges, () => {}) }, [user])
 
   useEffect(() => {
     setBoard(null)
@@ -359,6 +363,12 @@ export default function Game() {
           })}
         </View>
         {note && <Text style={styles.note}>{note}</Text>}
+        {challenges.filter(c => c.sheet_id === data.id && !c.beaten).slice(0, 3).map(c => (
+          <Pressable key={c.id} accessibilityRole="button" onPress={() => setLevel(c.level)} style={styles.rankCard}>
+            <Icon name="bolt" size={18} color={colors.accent} />
+            <Text style={[styles.sub, { flex: 1 }]}>{t('challenge.incoming', { handle: c.from, score: formatScore(c.level, c.score), mode: t(`game.level.${c.level}`) })}</Text>
+          </Pressable>
+        ))}
         <Pressable accessibilityRole="link" onPress={() => router.push('/settings/latency')} hitSlop={8}>
           <Text style={styles.sub}>{prefs.latencyMs === null ? t('latency.gameHint') : t('latency.gameValue', { ms: prefs.latencyMs })}</Text>
         </Pressable>
@@ -447,6 +457,10 @@ export default function Game() {
             </View>
             <BoardShort board={board} level={r.level} />
             <BoardHints board={board} signedIn={!!user} full={data.full} />
+            {!!user && data.full && r.score > 0 && (
+              <Button label={t('challenge.button')} kind="ghost" icon={<Icon name="bolt" size={16} color={colors.accent} />}
+                onPress={() => router.push({ pathname: '/game/challenge', params: { id: String(data.id), level: r.level, title: data.title } })} />
+            )}
           </ScrollView>
         )}
         <View style={styles.actions}>
