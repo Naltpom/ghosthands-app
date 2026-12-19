@@ -38,6 +38,10 @@ ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaire
 messages (`/inbox`, demandes de message façon Instagram), morceau d'origine d'une reprise et « Versions de la
 communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 
+Plantages et usage (`src/telemetry/`) : plantages (gestionnaire global, écran de secours `ErrorBoundary`, un plantage
+fatal est gardé sur le téléphone et envoyé au lancement suivant) et événements d'une liste fermée, envoyés par lots à
+`/api/music/app/telemetry` ; lus dans l'onglet « Santé de l'app » de music.chapote.fr/admin.
+
 - Expo SDK 58, expo-router, paquet `fr.chapote.ghosthands`, schéma de retour `ghosthands://`.
 - API : `https://music.chapote.fr/api/music/app/*` (dépôt Naltpom/ChatBot_SASS, `api/src/routers/music_app.py`).
 - Rendu : `@shopify/react-native-skia` + Reanimated (`src/ui/Highway.tsx`) ; son : `react-native-audio-api`

@@ -29,6 +29,7 @@ import { Scrubber } from '../../ui/Scrubber'
 import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
+import { track } from '../../telemetry'
 
 export default function Play() {
   const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: 'mine' | 'shared' | 'community' }>()
@@ -73,6 +74,7 @@ export default function Play() {
           : fetchNotes(Number(id), playAll)
     Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
       setData(d)
+      track('play_start')
       setSound(d.sound ?? null)
       setPct(clampPct(prefs.tempo))
       setMetronome(prefs.metronome)

@@ -12,6 +12,7 @@ import { BackButton } from '../ui/BackButton'
 import { Button } from '../ui/Button'
 import { endText, useMinute } from '../ui/OfferPill'
 import { colors, fonts } from '../ui/theme'
+import { track } from '../telemetry'
 
 const TIERS: Tier[] = ['player', 'creator']
 const PERKS: Record<Tier, Key[]> = {
@@ -44,6 +45,7 @@ export default function Pro() {
   const offerKey = live ? `${live.kind}:${live.tier}` : ''
 
   useEffect(() => holdStore(), [])
+  useEffect(() => track('offer_view'), [])
   useEffect(() => { if (live) { setShown(live.tier); setPicked(null) } }, [offerKey])
   useEffect(() => {
     setPlans(null)
