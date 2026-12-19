@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ghost Hands",
     "slug": "ghosthands",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "ghosthands",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 24,
+      "versionCode": 25,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
