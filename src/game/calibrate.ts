@@ -1,0 +1,25 @@
+export const CLICKS = 12
+export const INTERVAL = 0.6
+/** Les premiers touchers servent à prendre le rythme : ils ne comptent pas. */
+const WARMUP = 2
+const MIN_PAIRS = 5
+const SPREAD_MAX = 0.08
+
+/** Décalage moyen (en ms) entre chaque clic et le toucher le plus proche, médiane des touchers après l'échauffement.
+ * null si trop peu de touchers ou s'ils sont trop irréguliers pour en tirer un réglage fiable. */
+export function offsetFrom(clicks: number[], taps: number[]): number | null {
+  const deltas: number[] = []
+  for (const tap of taps) {
+    let best = Infinity
+    for (const c of clicks) if (Math.abs(tap - c) < Math.abs(best)) best = tap - c
+    if (Math.abs(best) <= INTERVAL / 2) deltas.push(best)
+  }
+  const kept = deltas.slice(WARMUP).sort((a, b) => a - b)
+  if (kept.length < MIN_PAIRS) return null
+  const mid = kept[Math.floor(kept.length / 2)]
+  const spread = kept[Math.floor(kept.length * 0.75)] - kept[Math.floor(kept.length * 0.25)]
+  return spread > SPREAD_MAX ? null : Math.round(mid * 1000)
+}
+
+/** Temps de jeu vu par l'élève : le son joué à `song` n'est entendu qu'après le retard réglé. */
+export const heard = (song: number, latencyMs: number | null) => song - (latencyMs ?? 0) / 1000

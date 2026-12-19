@@ -22,7 +22,8 @@ import { formatTime } from '../../lib/practice'
 import type { PlayOptions } from '../../lib/drums'
 import type { SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
-import { useT } from '../../lib/usePrefs'
+import { usePrefs, useT } from '../../lib/usePrefs'
+import { heard } from '../../game/calibrate'
 import { BackButton } from '../../ui/BackButton'
 import { Icon } from '../../ui/Icon'
 import { colors, fonts } from '../../ui/theme'
@@ -49,6 +50,10 @@ export default function Game() {
   const [ready, setReady] = useState(false)
   const [level, setLevel] = useState<Level>('normal')
   const [phase, setPhase] = useState<Phase>('menu')
+  const prefs = usePrefs()
+  const latency = useRef(prefs.latencyMs)
+  latency.current = prefs.latencyMs
+  const clockOf = (p: { clock: () => Clock }): Clock => { const c = p.clock(); return { ...c, song: heard(c.song, latency.current) } }
   const [bests, setBests] = useState<Bests>({})
   const [trial, setTrial] = useState(true)
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
@@ -117,7 +122,7 @@ export default function Game() {
     const p = player.current
     if (!p || !opts.current) return
     await p.play({ ...opts.current, from })
-    setClock(p.clock())
+    setClock(clockOf(p))
     enter('play')
   }
 
@@ -156,7 +161,7 @@ export default function Game() {
     const p = player.current
     if (!p || phaseRef.current !== 'play' || run.current) return
     p.stop()
-    setClock(p.clock())
+    setClock(clockOf(p))
     enter('paused')
   }, [])
 
@@ -178,7 +183,7 @@ export default function Game() {
     } else if (g) {
       const p = player.current
       p?.stop()
-      if (p) setClock(p.clock())
+      if (p) setClock(clockOf(p))
       if (!g.dead) g.expire(Infinity)
       out = { level, score: g.score, stars: g.stars(), accuracy: g.accuracy(), perfect: g.perfect, good: g.good, miss: g.miss,
         bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
@@ -201,7 +206,7 @@ export default function Game() {
       const p = player.current
       const g = game.current
       if (!p || !g) return
-      const now = p.songTime()
+      const now = heard(p.songTime(), latency.current)
       setProgress(Math.round(Math.min(1, now / end) * 100) / 100)
       const out = g.expire(now)
       if (out.length) show(g.marks, { score: g.score, combo: g.combo }, out[out.length - 1].grade)
@@ -239,7 +244,7 @@ export default function Game() {
       const p = player.current
       const g = game.current
       if (!p || !g) return
-      const now = p.songTime()
+      const now = heard(p.songTime(), latency.current)
       fingers.current.set(Number(point.identifier), lane)
       presses.value = presses.value.map((v, i) => (i === lane ? now : v))
       const j = g.touch(lane, now)
@@ -256,7 +261,7 @@ export default function Game() {
       const lane = fingers.current.get(Number(point.identifier))
       fingers.current.delete(Number(point.identifier))
       if (lane === undefined || !g || !p || phaseRef.current !== 'play') continue
-      const j = g.release(lane, p.songTime())
+      const j = g.release(lane, heard(p.songTime(), latency.current))
       if (j) show(g.marks, { score: g.score, combo: g.combo }, j.grade)
       if (g.dead) void finish()
     }
@@ -318,6 +323,9 @@ export default function Game() {
           })}
         </View>
         {note && <Text style={styles.note}>{note}</Text>}
+        <Pressable accessibilityRole="link" onPress={() => router.push('/settings/latency')} hitSlop={8}>
+          <Text style={styles.sub}>{prefs.latencyMs === null ? t('latency.gameHint') : t('latency.gameValue', { ms: prefs.latencyMs })}</Text>
+        </Pressable>
         <View style={styles.rankCard}>
           <View style={styles.rankBadge}><Text style={styles.rankNum}>{me?.rank ?? '—'}</Text></View>
           <View style={{ flex: 1, minWidth: 0 }}>
