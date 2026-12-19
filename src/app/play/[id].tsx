@@ -292,7 +292,7 @@ export default function Play() {
         {wait.status === 'on' && (
           <View style={styles.waitBox} pointerEvents="none" accessibilityLiveRegion="polite">
             {wait.waiting && <Text style={styles.waitText}>{wait.waiting.pitches.length ? t('wait.play', { notes: wait.waiting.pitches.map(noteName).join(' · ') }) : t('wait.hit')}</Text>}
-            <Text style={styles.sub}>{t('wait.score', { n: wait.right, total: wait.total })}</Text>
+            <Text style={styles.sub}>{[t('wait.score', { n: wait.right, total: wait.total }), wait.keyboards ? t('wait.midi') : null].filter(Boolean).join(' · ')}</Text>
           </View>
         )}
       </View>
