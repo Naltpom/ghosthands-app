@@ -24,7 +24,8 @@ première erreur termine la partie) et Speedrun (jusqu'à 100 tuiles sans tempo,
 chrono, +1 s par erreur), ces deux derniers pour les abonnés. Une note longue devient une tuile à tenir. Chaque touche
 réussie joue la vraie note, le reste du morceau est joué par l'app. Score, séries (jusqu'à ×4), étoiles, record sur le
 téléphone, classement par morceau et mode (`/api/music/app/sheets/{id}/game`, contrat dans `docs/GHOSTHANDS_SOCIAL.md`
-de ChatBot_SASS).
+de ChatBot_SASS). Synchro du son (Réglages et menu du jeu, `/settings/latency`) : 12 clics à suivre au toucher, la médiane
+des écarts (`src/game/calibrate.ts`) décale le temps du jeu et le dessin des tuiles du retard du téléphone et des écouteurs.
 
 Écoute (`src/listen/`) : bouton play sur l'image des cartes (15 s : extrait du son de la vidéo, sinon les notes à partir
 du thème) et de la fiche (tout ce que le compte peut écouter, barre de lecture déplaçable) ; son de la vidéo lu en flux

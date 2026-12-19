@@ -153,6 +153,8 @@ export default function Settings() {
               </View>
             </View>
           ))}
+          <Row label={t('latency.title')} value={t('latency.row')} onPress={() => router.push('/settings/latency')}
+            right={<Text style={styles.rowValue}>{prefs.latencyMs ?? 0} ms</Text>} />
           <View style={[styles.row, styles.stack]}>
             <View>
               <Text style={styles.rowLabel}>{t('settings.tempo')}</Text>
