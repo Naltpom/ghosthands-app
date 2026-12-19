@@ -17,15 +17,3 @@ export async function saveBest(id: number, level: Level, score: number, stars: n
   await AsyncStorage.setItem(KEY, JSON.stringify(bests)).catch(() => {})
   return true
 }
-
-const TRIAL_KEY = 'gh.game.hardTrial'
-const localDay = () => new Date().toLocaleDateString('en-CA')
-
-/** Partie gratuite du jour en Difficile (sans abonnement), comptée sur le téléphone. */
-export async function hardTrialLeft(): Promise<boolean> {
-  return (await AsyncStorage.getItem(TRIAL_KEY).catch(() => null)) !== localDay()
-}
-
-export async function spendHardTrial(): Promise<void> {
-  await AsyncStorage.setItem(TRIAL_KEY, localDay()).catch(() => {})
-}

@@ -64,9 +64,11 @@ interface SignedOfferIOS { identifier: string; keyIdentifier: string; nonce: str
 /** Achat : la boutique affiche sa feuille de paiement ; l'achat est confirmé par l'API, qui le rattache au compte.
  * Changer de niveau remplace l'abonnement : sur Google Play par le jeton de l'ancien (vers Joueur, à la fin de la période
  * payée), sur l'App Store par le groupe d'abonnements commun. Une offre personnelle App Store doit être signée par
- * l'API, qui vérifie qu'elle est en cours pour ce compte. */
+ * l'API, qui vérifie qu'elle est en cours pour ce compte. L'achat App Store porte
+ * l'`appAccountToken` du compte, qui le lie à ce compte. */
 export async function buy(plan: TierPlan): Promise<Entitlement> {
   const old = IOS ? null : await replaced(plan.productId)
+  const appAccountToken = IOS ? (await call<{ apple_account_token: string }>('/api/music/app/me')).apple_account_token : null
   const withOffer = IOS && plan.offerId
     ? await call<SignedOfferIOS>('/api/music/app/billing/apple/offer', { method: 'POST', body: JSON.stringify({ product_id: plan.productId }) })
       .catch(() => { throw new OfferUnavailable() })
@@ -81,7 +83,7 @@ export async function buy(plan: TierPlan): Promise<Entitlement> {
     function cleanup() { done.remove(); failed.remove() }
     requestPurchase({
       type: 'subs',
-      request: IOS ? { apple: { sku: plan.productId, withOffer } } : { google: {
+      request: IOS ? { apple: { sku: plan.productId, withOffer, appAccountToken } } : { google: {
         skus: [plan.productId],
         subscriptionOffers: [{ sku: plan.productId, offerToken: plan.offerToken }],
         ...(old && {

@@ -1,7 +1,11 @@
 import type { Level } from './model'
 
 export interface BoardEntry { rank: number | null; handle: string | null; score: number; stars: number | null; mine: boolean }
-export interface Board { level: Level; total: number; top: BoardEntry[]; around: BoardEntry[]; me: BoardEntry | null }
+export interface Board {
+  level: Level; total: number; top: BoardEntry[]; around: BoardEntry[]; me: BoardEntry | null
+  /** Compte connecté sans abonnement : sa partie Difficile gratuite du jour reste à jouer. */
+  hard_trial_left?: boolean
+}
 
 /** Ligne affichée : un joueur, ou un saut (`more` places cachées, 0 si le nombre est inconnu à cause d'ex æquo). */
 export type BoardRow = { kind: 'entry'; entry: BoardEntry } | { kind: 'gap'; more: number }
