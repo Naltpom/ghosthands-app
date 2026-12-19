@@ -74,6 +74,7 @@ export default function Me() {
           {user && <Row label={t('profile.edit')} onPress={() => router.push('/profile')} />}
           {!!handle && <Row label={t('me.page')} onPress={() => router.push(`/u/${handle}`)} />}
           {(entitlement.pro || entitlement.plan === 'player') && <Row label={t(entitlement.pro ? 'pro.titlePro' : 'pro.titlePlayer')} onPress={() => router.push('/pro')} />}
+          {user && <Row label={t('referral.title')} onPress={() => router.push('/invite')} />}
           {user && <Row label={t('push.title')} onPress={() => router.push('/settings/notifications')} />}
         </View>
         <FollowLinks />
