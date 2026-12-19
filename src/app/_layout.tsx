@@ -9,9 +9,15 @@ import { PushBridge } from '../push/PushBridge'
 import { MoreSheetHost } from '../social/ui/MoreSheet'
 import { colors } from '../ui/theme'
 import { UpdateBanner } from '../updates/UpdateBanner'
+import { Gates } from '../onboarding/Gates'
+import { startTelemetry } from '../telemetry'
+import { CrashScreen } from '../telemetry/CrashScreen'
+
+export { CrashScreen as ErrorBoundary }
 
 export default function RootLayout() {
   useEffect(() => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP) }, [])
+  useEffect(startTelemetry, [])
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
@@ -21,6 +27,8 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
             <Stack.Screen name="me" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="pro" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="handle" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="welcome" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="twofa" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="signin" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
@@ -30,6 +38,7 @@ export default function RootLayout() {
             <Stack.Screen name="compose/audio" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="compose/submit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           </Stack>
+          <Gates />
           <MoreSheetHost />
           <UpdateBanner />
         </SessionProvider>
