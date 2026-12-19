@@ -5,6 +5,7 @@ import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { getBoard, startRun, submitScore } from '../../game/api'
 import { track } from '../../telemetry'
+import { sendPractice } from '../../progress/api'
 import { formatScore, type Board } from '../../game/board'
 import { loadBests, saveBest } from '../../game/bests'
 import { HIT_SHARE } from '../../game/draw'
@@ -54,6 +55,7 @@ export default function Game() {
   const [phase, setPhase] = useState<Phase>('menu')
   const prefs = usePrefs()
   const latency = useRef(prefs.latencyMs)
+  const startedAt = useRef(0)
   latency.current = prefs.latencyMs
   const clockOf = (p: { clock: () => Clock }): Clock => { const c = p.clock(); return { ...c, song: heard(c.song, latency.current) } }
   const [bests, setBests] = useState<Bests>({})
@@ -158,6 +160,7 @@ export default function Game() {
       if (level === 'hard' && !subscribed) setTrial(false)
     }
     track('game_start')
+    startedAt.current = Date.now()
     fingers.current.clear()
     setResult(null)
     setHud({ score: 0, combo: 0, grade: null, seq: 0 })
@@ -216,6 +219,8 @@ export default function Game() {
         bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
     } else return
     track('game_end')
+    if (user && startedAt.current) sendPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
+    startedAt.current = 0
     out.newBest = out.score > 0 && await saveBest(Number(id), level, out.score, out.stars)
     const token = runToken.current
     runToken.current = null
