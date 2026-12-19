@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { getBoard, listChallenges, startRun, submitScore, type Challenge } from '../../game/api'
+import { challengeSong, gameSong, getBoard, listChallenges, songParams, startRun, submitScore, type Challenge } from '../../game/api'
 import { track } from '../../telemetry'
 import { sendPractice } from '../../progress/api'
 import { formatScore, type Board } from '../../game/board'
@@ -20,7 +20,7 @@ import { INSTRUMENTS, isInstrument } from '../../instruments'
 import { createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
-import { fetchNotes } from '../../lib/catalog'
+import { loadSong, type SongSource } from '../../lib/songSource'
 import { formatTime } from '../../lib/practice'
 import type { PlayOptions } from '../../lib/drums'
 import type { SheetNotes } from '../../lib/practice'
@@ -48,7 +48,9 @@ const GRADE_COLOR: Record<Grade | 'penalty', string> = {
 const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun']
 
 export default function Game() {
-  const { id, level: asked } = useLocalSearchParams<{ id: string; level?: string }>()
+  const { id, level: asked, source } = useLocalSearchParams<{ id: string; level?: string; source?: SongSource }>()
+  const song = useMemo(() => gameSong(id, source), [id, source])
+  const bestKey = song.kind === 'post' ? `post-${id}` : id
   const { entitlement, user, signIn } = useSession()
   const subscribed = canPlayAll(entitlement)
   const { t } = useT()
@@ -87,16 +89,16 @@ export default function Game() {
   const speedrun = level === 'speedrun'
 
   useEffect(() => {
-    fetchNotes(Number(id), subscribed).then(setData, () => setError(true))
+    loadSong(id, source === 'community' ? source : undefined, subscribed, (a, b) => t('compose.barsRange', { a, b })).then(setData, () => setError(true))
     void loadBests().then(setBests)
-  }, [id, subscribed])
+  }, [id, source, subscribed])
 
   useEffect(() => { if (user) listChallenges().then(setChallenges, () => {}) }, [user])
 
   useEffect(() => {
     setBoard(null)
-    getBoard(Number(id), level).then(setBoard, () => {})
-  }, [id, level, user])
+    getBoard(song, level).then(setBoard, () => {})
+  }, [song, level, user])
 
   useEffect(() => { if (board?.hard_trial_left !== undefined) setTrial(board.hard_trial_left) }, [board])
 
@@ -152,7 +154,7 @@ export default function Game() {
     if (user) {
       opening.current = true
       try {
-        runToken.current = await startRun(Number(id), level)
+        runToken.current = await startRun(song, level)
       } catch (e) {
         if (e instanceof ApiError && e.status === 403) {
           if (e.message === 'hard_trial_used') setTrial(false)
@@ -226,15 +228,15 @@ export default function Game() {
         bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
     } else return
     track('game_end')
-    if (user && startedAt.current) sendPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
+    if (user && startedAt.current && song.kind === 'sheet') sendPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
     startedAt.current = 0
-    out.newBest = out.score > 0 && await saveBest(Number(id), level, out.score, out.stars)
+    out.newBest = out.score > 0 && await saveBest(bestKey, level, out.score, out.stars)
     const token = runToken.current
     runToken.current = null
-    if (user && token && data?.full && out.score > 0) submitScore(Number(id), level, out.score, out.stars, token).then(setBoard, () => {})
+    if (user && token && data?.full && out.score > 0) submitScore(song, level, out.score, out.stars, token).then(setBoard, () => {})
     setResult(out)
     void loadBests().then(setBests)
-  }, [id, level, user, data])
+  }, [song, bestKey, level, user, data])
 
   useEffect(() => {
     if (phase !== 'play') return
@@ -316,7 +318,7 @@ export default function Game() {
   const modeName = t(`game.level.${level}`)
   const note = locked ? t(level !== 'hard' ? 'game.locked' : user ? 'game.trialUsed' : 'game.trialSignIn')
     : level === 'hard' && !subscribed ? t('game.trial') : null
-  const openBoard = () => router.push({ pathname: '/game/board/[id]', params: { id: String(data.id), level, title: data.title } })
+  const openBoard = () => router.push({ pathname: '/game/board/[id]', params: { ...songParams(song), level, title: data.title } })
   const me = board?.me?.rank ? board.me : null
   const leader = board?.top[0]
 
@@ -343,7 +345,7 @@ export default function Game() {
           {LEVELS.map(l => {
             const on = l === level
             const m = MODE[l]
-            const best = bests[`${data.id}:${l}`]
+            const best = bests[`${bestKey}:${l}`]
             return (
               <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setLevel(l)}
                 style={({ pressed }) => [styles.mode, on && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
@@ -366,7 +368,7 @@ export default function Game() {
           })}
         </View>
         {note && <Text style={styles.note}>{note}</Text>}
-        {challenges.filter(c => c.sheet_id === data.id && !c.beaten).slice(0, 3).map(c => (
+        {challenges.filter(c => !c.beaten && challengeSong(c).kind === song.kind && challengeSong(c).id === song.id).slice(0, 3).map(c => (
           <Pressable key={c.id} accessibilityRole="button" onPress={() => setLevel(c.level)} style={styles.rankCard}>
             <Icon name="bolt" size={18} color={colors.accent} />
             <Text style={[styles.sub, { flex: 1 }]}>{t('challenge.incoming', { handle: c.from, score: formatScore(c.level, c.score), mode: t(`game.level.${c.level}`) })}</Text>
@@ -474,7 +476,7 @@ export default function Game() {
             )}
             {!!user && data.full && r.score > 0 && (
               <Button label={t('challenge.button')} kind="ghost" icon={<Icon name="bolt" size={16} color={colors.accent} />}
-                onPress={() => router.push({ pathname: '/game/challenge', params: { id: String(data.id), level: r.level, title: data.title } })} />
+                onPress={() => router.push({ pathname: '/game/challenge', params: { ...songParams(song), level: r.level, title: data.title } })} />
             )}
           </ScrollView>
         )}

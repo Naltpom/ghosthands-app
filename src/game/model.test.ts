@@ -50,6 +50,7 @@ test('multiplier, stars, saved bests', () => {
   assert.deepEqual([0.5, 0.6, 0.85, 0.97].map(starsFor), [0, 1, 2, 3])
   assert.deepEqual(parseBests('{"4:speedrun":{"score":9000,"stars":0}}'), { '4:speedrun': { score: 9000, stars: 0 } })
   assert.deepEqual(parseBests('{"12:hard":{"score":900,"stars":2},"x":{"score":1,"stars":1},"3:easy":{"score":"a"}}'), { '12:hard': { score: 900, stars: 2 } })
+  assert.deepEqual(parseBests('{"post-7:normal":{"score":50,"stars":1}}'), { 'post-7:normal': { score: 50, stars: 1 } })
   assert.deepEqual(parseBests('nope'), {})
 })
 

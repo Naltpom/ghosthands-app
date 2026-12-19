@@ -287,7 +287,7 @@ export function parseBests(raw: string | null): Bests {
     const out: Bests = {}
     for (const [k, x] of Object.entries(v)) {
       const b = x as { score?: unknown; stars?: unknown }
-      if (/^\d+:(easy|normal|hard|deathmatch|speedrun)$/.test(k) && Number.isInteger(b?.score) && Number.isInteger(b?.stars)) out[k] = { score: b.score as number, stars: b.stars as number }
+      if (/^(post-)?\d+:(easy|normal|hard|deathmatch|speedrun)$/.test(k) && Number.isInteger(b?.score) && Number.isInteger(b?.stars)) out[k] = { score: b.score as number, stars: b.stars as number }
     }
     return out
   } catch {

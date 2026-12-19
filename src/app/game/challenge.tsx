@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { sendChallenge } from '../../game/api'
+import { gameSong, sendChallenge } from '../../game/api'
 import type { Level } from '../../game/model'
 import { ApiError } from '../../lib/api'
 import { useT } from '../../lib/usePrefs'
@@ -17,7 +17,7 @@ import { colors, fonts } from '../../ui/theme'
 /** Défier un ami de battre son meilleur score sur ce morceau et ce mode. */
 export default function ChallengeFriend() {
   const { t } = useT()
-  const { id, level, title } = useLocalSearchParams<{ id: string; level: Level; title?: string }>()
+  const { id, level, title, source } = useLocalSearchParams<{ id: string; level: Level; title?: string; source?: string }>()
   const [friends, setFriends] = useState<Author[] | null>(null)
   const [sent, setSent] = useState<Set<string>>(new Set())
   const [note, setNote] = useState<string | null>(null)
@@ -26,7 +26,7 @@ export default function ChallengeFriend() {
   const send = async (handle: string) => {
     setNote(null)
     try {
-      await sendChallenge(handle, Number(id), level)
+      await sendChallenge(handle, gameSong(id, source), level)
       track('challenge_sent')
       setSent(s => new Set(s).add(handle))
     } catch (e) {
