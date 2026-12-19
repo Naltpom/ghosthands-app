@@ -40,6 +40,10 @@ ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaire
 messages (`/inbox`, demandes de message façon Instagram), morceau d'origine d'une reprise et « Versions de la
 communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 
+Hors ligne (`src/offline/`, `expo-file-system`) : le dernier catalogue reçu et les notes des morceaux en favori sont
+gardés dans les documents de l'app (`offline/<id>-full|preview.json`), téléchargés à la connexion et à l'ajout d'un
+favori, effacés quand il est retiré ; sans réseau, le catalogue et ces morceaux s'ouvrent depuis le téléphone.
+
 Progression (`src/progress/`, carte dans Moi) : temps réellement joué dans le lecteur et le jeu (`PracticeMeter`, pauses
 exclues), envoyé à `/api/music/app/practice` en quittant l'écran ; série de jours (60 s par jour), 7 derniers jours,
 morceaux maîtrisés (joués en entier, sans boucle, à 100 % du tempo) et meilleur tempo par morceau.

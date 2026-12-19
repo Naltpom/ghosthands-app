@@ -47,6 +47,7 @@ export default function FavoritesTab() {
           {sheets.length > 0 && (
             <View style={{ gap: 4 }}>
               <Text style={styles.h2} accessibilityRole="header">{t('favorites.songs')}</Text>
+              <Text style={styles.offline}>{t('favorites.offline')}</Text>
               {sheets.map(s => <SongRow key={s.id} sheet={s} />)}
             </View>
           )}
@@ -65,5 +66,6 @@ export default function FavoritesTab() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, gap: 16 },
   h2: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },
+  offline: { color: colors.mute, fontSize: 13, marginBottom: 4 },
   empty: { color: colors.mute, textAlign: 'center', marginTop: 32, lineHeight: 20 },
 })
