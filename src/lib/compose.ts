@@ -33,6 +33,8 @@ export interface CompositionSummary extends Omit<Draft, 'notes' | 'instrument'> 
   submission: Submission | null
   /** Chemin de l'image sur l'API. */
   image: string | null
+  /** Photo de fond verticale, montrée derrière les mains dans le feed. */
+  background?: string | null
 }
 
 export interface Composition extends CompositionSummary { notes: Cell[]; share_url: string | null; remix_of_id: number | null; level_auto: number }
@@ -52,6 +54,7 @@ export interface CommunityGroove extends Omit<Draft, 'notes'> {
   /** Début du morceau, pour l'écouter quand on ne peut pas encore le jouer. */
   preview_notes?: Cell[]
   image?: string | null
+  background?: string | null
   level?: number | null
 }
 
