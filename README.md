@@ -53,6 +53,10 @@ Progression (`src/progress/`, carte dans Moi) : temps réellement joué dans le 
 exclues), envoyé à `/api/music/app/practice` en quittant l'écran ; série de jours (60 s par jour), 7 derniers jours,
 morceaux maîtrisés (joués en entier, sans boucle, à 100 % du tempo) et meilleur tempo par morceau.
 
+Nouvelle version sur le store (`src/updates/StoreUpdate.tsx`) : à l'ouverture, si `/api/music/app/release` (build
+publié, saisi dans l'admin music, onglet « Santé de l'app ») est plus récent que le build installé, une fenêtre propose
+d'ouvrir le store.
+
 L'écran ne se met pas en veille tant que l'app est ouverte (`useKeepAwake` du layout racine).
 
 Accueil guidé et pseudo (`src/onboarding/`, écrans `/handle` et `/onboarding`) : un compte connecté sans @pseudo doit
