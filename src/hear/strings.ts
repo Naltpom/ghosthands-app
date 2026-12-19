@@ -6,6 +6,7 @@ export const hearEn = {
   'wait.play': 'Play {notes}',
   'wait.hit': 'Hit!',
   'wait.score': '{n} / {total} notes played',
+  'wait.midi': 'MIDI keyboard connected',
 }
 
 export const hearFr: Record<keyof typeof hearEn, string> = {
@@ -16,4 +17,5 @@ export const hearFr: Record<keyof typeof hearEn, string> = {
   'wait.play': 'Jouez {notes}',
   'wait.hit': 'Frappez !',
   'wait.score': '{n} / {total} notes jouées',
+  'wait.midi': 'Clavier MIDI branché',
 }

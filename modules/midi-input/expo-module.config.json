@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["MidiInputModule"] },
+  "android": { "modules": ["expo.modules.midiinput.MidiInputModule"] }
+}

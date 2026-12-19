@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { listenMidi } from '../../modules/midi-input'
 import { listenMic } from './mic'
 import { WaitMode, type Heard, type Target } from './wait'
 
@@ -22,6 +23,7 @@ export function useWaitMode({ enabled, targets, playing, songTime, pause, resume
   const [waiting, setWaiting] = useState<Target | null>(null)
   const [status, setStatus] = useState<WaitStatus>('off')
   const [right, setRight] = useState(0)
+  const [keyboards, setKeyboards] = useState(0)
   const waitingRef = useRef<Target | null>(null)
   const resuming = useRef(false)
   const live = useRef({ songTime, pause, resume })
@@ -44,12 +46,13 @@ export function useWaitMode({ enabled, targets, playing, songTime, pause, resume
     let stop: (() => void) | null = null
     let alive = true
     setStatus('starting')
+    const stopMidi = listenMidi(note => heard({ pitch: note, exact: true }), setKeyboards)
     listenMic(heard).then(s => {
       if (!alive) { if (typeof s === 'function') s(); return }
       if (s === 'denied') setStatus('denied')
       else { stop = s; setStatus('on') }
     }, () => { if (alive) setStatus('failed') })
-    return () => { alive = false; stop?.(); waitingRef.current = null; setWaiting(null) }
+    return () => { alive = false; stop?.(); stopMidi(); waitingRef.current = null; setWaiting(null) }
   }, [enabled, heard])
 
   useEffect(() => {
@@ -72,5 +75,5 @@ export function useWaitMode({ enabled, targets, playing, songTime, pause, resume
     mode.current.seek(t)
   }, [])
 
-  return { status, waiting, right, total: targets.length, seek, heard }
+  return { status, waiting, right, total: targets.length, keyboards, seek, heard }
 }

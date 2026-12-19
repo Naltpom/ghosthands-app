@@ -1,0 +1,8 @@
+{
+  "name": "midi-input",
+  "version": "0.1.0",
+  "description": "Notes jouées sur un clavier MIDI branché au téléphone (USB), pour le mode attente de Ghost Hands",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "private": true
+}
