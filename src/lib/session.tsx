@@ -9,6 +9,7 @@ import { askCode, type SecondFactor } from './twofa'
 import { translator } from './i18n'
 import type { Offer } from './offer'
 import { currentLang } from './usePrefs'
+import { track } from '../telemetry'
 
 export type SignInMethod = 'apple' | 'google' | 'email'
 
@@ -96,7 +97,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     signIn: async method => {
       const how = method ?? await pickMethod()
       const signed = how && await signInBy(how)
-      if (signed) await reload()
+      if (signed) { track('signup'); await reload() }
       return !!signed
     },
     signOut: async () => { await apiSignOut(); setUser(null); setEntitlement(NONE); setOffer(null) },

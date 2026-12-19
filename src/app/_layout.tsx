@@ -9,9 +9,14 @@ import { PushBridge } from '../push/PushBridge'
 import { MoreSheetHost } from '../social/ui/MoreSheet'
 import { colors } from '../ui/theme'
 import { UpdateBanner } from '../updates/UpdateBanner'
+import { startTelemetry } from '../telemetry'
+import { CrashScreen } from '../telemetry/CrashScreen'
+
+export { CrashScreen as ErrorBoundary }
 
 export default function RootLayout() {
   useEffect(() => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP) }, [])
+  useEffect(startTelemetry, [])
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>

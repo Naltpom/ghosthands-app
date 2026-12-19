@@ -4,6 +4,7 @@ import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, V
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { getBoard, submitScore } from '../../game/api'
+import { track } from '../../telemetry'
 import { formatScore, type Board } from '../../game/board'
 import { hardTrialLeft, loadBests, saveBest, spendHardTrial } from '../../game/bests'
 import { HIT_SHARE } from '../../game/draw'
@@ -126,6 +127,7 @@ export default function Game() {
     if (!p || !score || !taps.length) return
     if (locked) { router.push('/pro?why=game'); return }
     if (level === 'hard' && !subscribed) { void spendHardTrial(); setTrial(false) }
+    track('game_start')
     fingers.current.clear()
     setResult(null)
     setHud({ score: 0, combo: 0, grade: null, seq: 0 })
@@ -183,6 +185,7 @@ export default function Game() {
       out = { level, score: g.score, stars: g.stars(), accuracy: g.accuracy(), perfect: g.perfect, good: g.good, miss: g.miss,
         bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
     } else return
+    track('game_end')
     out.newBest = out.score > 0 && await saveBest(Number(id), level, out.score, out.stars)
     if (user && data?.full && out.score > 0) submitScore(Number(id), level, out.score, out.stars).then(setBoard, () => {})
     setResult(out)

@@ -7,6 +7,7 @@ import { call, type Entitlement } from './api'
 import { IOS_PRODUCTS, PRODUCTS } from './config'
 import type { Translate } from './i18n'
 import { plansFrom, plansFromIOS, type OfferKind, type Plan, type StoreOffer, type StoreProductIOS } from './plans'
+import { track } from '../telemetry'
 
 export type Tier = keyof typeof PRODUCTS
 export interface TierPlan extends Plan { productId: string }
@@ -75,7 +76,7 @@ export async function buy(plan: TierPlan): Promise<Entitlement> {
     const done = purchaseUpdatedListener(purchase => {
       if (purchase.productId !== plan.productId) return
       cleanup()
-      confirm(purchase).then(resolve, reject)
+      confirm(purchase).then(e => { track('purchase'); resolve(e) }, reject)
     })
     const failed = purchaseErrorListener(error => { cleanup(); reject(new Error(error.message || 'Purchase cancelled')) })
     function cleanup() { done.remove(); failed.remove() }
