@@ -40,6 +40,10 @@ ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaire
 messages (`/inbox`, demandes de message façon Instagram), morceau d'origine d'une reprise et « Versions de la
 communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 
+Progression (`src/progress/`, carte dans Moi) : temps réellement joué dans le lecteur et le jeu (`PracticeMeter`, pauses
+exclues), envoyé à `/api/music/app/practice` en quittant l'écran ; série de jours (60 s par jour), 7 derniers jours,
+morceaux maîtrisés (joués en entier, sans boucle, à 100 % du tempo) et meilleur tempo par morceau.
+
 Premier lancement (`src/onboarding/`, écran `/onboarding`) : instrument, niveau, puis trois morceaux proches de ce
 niveau ; une installation qui avait déjà des préférences le saute. Un compte connecté sans @pseudo se le voit demander
 (`/handle`) à la connexion et à chaque ouverture de l'app tant qu'il n'en a pas.

@@ -30,6 +30,7 @@ import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 import { track } from '../../telemetry'
+import { useMeter } from '../../progress/useMeter'
 
 export default function Play() {
   const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: 'mine' | 'shared' | 'community' }>()
@@ -52,6 +53,7 @@ export default function Play() {
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const player = useRef<Player | null>(null)
+  const meter = useMeter(data?.duration ?? 0, source ? undefined : Number(id), () => player.current?.songTime() ?? 0)
   const playingRef = useRef(false)
   playingRef.current = playing
   const scrolling = useRef<{ resume: boolean } | null>(null)
@@ -113,26 +115,28 @@ export default function Play() {
     if (!p) return
     await p.play({ from, loopStart: range.start, to: range.end, rate: nextPct / 100, muted: muteMine ? active : [],
       metronome, loop: sectionIdx !== null })
+    meter.start(from, nextPct / 100, sectionIdx !== null)
     setPlaying(true)
     setClock(p.clock())
-  }, [pct, range.start, range.end, muteMine, active, metronome, sectionIdx])
+  }, [pct, range.start, range.end, muteMine, active, metronome, sectionIdx, meter])
 
   const stop = useCallback(() => {
     const p = player.current
     if (!p) return
+    meter.stop(p.songTime())
     p.stop()
     setPlaying(false)
     setClock(p.clock())
-  }, [])
+  }, [meter])
 
   useEffect(() => {
     if (!playing) return
     const p = player.current
     const watch = setInterval(() => {
-      if (p && !p.playing) { setPlaying(false); setClock(p.clock()) }
+      if (p && !p.playing) { meter.stop(p.songTime()); setPlaying(false); setClock(p.clock()) }
     }, 250)
     return () => clearInterval(watch)
-  }, [playing])
+  }, [playing, meter])
 
   const restartIfPlaying = (nextPct?: number) => {
     const p = player.current
