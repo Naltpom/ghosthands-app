@@ -70,7 +70,9 @@ export async function buy(plan: TierPlan): Promise<Entitlement> {
   const old = IOS ? null : await replaced(plan.productId)
   const appAccountToken = IOS ? (await call<{ apple_account_token: string }>('/api/music/app/me')).apple_account_token : null
   const withOffer = IOS && plan.offerId
-    ? await call<SignedOfferIOS>('/api/music/app/billing/apple/offer', { method: 'POST', body: JSON.stringify({ product_id: plan.productId }) })
+    ? await call<SignedOfferIOS>('/api/music/app/billing/apple/offer', {
+      method: 'POST', body: JSON.stringify({ product_id: plan.productId, with_account_token: true }),
+    })
       .catch(() => { throw new OfferUnavailable() })
     : null
   return new Promise((resolve, reject) => {

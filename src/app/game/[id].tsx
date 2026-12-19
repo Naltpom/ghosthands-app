@@ -124,9 +124,10 @@ export default function Game() {
     enter('play')
   }
 
+  const opening = useRef(false)
   const start = async () => {
     const p = player.current
-    if (!p || !score || !taps.length) return
+    if (!p || !score || !taps.length || opening.current) return
     if (locked) {
       if (level === 'hard' && !user) void signIn()
       else router.push('/pro?why=game')
@@ -134,6 +135,7 @@ export default function Game() {
     }
     runToken.current = null
     if (user) {
+      opening.current = true
       try {
         runToken.current = await startRun(Number(id), level)
       } catch (e) {
@@ -142,6 +144,10 @@ export default function Game() {
           else router.push('/pro?why=game')
           return
         }
+        // L'essai Difficile gratuit n'existe que compté par l'API.
+        if (level === 'hard' && !subscribed) return
+      } finally {
+        opening.current = false
       }
       if (level === 'hard' && !subscribed) setTrial(false)
     }
