@@ -39,6 +39,10 @@ ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaire
 messages (`/inbox`, demandes de message façon Instagram), morceau d'origine d'une reprise et « Versions de la
 communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 
+Premier lancement (`src/onboarding/`, écran `/onboarding`) : instrument, niveau, puis trois morceaux proches de ce
+niveau ; une installation qui avait déjà des préférences le saute. Un compte connecté sans @pseudo se le voit demander
+(`/handle`) à la connexion et à chaque ouverture de l'app tant qu'il n'en a pas.
+
 Plantages et usage (`src/telemetry/`) : plantages (gestionnaire global, écran de secours `ErrorBoundary`, un plantage
 fatal est gardé sur le téléphone et envoyé au lancement suivant) et événements d'une liste fermée, envoyés par lots à
 `/api/music/app/telemetry` ; lus dans l'onglet « Santé de l'app » de music.chapote.fr/admin.
