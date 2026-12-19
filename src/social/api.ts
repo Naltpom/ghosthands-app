@@ -18,6 +18,7 @@ export const setPiece = (id: number, slug: string | null) => call<Post>(`${APP}/
 
 export const myProfile = () => call<{ profile: Profile | null }>(`${APP}/profile`).then(d => d.profile)
 export const saveProfile = (p: Omit<Profile, 'display_name'> & { display_name: string }) => call<{ profile: Profile }>(`${APP}/profile`, json('PUT', p)).then(d => d.profile)
+export const markOnboarding = (version: number) => call<{ profile: Profile }>(`${APP}/profile/onboarding`, json('PUT', { version })).then(d => d.profile)
 export const handleAvailable = (handle: string) => call<{ available: boolean }>(`${APP}/handles/${h(handle)}`).then(d => d.available)
 export const getUser = (handle: string) => call<PublicProfile>(`${APP}/users/${h(handle)}`)
 export const searchUsers = (text: string) => call<{ users: Author[] }>(`${APP}/users?${q({ q: text })}`).then(d => d.users)

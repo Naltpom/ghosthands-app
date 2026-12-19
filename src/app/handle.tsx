@@ -1,8 +1,10 @@
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { BackHandler, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../lib/api'
+import { useSession } from '../lib/session'
+import { continueOnboarding } from '../onboarding/Gates'
 import { useT } from '../lib/usePrefs'
 import { handleAvailable, saveProfile } from '../social/api'
 import { Button } from '../ui/Button'
@@ -10,15 +12,22 @@ import { colors, fonts } from '../ui/theme'
 
 const HANDLE = /^[a-z0-9_.]{3,24}$/
 
-/** Pseudo demandé à la connexion quand le compte n'en a pas encore. */
+/** Pseudo obligatoire à la connexion quand le compte n'en a pas : on ne sort qu'en le choisissant (puis l'accueil
+ * guidé si besoin) ou en se déconnectant. */
 export default function ChooseHandle() {
   const { t } = useT()
+  const { signOut } = useSession()
   const [handle, setHandle] = useState('')
   const [free, setFree] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const clean = handle.trim().replace(/^@/, '').toLowerCase()
   const valid = HANDLE.test(clean)
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true)
+    return () => sub.remove()
+  }, [])
 
   useEffect(() => {
     setFree(null)
@@ -32,8 +41,8 @@ export default function ChooseHandle() {
     setBusy(true)
     setError(null)
     try {
-      await saveProfile({ handle: clean, display_name: '', bio: '', allow_requests: true, free_submission_id: null })
-      router.back()
+      const p = await saveProfile({ handle: clean, display_name: '', bio: '', allow_requests: true, free_submission_id: null })
+      await continueOnboarding(p, true, true)
     } catch (e) {
       setError(t(e instanceof ApiError && e.status === 409 ? 'profile.handleTaken' : e instanceof ApiError && e.status === 422 ? 'profile.handleInvalid' : 'common.error'))
     } finally { setBusy(false) }
@@ -57,7 +66,7 @@ export default function ChooseHandle() {
       </View>
       <View style={{ gap: 10 }}>
         <Button label={t(busy ? 'common.wait' : 'handle.save')} disabled={busy || !valid || free === false} onPress={() => void save()} />
-        <Button label={t('handle.later')} kind="ghost" onPress={() => router.back()} />
+        <Button label={t('settings.signOut')} kind="ghost" onPress={() => { void signOut().then(() => router.back()) }} />
       </View>
     </SafeAreaView>
   )

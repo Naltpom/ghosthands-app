@@ -32,7 +32,7 @@ export default function RootLayout() {
             <Stack.Screen name="me" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="pro" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="handle" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="handle" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
             <Stack.Screen name="game/challenge" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="welcome" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="twofa" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

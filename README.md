@@ -53,9 +53,11 @@ Progression (`src/progress/`, carte dans Moi) : temps réellement joué dans le 
 exclues), envoyé à `/api/music/app/practice` en quittant l'écran ; série de jours (60 s par jour), 7 derniers jours,
 morceaux maîtrisés (joués en entier, sans boucle, à 100 % du tempo) et meilleur tempo par morceau.
 
-Premier lancement (`src/onboarding/`, écran `/onboarding`) : instrument, niveau, puis trois morceaux proches de ce
-niveau ; une installation qui avait déjà des préférences le saute. Un compte connecté sans @pseudo se le voit demander
-(`/handle`) à la connexion et à chaque ouverture de l'app tant qu'il n'en a pas.
+Accueil guidé et pseudo (`src/onboarding/`, écrans `/handle` et `/onboarding`) : un compte connecté sans @pseudo doit
+d'abord le choisir (pas de « Plus tard », seule sortie : se déconnecter), puis voit l'accueil (instrument, niveau, trois
+morceaux) si la version en cours (`ONBOARDING_VERSION`) n'a été vue ni par le compte (`onboarding_version` du profil
+sur l'API) ni sur le téléphone ; sans compte, la version vue est gardée sur le téléphone. Monter la version remontre
+l'accueil à tous.
 
 Accessibilité et confort (Réglages) : couleurs pour daltoniens (`src/lib/palettes.ts`, palette d'Okabe et Ito appliquée
 sur place par `src/ui/palette.ts` aux couloirs du jeu, membres, mains et cordes) ; décompte d'une mesure avant le

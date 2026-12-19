@@ -8,6 +8,9 @@ import type { Key } from '../lib/i18n'
 import { savePrefs, usePrefs, useT } from '../lib/usePrefs'
 import { DifficultyBars } from '../listen/Difficulty'
 import { firstSongs } from '../onboarding/picks'
+import { ONBOARDING_VERSION } from '../onboarding/version'
+import { useSession } from '../lib/session'
+import { markOnboarding } from '../social/api'
 import { track } from '../telemetry'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -16,10 +19,12 @@ import { colors, fonts } from '../ui/theme'
 
 const LEVELS = [1, 3, 4] as const
 
-/** Premier lancement : instrument, niveau, puis trois morceaux pour commencer. Passer à tout moment ferme l'accueil. */
+/** Accueil guidé : instrument, niveau, puis trois morceaux pour commencer. Passer à tout moment le ferme et compte
+ * comme vu. */
 export default function Onboarding() {
   const { t } = useT()
   const prefs = usePrefs()
+  const { user } = useSession()
   const [step, setStep] = useState(0)
   const [instrument, setInstrument] = useState<InstrumentKey>(INSTRUMENT_KEYS.includes(prefs.instrument as InstrumentKey) ? prefs.instrument as InstrumentKey : 'batterie')
   const [level, setLevel] = useState<number>(prefs.level ?? 1)
@@ -28,7 +33,8 @@ export default function Onboarding() {
   const picks = useMemo(() => firstSongs(sheets ?? [], instrument, level), [sheets, instrument, level])
 
   const finish = (then?: () => void) => {
-    savePrefs({ instrument, level, onboarded: true })
+    savePrefs({ instrument, level, onboardingVersion: ONBOARDING_VERSION })
+    if (user) void markOnboarding(ONBOARDING_VERSION).catch(() => {})
     track('onboarding_done')
     router.back()
     then?.()

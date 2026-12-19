@@ -18,7 +18,11 @@ export interface Post extends CommunityGroove {
 
 export interface Page<T> { items: T[]; next_offset: number | null }
 
-export interface Profile extends Author { bio: string; allow_requests: boolean; free_submission_id: number | null }
+export interface Profile extends Author {
+  bio: string; allow_requests: boolean; free_submission_id: number | null
+  /** Dernière version de l'accueil guidé vue par le compte. */
+  onboarding_version?: number
+}
 
 export type Relation = 'self' | 'none' | 'friends' | 'incoming' | 'outgoing'
 export interface PublicProfile extends Author { bio: string; posts: number; relation: Relation | null; can_message?: boolean; latest: Post[] }
