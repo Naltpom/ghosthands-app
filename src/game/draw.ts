@@ -1,9 +1,9 @@
 import { PaintStyle, Skia, TileMode, type SkCanvas } from '@shopify/react-native-skia'
 import { colors } from '../ui/theme'
-import { LANE_COUNT } from './model'
+import { GOOD, LANE_COUNT } from './model'
 
 export const LANE_COLORS = ['#7DD3FC', '#A78BFA', '#F472B6', '#FBBF24']
-export const HIT_SHARE = 0.8
+export const HIT_SHARE = 0.74
 const BURST = 0.28
 const PRESS = 0.18
 
@@ -24,14 +24,17 @@ export interface GameScene {
   height: number
 }
 
-/** Couloirs où tombent les fantômes : une traîne qui s'efface vers le haut, une tête lumineuse, un éclat quand on la touche. */
+/**
+ * Couloirs où tombent les fantômes : une traîne qui s'efface vers le haut, une tête lumineuse, un éclat quand on la touche.
+ * En bas, une grande zone de tap par couloir, de la fenêtre de jugement jusqu'au bord : on touche n'importe où dedans.
+ */
 export function drawGame(canvas: SkCanvas, s: GameScene): void {
   'worklet'
   const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height } = s
   const laneW = width / LANE_COUNT
   const hitY = height * HIT_SHARE
-  const headH = Math.min(laneW * 0.42, 44)
-  const tileW = laneW * 0.7
+  const headH = Math.min(laneW * 0.58, 60)
+  const tileW = laneW * 0.78
   const ghostTrail = Math.min(laneW * 1.3, height * 0.22)
   const ringR = Math.min(laneW * 0.32, 34)
   const yOf = (at: number) => hitY - ((at - t) / span) * hitY
@@ -48,15 +51,26 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
   fill.setColor(Skia.Color('rgba(148,163,184,0.07)'))
   for (let l = 1; l < LANE_COUNT; l++) canvas.drawRect(Skia.XYWHRect(l * laneW - 0.5, 0, 1, height), fill)
 
+  const padTop = hitY - (GOOD / span) * hitY - headH / 2
   for (let l = 0; l < LANE_COUNT; l++) {
     const age = t - pressed[l]
-    if (age < 0 || age > PRESS) continue
+    const lit = age >= 0 && age <= PRESS ? 1 - age / PRESS : 0
+    const pad = Skia.RRectXY(Skia.XYWHRect(l * laneW + 4, padTop, laneW - 8, height - padTop - 6), 18, 18)
+    fill.setColor(Skia.Color(LANE_COLORS[l]))
+    fill.setAlphaf(0.07 + 0.2 * lit)
+    canvas.drawRRect(pad, fill)
+    stroke.setStrokeWidth(1.5)
+    stroke.setColor(Skia.Color(LANE_COLORS[l]))
+    stroke.setAlphaf(0.22 + 0.5 * lit)
+    canvas.drawRRect(pad, stroke)
+    if (!lit) continue
     const beam = Skia.Paint()
-    beam.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, hitY), Skia.Point(0, hitY - height * 0.5),
+    beam.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, padTop), Skia.Point(0, padTop - height * 0.4),
       [Skia.Color(LANE_COLORS[l]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
-    beam.setAlphaf(0.28 * (1 - age / PRESS))
-    canvas.drawRect(Skia.XYWHRect(l * laneW, hitY - height * 0.5, laneW, height * 0.5), beam)
+    beam.setAlphaf(0.24 * lit)
+    canvas.drawRect(Skia.XYWHRect(l * laneW, padTop - height * 0.4, laneW, height * 0.4), beam)
   }
+  fill.setAlphaf(1)
 
   const line = Skia.Paint()
   line.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(width, 0),
