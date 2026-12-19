@@ -40,6 +40,10 @@ ChatBot_SASS) : @pseudo (`/profile`), profil public (`/u/<pseudo>`), commentaire
 messages (`/inbox`, demandes de message façon Instagram), morceau d'origine d'une reprise et « Versions de la
 communauté » sur la fiche d'un morceau, envoi d'un morceau à un ami.
 
+Mode attente (`src/hear/`, réglage « M'attendre » du lecteur) : le morceau s'arrête juste avant chaque note de l'élève
+(sa partie est coupée) et reprend quand il la joue sur son instrument. Micro : hauteur par YIN (`pitch.ts`, même nom de
+note à l'octave près) et attaques pour la batterie ; clavier MIDI : la note exacte. Logique pure dans `wait.ts`.
+
 Hors ligne (`src/offline/`, `expo-file-system`) : le dernier catalogue reçu et les notes des morceaux en favori sont
 gardés dans les documents de l'app (`offline/<id>-full|preview.json`), téléchargés à la connexion et à l'ajout d'un
 favori, effacés quand il est retiré ; sans réseau, le catalogue et ces morceaux s'ouvrent depuis le téléphone.

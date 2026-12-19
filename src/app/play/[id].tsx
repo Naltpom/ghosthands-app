@@ -31,6 +31,8 @@ import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 import { track } from '../../telemetry'
 import { useMeter } from '../../progress/useMeter'
+import { useWaitMode } from '../../hear/useWaitMode'
+import { noteName, targetsOf } from '../../hear/wait'
 
 export default function Play() {
   const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: 'mine' | 'shared' | 'community' }>()
@@ -46,6 +48,7 @@ export default function Play() {
   const [pct, setPct] = useState(100)
   const [draftPct, setDraftPct] = useState<number | null>(null)
   const [muteMine, setMuteMine] = useState(false)
+  const [waitOn, setWaitOn] = useState(false)
   const [metronome, setMetronome] = useState(true)
   const [sound, setSound] = useState<string | null>(null)
   const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined ? Number(section) : null)
@@ -95,6 +98,12 @@ export default function Play() {
   const base = data ? baseBpm(data) : 120
   const range = sectionIdx !== null && sections[sectionIdx] ? sections[sectionIdx] : { start: 0, end: data?.duration ?? 0 }
   const active = useMemo(() => modes.find(m => m.id === mode)?.parts ?? modes[0].parts, [modes, mode])
+  const targets = useMemo(() => targetsOf(pitched
+    ? notes.filter(n => !n.backing && (active as string[]).includes(n.part)).map(n => ({ t: n.t, pitch: n.pitch }))
+    : hits.filter(h => (active as string[]).includes(h.limb)).map(h => ({ t: h.t, pitch: null }))), [pitched, notes, hits, active])
+  const wait = useWaitMode({ enabled: waitOn, targets, playing, songTime: () => player.current?.songTime() ?? 0,
+    pause: () => stop(), resume: t => void start(t) })
+  const waitSeek = wait.seek
 
   useEffect(() => {
     if (!data) return
@@ -113,12 +122,13 @@ export default function Play() {
   const start = useCallback(async (from: number, nextPct = pct) => {
     const p = player.current
     if (!p) return
-    await p.play({ from, loopStart: range.start, to: range.end, rate: nextPct / 100, muted: muteMine ? active : [],
+    waitSeek(from)
+    await p.play({ from, loopStart: range.start, to: range.end, rate: nextPct / 100, muted: muteMine || waitOn ? active : [],
       metronome, loop: sectionIdx !== null })
     meter.start(from, nextPct / 100, sectionIdx !== null)
     setPlaying(true)
     setClock(p.clock())
-  }, [pct, range.start, range.end, muteMine, active, metronome, sectionIdx, meter])
+  }, [pct, range.start, range.end, muteMine, waitOn, active, metronome, sectionIdx, meter, waitSeek])
 
   const stop = useCallback(() => {
     const p = player.current
@@ -150,7 +160,7 @@ export default function Play() {
     restartIfPlaying(next)
   }
 
-  useEffect(() => { restartIfPlaying() }, [mode, muteMine, metronome])
+  useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome])
 
   const pickSection = (i: number | null) => {
     stop()
@@ -279,6 +289,12 @@ export default function Play() {
               active={active} viewRate={pct / 100} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
           : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold} active={active as Limb[]}
               viewRate={pct / 100} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
+        {wait.status === 'on' && (
+          <View style={styles.waitBox} pointerEvents="none" accessibilityLiveRegion="polite">
+            {wait.waiting && <Text style={styles.waitText}>{wait.waiting.pitches.length ? t('wait.play', { notes: wait.waiting.pitches.map(noteName).join(' · ') }) : t('wait.hit')}</Text>}
+            <Text style={styles.sub}>{t('wait.score', { n: wait.right, total: wait.total })}</Text>
+          </View>
+        )}
       </View>
     </GestureDetector>
   )
@@ -401,6 +417,8 @@ export default function Play() {
         <View style={[styles.toggles, landscape && styles.half]}>
           <Toggle label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine} onChange={setMuteMine} />
           <View style={styles.divider} />
+          <Toggle label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn} onChange={setWaitOn} />
+          <View style={styles.divider} />
           <Toggle label={t('play.metronome')} value={metronome} onChange={setMetronome} />
         </View>
       </Sheet>
@@ -427,6 +445,8 @@ function Toggle({ label, hint, value, onChange }: { label: string; hint?: string
 }
 
 const styles = StyleSheet.create({
+  waitBox: { position: 'absolute', top: 12, alignSelf: 'center', alignItems: 'center', gap: 2, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(13,18,32,0.85)' },
+  waitText: { color: colors.strong, fontSize: 18, fontWeight: '700' },
   root: { flex: 1, backgroundColor: colors.bg },
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingBottom: 12, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
