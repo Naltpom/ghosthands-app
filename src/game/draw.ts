@@ -1,8 +1,9 @@
 import { PaintStyle, Skia, TileMode, type SkCanvas } from '@shopify/react-native-skia'
+import { STANDARD } from '../lib/palettes'
 import { colors } from '../ui/theme'
 import { GOOD, LANE_COUNT } from './model'
 
-export const LANE_COLORS = ['#7DD3FC', '#A78BFA', '#F472B6', '#FBBF24']
+export const LANE_COLORS = [...STANDARD.lanes]
 export const HIT_SHARE = 0.74
 const BURST = 0.28
 const PRESS = 0.18

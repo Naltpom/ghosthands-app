@@ -1,5 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import * as ScreenOrientation from 'expo-screen-orientation'
+import { countInFor } from '../../lib/countin'
+import { lockDefault } from '../../lib/orientation'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native'
@@ -119,16 +121,16 @@ export default function Play() {
     if (player.current) void changeSound(player.current, pitched, next)
   }
 
-  const start = useCallback(async (from: number, nextPct = pct) => {
+  const start = useCallback(async (from: number, nextPct = pct, lead = false) => {
     const p = player.current
     if (!p) return
     waitSeek(from)
     await p.play({ from, loopStart: range.start, to: range.end, rate: nextPct / 100, muted: muteMine || waitOn ? active : [],
-      metronome, loop: sectionIdx !== null })
+      metronome, loop: sectionIdx !== null, countIn: lead ? countInFor(beats, from, data?.time_signature) : undefined })
     meter.start(from, nextPct / 100, sectionIdx !== null)
     setPlaying(true)
     setClock(p.clock())
-  }, [pct, range.start, range.end, muteMine, waitOn, active, metronome, sectionIdx, meter, waitSeek])
+  }, [pct, range.start, range.end, muteMine, waitOn, active, metronome, sectionIdx, meter, waitSeek, beats, data?.time_signature])
 
   const stop = useCallback(() => {
     const p = player.current
@@ -236,7 +238,7 @@ export default function Play() {
     void orient(fullRef.current)
     return () => {
       focused.current = false
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
+      void lockDefault()
     }
   }, []))
   useEffect(() => { if (focused.current) void orient(full) }, [full])
@@ -300,7 +302,7 @@ export default function Play() {
   )
   const playButton = (
     <Pressable accessibilityRole="button" accessibilityLabel={t(playing ? 'play.pause' : 'play.play')} accessibilityState={{ disabled: !ready, busy: !ready }}
-      disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start)))}
+      disabled={!ready} onPress={() => (playing ? stop() : void start(resumeAt(player.current?.songTime() ?? range.start), pct, prefs.countIn))}
       style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
       {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
     </Pressable>

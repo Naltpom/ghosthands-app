@@ -1,5 +1,4 @@
 import { Stack } from 'expo-router'
-import * as ScreenOrientation from 'expo-screen-orientation'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -12,11 +11,16 @@ import { UpdateBanner } from '../updates/UpdateBanner'
 import { Gates } from '../onboarding/Gates'
 import { startTelemetry } from '../telemetry'
 import { CrashScreen } from '../telemetry/CrashScreen'
+import { lockDefault } from '../lib/orientation'
+import { usePrefs } from '../lib/usePrefs'
+import { applyPalette } from '../ui/palette'
 
 export { CrashScreen as ErrorBoundary }
 
 export default function RootLayout() {
-  useEffect(() => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP) }, [])
+  const { colorBlind } = usePrefs()
+  useEffect(() => { void lockDefault() }, [])
+  useEffect(() => { applyPalette(colorBlind) }, [colorBlind])
   useEffect(startTelemetry, [])
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>

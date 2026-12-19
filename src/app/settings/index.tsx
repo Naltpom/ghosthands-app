@@ -139,6 +139,12 @@ export default function Settings() {
           <Row label={t('settings.metronome')} value={t('settings.metronomeHint')} right={
             <Switch value={prefs.metronome} onValueChange={v => savePrefs({ metronome: v })} accessibilityLabel={t('settings.metronomeLabel')}
               trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.strong} />} />
+          <Row label={t('settings.countIn')} value={t('settings.countInHint')} right={
+            <Switch value={prefs.countIn} onValueChange={v => savePrefs({ countIn: v })} accessibilityLabel={t('settings.countIn')}
+              trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.strong} />} />
+          <Row label={t('settings.colorBlind')} value={t('settings.colorBlindHint')} right={
+            <Switch value={prefs.colorBlind} onValueChange={v => savePrefs({ colorBlind: v })} accessibilityLabel={t('settings.colorBlind')}
+              trackColor={{ true: colors.accent, false: colors.border }} thumbColor={colors.strong} />} />
           {INSTRUMENT_KEYS.map(key => (
             <View key={key} style={[styles.row, styles.rowLine, styles.stack]}>
               <View>

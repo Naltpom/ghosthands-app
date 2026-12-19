@@ -1,6 +1,7 @@
 import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
 import { outputBus, tooLate } from './audioOut'
 import { firstAt, type Hit } from './practice'
+import { countInTimes, type CountIn } from './countin'
 
 /** Kits par son (src/sounds/registry.ts) : le kit standard en WAV, les autres rendus par tools/sounds/render.py. */
 const KITS: Record<string, Record<number, number>> = {
@@ -60,6 +61,8 @@ export interface PlayOptions {
   loop: boolean
   /** Boucle sans blanc : la reprise est programmée sur l'horloge audio, juste après la fin. */
   gapless?: boolean
+  /** Une mesure de clics avant le départ, à ce départ seulement (ni aux boucles, ni après un déplacement). */
+  countIn?: CountIn
 }
 
 /** Lecteur de batterie : chaque coup est programmé sur l'horloge audio un peu en avance (pas de dérive avec le BPM). */
@@ -110,9 +113,11 @@ export class DrumPlayer {
   async play(opts: PlayOptions): Promise<void> {
     this.stop()
     await this.ctx.resume()
-    this.opts = opts
+    this.opts = { ...opts, countIn: undefined }
     this.startSong = opts.from
-    this.startCtx = this.ctx.currentTime + 0.08
+    const lead = countInTimes(opts.countIn, this.ctx.currentTime + 0.08, opts.rate)
+    for (const when of lead.clicks) this.sound(CLICK, when, 90)
+    this.startCtx = this.ctx.currentTime + 0.08 + lead.lead
     this.nextHit = firstAt(this.hits, opts.from)
     this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
     this.scheduledTo = opts.from
