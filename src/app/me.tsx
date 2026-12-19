@@ -10,6 +10,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { FollowLinks } from '../ui/FollowLinks'
 import { ProgressCard } from '../progress/ProgressCard'
+import { ChallengesList } from '../game/ChallengesList'
 import { TopBar } from '../ui/TopBar'
 import { colors, fonts } from '../ui/theme'
 
@@ -68,6 +69,7 @@ export default function Me() {
           </View>
         )}
         {!!user && <ProgressCard />}
+        {!!user && <ChallengesList />}
         <View style={styles.group}>
           {user && <Row label={t('profile.edit')} onPress={() => router.push('/profile')} />}
           {!!handle && <Row label={t('me.page')} onPress={() => router.push(`/u/${handle}`)} />}
