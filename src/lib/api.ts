@@ -14,6 +14,15 @@ export class ApiError extends Error {
 let access: { token: string; until: number } | null = null
 let refreshing: Promise<string | null> | null = null
 
+/** Refus faute d'abonnement : l'abonnement a changé depuis la dernière lecture, la session le relit. */
+const PLAN_REFUSALS = new Set(['pro_required', 'plan_required', 'subscription_required', 'full_song_required'])
+const planListeners = new Set<() => void>()
+
+export function onPlanRefused(listener: () => void): () => void {
+  planListeners.add(listener)
+  return () => { planListeners.delete(listener) }
+}
+
 async function raw<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...(init.headers as Record<string, string>) }
   if (typeof init.body === 'string') headers['Content-Type'] = 'application/json'
@@ -23,6 +32,7 @@ async function raw<T>(path: string, init: RequestInit = {}, token?: string | nul
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const detail = (body as { detail?: unknown }).detail
+    if (res.status === 403 && typeof detail === 'string' && PLAN_REFUSALS.has(detail)) planListeners.forEach(l => l())
     throw new ApiError(res.status, typeof detail === 'string' ? detail : `HTTP ${res.status}`, body as Record<string, unknown>)
   }
   return body as T
@@ -43,9 +53,10 @@ async function accessToken(force = false): Promise<string | null> {
     const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY).catch(() => null)
     if (!refreshToken) return null
     try {
-      const out = await raw<{ access_token: string; expires_in: number }>('/api/music/app/refresh', {
-        method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }),
+      const out = await raw<{ access_token: string; expires_in: number; refresh_token?: string }>('/api/music/app/refresh', {
+        method: 'POST', body: JSON.stringify({ refresh_token: refreshToken, rotate: true }),
       })
+      if (out.refresh_token) await SecureStore.setItemAsync(REFRESH_KEY, out.refresh_token)
       access = { token: out.access_token, until: Date.now() + (out.expires_in - 60) * 1000 }
       return out.access_token
     } catch (e) {

@@ -12,6 +12,7 @@ test('email address: a local part, an @ and a domain with a dot', () => {
 
 test('API refusals map to a message', () => {
   assert.equal(emailError(400, 'wrong_credentials'), 'wrongCredentials')
+  assert.equal(emailError(403, 'account_blocked'), 'blocked')
   assert.equal(emailError(400, 'wrong_code'), 'wrongCode')
   assert.equal(emailError(400, 'code_expired'), 'expired')
   assert.equal(emailError(429, 'too_many_attempts'), 'tooMany')

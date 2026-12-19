@@ -8,8 +8,13 @@ import { useT } from '../lib/usePrefs'
 import { saveToken } from './api'
 import { routeOf } from './route'
 
+const silent = (n: Notifications.Notification) => (n.request.content.data as { refresh?: unknown } | null)?.refresh === 'plan'
+
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async n => {
+    const show = !silent(n)
+    return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false }
+  },
 })
 
 async function register(lang: string): Promise<void> {
@@ -29,14 +34,20 @@ function open(response: Notifications.NotificationResponse | null): void {
   if (url) router.push(url)
 }
 
-/** Une fois connecté : demande la permission, envoie le jeton Expo (et la langue des textes) ; un tap ouvre l'écran visé. */
+/** Une fois connecté : demande la permission, envoie le jeton Expo (et la langue des textes) ; un tap ouvre l'écran visé,
+ * une notification silencieuse « abonnement changé » le fait relire. */
 export function PushBridge() {
-  const { user } = useSession()
+  const { user, reload } = useSession()
   const { lang } = useT()
 
   useEffect(() => {
     if (user) register(lang).catch(() => {})
   }, [user, lang])
+
+  useEffect(() => {
+    const sub = Notifications.addNotificationReceivedListener(n => { if (silent(n)) void reload() })
+    return () => sub.remove()
+  }, [reload])
 
   useEffect(() => {
     Notifications.getLastNotificationResponseAsync().then(open, () => {})

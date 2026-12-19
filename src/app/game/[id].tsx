@@ -3,10 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { getBoard, submitScore } from '../../game/api'
+import { getBoard, startRun, submitScore } from '../../game/api'
 import { track } from '../../telemetry'
 import { formatScore, type Board } from '../../game/board'
-import { hardTrialLeft, loadBests, saveBest, spendHardTrial } from '../../game/bests'
+import { loadBests, saveBest } from '../../game/bests'
 import { HIT_SHARE } from '../../game/draw'
 import { autoPart, gameEvents, scoreOf } from '../../game/events'
 import { GameStage } from '../../game/GameStage'
@@ -18,6 +18,7 @@ import { NotePlayer } from '../../instruments/common/player'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
 import { createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
+import { ApiError } from '../../lib/api'
 import { fetchNotes } from '../../lib/catalog'
 import { formatTime } from '../../lib/practice'
 import type { PlayOptions } from '../../lib/drums'
@@ -43,7 +44,7 @@ const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun']
 
 export default function Game() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { entitlement, user } = useSession()
+  const { entitlement, user, signIn } = useSession()
   const subscribed = canPlayAll(entitlement)
   const { t } = useT()
   const [data, setData] = useState<SheetNotes | null>(null)
@@ -68,6 +69,7 @@ export default function Game() {
   const player = useRef<Player | null>(null)
   const game = useRef<GameScore | null>(null)
   const run = useRef<Run | null>(null)
+  const runToken = useRef<string | null>(null)
   const opts = useRef<PlayOptions | null>(null)
   const fingers = useRef(new Map<number, number>())
   const phaseRef = useRef(phase)
@@ -80,7 +82,6 @@ export default function Game() {
   useEffect(() => {
     fetchNotes(Number(id), subscribed).then(setData, () => setError(true))
     void loadBests().then(setBests)
-    void hardTrialLeft().then(setTrial)
   }, [id, subscribed])
 
   useEffect(() => {
@@ -88,12 +89,14 @@ export default function Game() {
     getBoard(Number(id), level).then(setBoard, () => {})
   }, [id, level, user])
 
+  useEffect(() => { if (board?.hard_trial_left !== undefined) setTrial(board.hard_trial_left) }, [board])
+
   const score = useMemo(() => (data ? scoreOf(data) : null), [data])
   const taps = useMemo(() => (score ? buildTaps(gameEvents(score), level) : []), [score, level])
   const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i })) : taps), [taps, speedrun])
   useEffect(() => { marks.value = new Array(taps.length).fill(0) }, [taps, marks])
   const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
-  const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && !trial))
+  const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && (!user || !trial)))
   const locked = closed(level)
 
   useEffect(() => {
@@ -127,11 +130,33 @@ export default function Game() {
     enter('play')
   }
 
-  const start = () => {
+  const opening = useRef(false)
+  const start = async () => {
     const p = player.current
-    if (!p || !score || !taps.length) return
-    if (locked) { router.push('/pro?why=game'); return }
-    if (level === 'hard' && !subscribed) { void spendHardTrial(); setTrial(false) }
+    if (!p || !score || !taps.length || opening.current) return
+    if (locked) {
+      if (level === 'hard' && !user) void signIn()
+      else router.push('/pro?why=game')
+      return
+    }
+    runToken.current = null
+    if (user) {
+      opening.current = true
+      try {
+        runToken.current = await startRun(Number(id), level)
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 403) {
+          if (e.message === 'hard_trial_used') setTrial(false)
+          else router.push('/pro?why=game')
+          return
+        }
+        // L'essai Difficile gratuit n'existe que compté par l'API.
+        if (level === 'hard' && !subscribed) return
+      } finally {
+        opening.current = false
+      }
+      if (level === 'hard' && !subscribed) setTrial(false)
+    }
     track('game_start')
     fingers.current.clear()
     setResult(null)
@@ -192,7 +217,9 @@ export default function Game() {
     } else return
     track('game_end')
     out.newBest = out.score > 0 && await saveBest(Number(id), level, out.score, out.stars)
-    if (user && data?.full && out.score > 0) submitScore(Number(id), level, out.score, out.stars).then(setBoard, () => {})
+    const token = runToken.current
+    runToken.current = null
+    if (user && token && data?.full && out.score > 0) submitScore(Number(id), level, out.score, out.stars, token).then(setBoard, () => {})
     setResult(out)
     void loadBests().then(setBests)
   }, [id, level, user, data])
@@ -275,7 +302,8 @@ export default function Game() {
 
   const mode = MODE[level]
   const modeName = t(`game.level.${level}`)
-  const note = locked ? t(level === 'hard' ? 'game.trialUsed' : 'game.locked') : level === 'hard' && !subscribed ? t('game.trial') : null
+  const note = locked ? t(level !== 'hard' ? 'game.locked' : user ? 'game.trialUsed' : 'game.trialSignIn')
+    : level === 'hard' && !subscribed ? t('game.trial') : null
   const openBoard = () => router.push({ pathname: '/game/board/[id]', params: { id: String(data.id), level, title: data.title } })
   const me = board?.me?.rank ? board.me : null
   const leader = board?.top[0]
