@@ -23,7 +23,6 @@ export const onboardingEn = {
   'handle.available': '@{handle} is available',
   'handle.taken': '@{handle} is taken',
   'handle.save': 'Save',
-  'handle.later': 'Later',
 }
 
 export const onboardingFr: Record<keyof typeof onboardingEn, string> = {
@@ -51,5 +50,4 @@ export const onboardingFr: Record<keyof typeof onboardingEn, string> = {
   'handle.available': '@{handle} est libre',
   'handle.taken': '@{handle} est déjà pris',
   'handle.save': 'Enregistrer',
-  'handle.later': 'Plus tard',
 }

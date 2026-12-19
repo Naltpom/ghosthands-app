@@ -5,17 +5,18 @@ export type VisualStyle = 1 | 2
 
 /** `styles` : par clé d'instrument de l'API ('batterie', 'piano'…) ; `instrument` : dernier onglet du catalogue ;
  * `latencyMs` : retard entre le son joué et le toucher de l'élève, mesuré par le réglage du jeu (null = jamais mesuré) ;
- * `level` : niveau choisi au premier lancement (1 à 5) ; `onboarded` : premier lancement guidé terminé ou passé. */
+ * `level` : niveau choisi au premier lancement (1 à 5) ; `onboardingVersion` : dernière version de l'accueil guidé vue sur ce téléphone
+ * (0 : jamais). */
 export interface Prefs {
   metronome: boolean; tempo: number; lang: LangPref; styles: Record<string, VisualStyle>; instrument: string
-  latencyMs: number | null; level: number | null; onboarded: boolean; countIn: boolean; colorBlind: boolean
+  latencyMs: number | null; level: number | null; onboardingVersion: number; countIn: boolean; colorBlind: boolean
 }
 
 export const TEMPOS = [50, 75, 100] as const
 export const LANG_PREFS: LangPref[] = ['system', 'en', 'fr']
 export const VISUAL_STYLES: VisualStyle[] = [1, 2]
 export const MAX_LATENCY_MS = 400
-export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', latencyMs: null, level: null, onboarded: false, countIn: true, colorBlind: false }
+export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false }
 
 export function parsePrefs(raw: string | null): Prefs {
   try {
@@ -30,7 +31,7 @@ export function parsePrefs(raw: string | null): Prefs {
       latencyMs: typeof v.latencyMs === 'number' && Math.abs(v.latencyMs) <= MAX_LATENCY_MS ? Math.round(v.latencyMs) : null,
       level: Number.isInteger(v.level) && (v.level as number) >= 1 && (v.level as number) <= 5 ? v.level as number : null,
       // Des préférences déjà enregistrées sans ce champ : l'app était installée avant l'accueil guidé.
-      onboarded: typeof v.onboarded === 'boolean' ? v.onboarded : raw !== null,
+      onboardingVersion: Number.isInteger(v.onboardingVersion) && (v.onboardingVersion as number) > 0 ? v.onboardingVersion as number : 0,
       countIn: typeof v.countIn === 'boolean' ? v.countIn : DEFAULT_PREFS.countIn,
       colorBlind: v.colorBlind === true,
     }
