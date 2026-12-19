@@ -27,6 +27,9 @@ import type { SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
 import { usePrefs, useT } from '../../lib/usePrefs'
 import { heard } from '../../game/calibrate'
+import { songUrl } from '../../scoreshare/card'
+import { shareScore } from '../../scoreshare/share'
+import { SITE_URL } from '../../lib/config'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -457,6 +460,18 @@ export default function Game() {
             </View>
             <BoardShort board={board} level={r.level} />
             <BoardHints board={board} signedIn={!!user} full={data.full} />
+            {r.score > 0 && (
+              <Button label={t('score.share')} kind="ghost" icon={<Icon name="share" size={16} color={colors.accent} />}
+                onPress={() => {
+                  const url = songUrl(SITE_URL, data.piece_slug)
+                  const score = formatScore(r.level, r.score)
+                  const mode = t(`game.level.${r.level}`)
+                  track('share')
+                  shareScore({ title: data.title, mode, score, stars: r.stars, url, call: t('score.call'),
+                    rank: me?.rank ? t('game.rankOf', { rank: me.rank, total: board?.total ?? 0 }) : null },
+                  t('score.message', { score, title: data.title, mode, url })).catch(() => {})
+                }} />
+            )}
             {!!user && data.full && r.score > 0 && (
               <Button label={t('challenge.button')} kind="ghost" icon={<Icon name="bolt" size={16} color={colors.accent} />}
                 onPress={() => router.push({ pathname: '/game/challenge', params: { id: String(data.id), level: r.level, title: data.title } })} />
