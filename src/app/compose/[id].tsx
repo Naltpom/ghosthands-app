@@ -10,7 +10,7 @@ import {
   flipHand, heldCells, holdTo, paintCell, rebar, regrid, reviewState, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
   type Cell, type Draft, type Dynamic, type Submission
 } from '../../lib/compose'
-import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
+import { deleteComposition, getComposition, saveComposition, shareComposition, shareLimit, unshareComposition } from '../../lib/compositions'
 import { handOf, isSharp, noteName, pitchWindow } from '../../instruments/compose'
 import { isPitched, PITCHED } from '../../instruments'
 import type { Note } from '../../instruments/common/notes'
@@ -19,7 +19,6 @@ import { changeSound, editorPlayer, type Player } from '../../instruments/player
 import { SOUNDS, soundOf, storedSound } from '../../sounds/registry'
 import { beatTimes, buildHits, LANES, LIMB_COLORS, type Hit } from '../../lib/practice'
 import type { Key } from '../../lib/i18n'
-import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
@@ -47,9 +46,9 @@ const draftOf = (c: Draft): Draft => ({ instrument: c.instrument, sound: c.sound
 export default function Compose() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const compId = Number(id)
-  const { entitlement } = useSession()
   const { t } = useT()
-  const readOnly = !entitlement.pro
+  const [locked, setLocked] = useState(false)
+  const readOnly = locked
   const insets = useSafeAreaInsets()
   const [doc, setDoc] = useState<Draft | null>(null)
   const [submission, setSubmission] = useState<Submission | null>(null)
@@ -104,6 +103,7 @@ export default function Compose() {
       setDoc(draftOf(c))
       setSubmission(c.submission)
       setShareUrl(c.share_url)
+      setLocked(c.locked)
     }, () => setError(true))
   }, [compId])
 
@@ -399,7 +399,7 @@ export default function Compose() {
         </View>
 
         {readOnly && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=create')} style={styles.banner}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=import')} style={styles.banner}>
             <Text style={styles.bannerText}>{t('compose.readOnlyBanner')}</Text>
             <Text style={styles.bannerCta}>{t('play.goPro')}</Text>
           </Pressable>
@@ -530,7 +530,10 @@ export default function Compose() {
           )}
           <ActionRow icon="share" label={t('share.share')} last
             onPress={() => void leave(async () => {
-              const url = shareUrl ?? await shareComposition(compId).catch(() => null)
+              const url = shareUrl ?? await shareComposition(compId).catch(e => {
+                if (e instanceof ApiError && e.status === 403) router.push(shareLimit(e) ? '/pro?why=share' : '/pro?why=import')
+                return null
+              })
               if (!url) return
               setShareUrl(url)
               await Share.share({ message: t('share.message', { title: doc.title, url }) }).catch(() => {})

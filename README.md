@@ -7,14 +7,18 @@ caisse claire, toms, grosse caisse…), couleur par membre (main gauche, main dr
 ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 10 % à 190 % (barre), boucle sur une section, métronome,
 « Mute my part » pour jouer sa partie par-dessus l'app.
 
-Pro : éditeur de morceaux (« My songs ») pour les quatre instruments — grille où le temps descend et chaque colonne est
+Éditeur de morceaux (« My songs », tout compte connecté) pour les quatre instruments — grille où le temps descend et chaque colonne est
 un élément de batterie ou une note (une octave à la fois, flèches pour changer d'octave ; main droite ou mélodie au-dessus
 du do 4 au piano, du mi 3 à la guitare ; une note tient jusqu'à la suivante de la même main) ; nuances (ghost, normal, accent), annuler/rétablir, mesures à dupliquer, triolets,
 enregistrement automatique, écoute en boucle sans blanc, puis entraînement dans le lecteur. Une composition peut être
 proposée pour les comptes Ghost Hands (accord explicite de l'auteur, nom à créditer) ; la sélection se fait dans
 l'admin de music.chapote.fr (onglet Propositions).
 Un morceau se partage par lien (`music.chapote.fr/g/<jeton>`, ouvert dans l'app par `ghosthands://shared/<jeton>`) et se
-remixe (copie dans « My songs », Pro). Onglet « Community » : les publications (likes Top/New) et les élus du jour.
+remixe (copie dans « My songs », Créateur). Onglet « Community » : les publications (likes Top/New) et les élus du jour.
+
+Forfaits (droits comptés par l'API) : sans abonnement, morceaux connus en extrait de 25 s, 1 partage par mois ; Joueur :
+tout en entier, boucle de section et « Mute my part », 3 partages par mois ; Créateur : partages illimités, remix,
+imports photo/PDF/audio modifiables (aperçu sinon). Les morceaux de la communauté sont jouables en entier par tous.
 
 Jeu de rythme (`src/game/`, écran `/game/[id]`, icône manette sur la fiche d'un morceau) : les notes de l'élève
 deviennent des fantômes qui tombent sur quatre couloirs (batterie : par famille d'élément ; autres instruments : le

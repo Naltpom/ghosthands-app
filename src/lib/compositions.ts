@@ -1,12 +1,17 @@
-import { call } from './api'
+import { ApiError, call } from './api'
 import { filePart } from './upload'
-import { CONSENT_TERMS, type CommunityGroove, type Composition, type CompositionSummary, type Draft, type SharedGroove, type Submission } from './compose'
+import { CONSENT_TERMS, type CommunityGroove, type Composition, type CompositionSummary, type Draft, type Shares, type SharedGroove, type Submission } from './compose'
 
 const BASE = '/api/music/app/compositions'
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
 
-export const listCompositions = () =>
-  call<{ compositions: CompositionSummary[]; limit: number }>(BASE).then(d => d.compositions)
+export const listCompositions = () => call<{ compositions: CompositionSummary[]; limit: number; shares: Shares }>(BASE)
+
+/** Refus d'un partage au-delà du forfait du mois. */
+export const shareLimit = (e: unknown): Shares | null => {
+  const detail = e instanceof ApiError && e.status === 403 ? e.body.detail as { code?: string } & Shares | undefined : undefined
+  return detail?.code === 'share_limit' ? { used: detail.used, limit: detail.limit } : null
+}
 export const getComposition = (id: number) => call<Composition>(`${BASE}/${id}`)
 export const createComposition = (draft: Draft) => call<Composition>(BASE, json('POST', { ...draft, instrument: draft.instrument ?? 'batterie' }))
 export const saveComposition = (id: number, draft: Draft, version: number) =>

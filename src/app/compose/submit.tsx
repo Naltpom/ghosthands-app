@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { SheetScroll } from '../../ui/SheetPanel'
 import { ApiError } from '../../lib/api'
 import { reviewState, type Composition } from '../../lib/compose'
-import { getComposition, submitComposition, withdrawSubmission } from '../../lib/compositions'
+import { getComposition, shareLimit, submitComposition, withdrawSubmission } from '../../lib/compositions'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { SheetScreen } from '../../ui/SheetScreen'
@@ -44,7 +44,10 @@ export default function Submit() {
     setBusy(true)
     setMessage(null)
     try { await task() } catch (e) {
-      setMessage(t(e instanceof ApiError && e.status === 403 ? 'submit.proOnly' : 'common.error'))
+      const limit = shareLimit(e)
+      if (limit) router.push('/pro?why=share')
+      setMessage(limit ? t('share.quota', { used: limit.used, limit: limit.limit ?? 0 })
+        : t(e instanceof ApiError && e.status === 403 ? 'compose.proOnly' : 'common.error'))
     } finally { setBusy(false) }
   }
 

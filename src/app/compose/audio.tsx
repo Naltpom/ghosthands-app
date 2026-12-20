@@ -10,6 +10,7 @@ import { useImportJob } from '../../imports/useImportJob'
 import { INSTRUMENTS } from '../../instruments'
 import { ApiError } from '../../lib/api'
 import type { Key } from '../../lib/i18n'
+import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
@@ -26,6 +27,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 export default function ImportAudio() {
   const { t } = useT()
+  const { entitlement } = useSession()
   const [instrument, setInstrument] = useState<(typeof KEYS)[number]>('piano')
   const [title, setTitle] = useState('')
   const [file, setFile] = useState<(Page & { seconds?: number }) | null>(null)
@@ -110,6 +112,7 @@ export default function ImportAudio() {
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('audio.title')}</Text>
           <Text style={styles.sub}>{t('audio.intro')}</Text>
+          {!entitlement.pro && <Text style={styles.sub}>{t('import.preview')}</Text>}
         </View>
 
         <View style={styles.group}>

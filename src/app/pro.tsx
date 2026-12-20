@@ -22,8 +22,13 @@ const PERKS: Record<Tier, Key[]> = {
 const SOURCE = { google: 'pro.manageGoogle', apple: 'pro.manageApple', web: 'pro.fromWeb', gift: 'pro.gift' } as const
 
 /** Ce qui amène à l'abonnement, pour le titre : la fenêtre s'ouvre quand on en a besoin, jamais au lancement. */
-const WHY: Record<string, Key> = { create: 'pro.why.create', song: 'pro.why.song', remix: 'pro.why.remix', game: 'pro.why.game' }
-const TIER_FOR: Record<string, Tier> = { create: 'creator', remix: 'creator', song: 'player', game: 'player' }
+const WHY: Record<string, Key> = {
+  song: 'pro.why.song', remix: 'pro.why.remix', game: 'pro.why.game', practice: 'pro.why.practice',
+  share: 'pro.why.share', import: 'pro.why.import',
+}
+const TIER_FOR: Record<string, Tier> = {
+  remix: 'creator', import: 'creator', share: 'player', song: 'player', game: 'player', practice: 'player',
+}
 
 /** Abonnements Joueur et Créateur : onglets et prix en haut, avantages du niveau affiché dessous, bouton fixé en bas
  * avec le prix après l'essai ou la remise. Le niveau en cours se gère dans sa boutique ; un Créateur peut passer
@@ -37,7 +42,7 @@ export default function Pro() {
   const live = isLive(offer, now) && !offerOff ? offer : null
   const current: Tier | null = entitlement.plan ?? (entitlement.pro ? 'creator' : null)
   const fromStore = entitlement.source === 'google' || entitlement.source === 'apple'
-  const [shown, setShown] = useState<Tier>(live?.tier ?? (why ? TIER_FOR[why] : undefined) ?? (current ? 'creator' : 'player'))
+  const [shown, setShown] = useState<Tier>(live?.tier ?? (why === 'share' && current === 'player' ? 'creator' : why ? TIER_FOR[why] : undefined) ?? (current ? 'creator' : 'player'))
   const [plans, setPlans] = useState<Record<Tier, TierPlan[]> | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

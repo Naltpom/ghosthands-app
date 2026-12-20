@@ -20,7 +20,7 @@ export interface Post extends CommunityGroove {
 export interface Page<T> { items: T[]; next_offset: number | null }
 
 export interface Profile extends Author {
-  bio: string; allow_requests: boolean; free_submission_id: number | null
+  bio: string; allow_requests: boolean
   /** Dernière version de l'accueil guidé vue par le compte. */
   onboarding_version?: number
 }

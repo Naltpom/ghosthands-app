@@ -9,6 +9,7 @@ import { useImportJob } from '../../imports/useImportJob'
 import { INSTRUMENTS } from '../../instruments'
 import { ApiError } from '../../lib/api'
 import type { Key } from '../../lib/i18n'
+import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
@@ -24,6 +25,7 @@ const ERRORS: Record<string, Key> = {
 
 export default function ImportScore() {
   const { t } = useT()
+  const { entitlement } = useSession()
   const [instrument, setInstrument] = useState<(typeof KEYS)[number]>('piano')
   const [title, setTitle] = useState('')
   const [pages, setPages] = useState<Page[]>([])
@@ -85,6 +87,7 @@ export default function ImportScore() {
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('import.title')}</Text>
           <Text style={styles.sub}>{t('import.intro')}</Text>
+          {!entitlement.pro && <Text style={styles.sub}>{t('import.preview')}</Text>}
         </View>
 
         <View style={styles.group}>

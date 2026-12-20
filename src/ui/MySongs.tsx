@@ -2,20 +2,14 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { INSTRUMENTS, isInstrument } from '../instruments'
-import { LANE_LIMB, type CompositionSummary } from '../lib/compose'
+import type { CompositionSummary, Shares } from '../lib/compose'
 import { listCompositions } from '../lib/compositions'
-import { LIMB_COLORS } from '../lib/practice'
 import { LOCALES, type Translate } from '../lib/i18n'
-import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
-import { Button } from './Button'
 import { Icon } from './Icon'
 import { colors } from './theme'
 
 const TAG = { pending: 'compose.inReview', selected: 'compose.selected', declined: 'compose.declined' } as const
-
-// Motif de l'illustration : [colonne, piste] d'un rythme simple, colonne = croche.
-const MOTIF: [number, number][] = [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [0, 8], [4, 8], [5, 8], [2, 3], [6, 3], [7, 2]]
 
 function ago(iso: string, t: Translate, locale: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -25,32 +19,19 @@ function ago(iso: string, t: Translate, locale: string): string {
   return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 }
 
-function Motif() {
-  return (
-    <View style={styles.motif} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {[1, 3, 8, 2].map(lane => (
-        <View key={lane} style={styles.motifRow}>
-          {Array.from({ length: 8 }, (_, col) => {
-            const on = MOTIF.some(([c, l]) => c === col && l === lane)
-            return <View key={col} style={[styles.motifCell, on && { backgroundColor: LIMB_COLORS[LANE_LIMB[lane]] }]} />
-          })}
-        </View>
-      ))}
-    </View>
-  )
-}
-
-/** « My songs » : les compositions du compte, ou l'invitation à passer Pro pour en écrire. */
+/** « My songs » : les compositions du compte, les façons d'en créer et les partages du mois. */
 export function MySongs() {
-  const { entitlement } = useSession()
   const { t, lang } = useT()
   const [songs, setSongs] = useState<CompositionSummary[] | null>(null)
+  const [shares, setShares] = useState<Shares | null>(null)
   const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      setSongs(await listCompositions())
+      const d = await listCompositions()
+      setSongs(d.compositions)
+      setShares(d.shares)
       setError(false)
     } catch {
       setSongs(s => s ?? [])
@@ -60,24 +41,13 @@ export function MySongs() {
 
   useFocusEffect(useCallback(() => { void load() }, [load]))
 
-  if (!entitlement.pro && !songs?.length) {
-    return (
-      <View style={styles.pitch}>
-        <Motif />
-        <Text style={styles.pitchTitle} accessibilityRole="header">{t('compose.pitchTitle')}</Text>
-        <Text style={styles.pitchText}>{t('compose.pitchText')}</Text>
-        <Button label={t('common.goPro')} onPress={() => router.push('/pro?why=create')} />
-      </View>
-    )
-  }
-
   if (!songs) return <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
 
   return (
     <FlatList data={songs} keyExtractor={s => String(s.id)} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
         onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
-      ListHeaderComponent={entitlement.pro ? (
+      ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <Pressable accessibilityRole="button" onPress={() => router.push('/compose/new')} style={({ pressed }) => [styles.create, pressed && { opacity: 0.85 }]}>
             <View style={styles.plus}><Icon name="plus" size={22} color={colors.bg} /></View>
@@ -107,12 +77,13 @@ export function MySongs() {
               <Text style={styles.createSub}>{t('audio.entrySub')}</Text>
             </View>
           </Pressable>
+          {shares?.limit != null && (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=share')} style={styles.lapsed}>
+              <Text style={styles.lapsedText}>{t('share.quota', { used: shares.used, limit: shares.limit })}</Text>
+            </Pressable>
+          )}
         </View>
-      ) : (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=create')} style={styles.lapsed}>
-          <Text style={styles.lapsedText}>{t('compose.lapsed')}</Text>
-        </Pressable>
-      )}
+      }
       ListEmptyComponent={
         <Text style={styles.empty}>{t(error ? 'compose.listError' : 'compose.listEmpty')}</Text>
       }
@@ -136,12 +107,6 @@ export function MySongs() {
 }
 
 const styles = StyleSheet.create({
-  pitch: { marginTop: 8, padding: 20, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 14 },
-  pitchTitle: { color: colors.strong, fontSize: 22, fontWeight: '700' },
-  pitchText: { color: colors.mute, fontSize: 15, lineHeight: 21 },
-  motif: { gap: 5, padding: 14, borderRadius: 14, backgroundColor: colors.highway },
-  motifRow: { flexDirection: 'row', gap: 5 },
-  motifCell: { flex: 1, height: 16, borderRadius: 5, backgroundColor: 'rgba(148,163,184,0.08)' },
   create: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 16, marginBottom: 4,
     backgroundColor: 'rgba(125, 211, 252, 0.08)', borderWidth: 1, borderColor: 'rgba(125, 211, 252, 0.3)' },
   plus: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },

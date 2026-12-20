@@ -45,7 +45,14 @@ export interface CompositionSummary extends Omit<Draft, 'notes' | 'instrument'> 
   background?: string | null
 }
 
-export interface Composition extends CompositionSummary { notes: Cell[]; share_url: string | null; remix_of_id: number | null; level_auto: number }
+export interface Composition extends CompositionSummary {
+  notes: Cell[]; share_url: string | null; remix_of_id: number | null; level_auto: number
+  /** Morceau importé d'une photo, d'un PDF ou d'un audio : aperçu sans le forfait Créateur. */
+  locked: boolean
+}
+
+/** Partages du mois (publier, proposer, lien) ; `limit` null = illimité. */
+export interface Shares { used: number; limit: number | null }
 
 /** Grille partagée par lien, ou proposée à la communauté. */
 export interface SharedGroove extends Draft { instrument: string; token: string }
