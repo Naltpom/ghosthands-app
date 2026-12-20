@@ -1,0 +1,157 @@
+import { router } from 'expo-router'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { LOCALES } from '../lib/i18n'
+import { useT } from '../lib/usePrefs'
+import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
+import { colors } from '../ui/theme'
+import { MOTIVES_BY_KIND, type Motive, type ReportKind } from '../social/types'
+import type { Page } from './api'
+
+export function ExitAdmin() {
+  const { t } = useT()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t('admin.exit')} hitSlop={8} onPress={() => router.dismissTo('/')}
+      style={({ pressed }) => [styles.exit, pressed && { opacity: 0.7 }]}>
+      <Icon name="close" size={18} color={colors.text} />
+      <Text style={styles.exitText}>{t('admin.exit')}</Text>
+    </Pressable>
+  )
+}
+
+/** Écran d'un onglet admin : titre, sortie du mode admin, puis la liste ou le contenu. */
+export function AdminScreen({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <View style={styles.head}>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>{title}</Text>
+        {right}
+        <ExitAdmin />
+      </View>
+      {children}
+    </SafeAreaView>
+  )
+}
+
+/** Liste paginée d'une file admin ; une action réussie retire l'élément traité. */
+export function useAdminList<T extends { id: number }>(load: (offset: number) => Promise<Page<T>>) {
+  const [items, setItems] = useState<T[] | null>(null)
+  const [next, setNext] = useState<number | null>(null)
+  const [error, setError] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const fetchFrom = useCallback(async (offset: number) => {
+    try {
+      const page = await load(offset)
+      setItems(prev => (offset === 0 ? page.items : [...(prev ?? []), ...page.items]))
+      setNext(page.next_offset)
+      setError(false)
+    } catch { setError(true) }
+  }, [load])
+
+  const refresh = useCallback(async () => { setRefreshing(true); await fetchFrom(0); setRefreshing(false) }, [fetchFrom])
+  useEffect(() => { setItems(null); void fetchFrom(0) }, [fetchFrom])
+
+  const drop = (id: number) => setItems(prev => prev && prev.filter(x => x.id !== id))
+  const replace = (item: T) => setItems(prev => prev && prev.map(x => (x.id === item.id ? item : x)))
+  return { items, error, refreshing, refresh, drop, replace, more: next === null ? null : () => void fetchFrom(next) }
+}
+
+export function AdminList<T extends { id: number }>({ list, render, header }: {
+  list: ReturnType<typeof useAdminList<T>>; render: (item: T) => ReactNode; header?: ReactNode
+}) {
+  const { t } = useT()
+  return (
+    <FlatList data={list.items ?? []} keyExtractor={x => String(x.id)} renderItem={({ item }) => <>{render(item)}</>}
+      contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.refresh()} tintColor={colors.mute} />}
+      ListHeaderComponent={<>{header}{list.error && <Text style={styles.error} accessibilityLiveRegion="polite">{t('common.error')}</Text>}</>}
+      ListEmptyComponent={list.items ? <Text style={styles.empty}>{t('admin.empty')}</Text> : list.error ? undefined : <ActivityIndicator color={colors.mute} />}
+      ListFooterComponent={list.more ? <Button kind="ghost" label={t('admin.more')} onPress={list.more} /> : undefined} />
+  )
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  return <View style={styles.card}>{children}</View>
+}
+
+export function Actions({ children }: { children: ReactNode }) {
+  return <View style={styles.actions}>{children}</View>
+}
+
+export function Segments<K extends string>({ value, options, onChange }: {
+  value: K; options: { key: K; label: string }[]; onChange: (k: K) => void
+}) {
+  return (
+    <View style={styles.actions} accessibilityRole="tablist">
+      {options.map(o => <Button key={o.key} label={o.label} kind={o.key === value ? 'chipOn' : 'chip'} onPress={() => onChange(o.key)} />)}
+    </View>
+  )
+}
+
+/** Une action à la fois par carte ; échec : message d'erreur sous la carte. */
+export function useAct() {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const run = async (task: () => Promise<unknown>) => {
+    if (busy) return
+    setBusy(true); setFailed(false)
+    try { await task() } catch { setFailed(true) } finally { setBusy(false) }
+  }
+  return { busy, failed, run }
+}
+
+export function Failed({ show }: { show: boolean }) {
+  const { t } = useT()
+  return show ? <Text style={styles.error} accessibilityLiveRegion="polite">{t('common.error')}</Text> : null
+}
+
+/** « Retirer » déplie les motifs du type de contenu ; le choix d'un motif retire. */
+export function RemoveWith({ kind, label, disabled, onPick }: { kind: ReportKind; label: string; disabled: boolean; onPick: (m: Motive) => void }) {
+  const { t } = useT()
+  const [open, setOpen] = useState(false)
+  if (!open) return <Button kind="chip" label={label} disabled={disabled} onPress={() => setOpen(true)} />
+  return (
+    <View style={{ gap: 8, width: '100%' }}>
+      <Text style={adminStyles.meta}>{t('admin.motive')}</Text>
+      <View style={styles.actions}>
+        {MOTIVES_BY_KIND[kind].map(m => (
+          <Button key={m} kind="chip" disabled={disabled} label={t(kind === 'post' && m === 'sexual' ? 'social.motive.drawing' : `social.motive.${m}`)}
+            onPress={() => onPick(m)} />
+        ))}
+        <Button kind="ghost" label={t('common.cancel')} onPress={() => setOpen(false)} />
+      </View>
+    </View>
+  )
+}
+
+export function useDay() {
+  const { lang } = useT()
+  return (iso: string | null | undefined) =>
+    iso ? new Date(iso).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+}
+
+export const adminStyles = StyleSheet.create({
+  meta: { color: colors.mute, fontSize: 13 },
+  body: { color: colors.text, fontSize: 15, lineHeight: 21 },
+  strong: { color: colors.strong, fontSize: 16, fontWeight: '700' },
+  tag: { color: colors.bg, backgroundColor: colors.danger, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2,
+    borderRadius: 999, overflow: 'hidden', alignSelf: 'flex-start' },
+  image: { width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: colors.line },
+})
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },
+  title: { flex: 1, color: colors.strong, fontSize: 24, fontWeight: '700' },
+  exit: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.card,
+    alignSelf: 'flex-start' },
+  exitText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  list: { gap: 12, paddingBottom: 40 },
+  card: { gap: 10, padding: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  error: { color: colors.danger, fontSize: 14, paddingBottom: 8 },
+  empty: { color: colors.mute, fontSize: 15, textAlign: 'center', paddingTop: 40 },
+})

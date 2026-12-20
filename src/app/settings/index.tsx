@@ -56,7 +56,7 @@ function renewal(t: Translate, lang: Lang, expires: string | null, renewing?: bo
 }
 
 export default function Settings() {
-  const { user, entitlement, signIn, signOut, reload } = useSession()
+  const { user, entitlement, admin, signIn, signOut, reload } = useSession()
   const subscribed = canPlayAll(entitlement)
   const prefs = usePrefs()
   const { t, lang } = useT()
@@ -110,6 +110,12 @@ export default function Settings() {
             <Row label={t('mod.title')} value={t('mod.row')} onPress={() => router.push('/settings/moderation')}
               right={removed > 0 ? <Text style={styles.badge}>{t('mod.rowNew', { n: removed })}</Text> : undefined} />
             <Row label={t('settings.signOut')} onPress={() => void run(signOut)} last />
+          </Group>
+        )}
+
+        {admin && (
+          <Group title={t('admin.mode')}>
+            <Row label={t('admin.mode')} value={t('admin.modeHint')} onPress={() => router.push('/(admin)/reports')} last />
           </Group>
         )}
 

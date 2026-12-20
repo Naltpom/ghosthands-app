@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { SessionProvider } from '../lib/session'
+import { SessionProvider, useSession } from '../lib/session'
 import { PushBridge } from '../push/PushBridge'
 import { MoreSheetHost } from '../social/ui/MoreSheet'
 import { colors } from '../ui/theme'
@@ -19,6 +19,30 @@ import { applyPalette } from '../ui/palette'
 
 export { CrashScreen as ErrorBoundary }
 
+function RootStack() {
+  const { admin } = useSession()
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
+      <Stack.Screen name="me" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="pro" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="handle" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+      <Stack.Screen name="game/challenge" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="welcome" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="twofa" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="signin" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="compose/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="compose/import" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="compose/midi" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="compose/audio" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="compose/submit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Protected guard={admin}>
+      <Stack.Screen name="(admin)" />
+      </Stack.Protected>
+    </Stack>
+  )
+}
+
 export default function RootLayout() {
   const { colorBlind } = usePrefs()
   useEffect(() => { void lockDefault() }, [])
@@ -31,21 +55,7 @@ export default function RootLayout() {
         <SessionProvider>
           <StatusBar style="light" />
           <PushBridge />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
-            <Stack.Screen name="me" options={{ animation: 'slide_from_right' }} />
-            <Stack.Screen name="pro" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="handle" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
-            <Stack.Screen name="game/challenge" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="welcome" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="twofa" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="signin" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="compose/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="compose/import" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="compose/midi" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="compose/audio" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="compose/submit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-          </Stack>
+          <RootStack />
           <Gates />
           <MoreSheetHost />
           <UpdateBanner />
