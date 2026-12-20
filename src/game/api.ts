@@ -16,9 +16,10 @@ const path = (song: GameSong) => `/api/music/app/${song.kind === 'post' ? 'commu
 
 export const getBoard = (song: GameSong, level: Level) => call<Board>(`${path(song)}?level=${level}`)
 
-/** Partie ouverte par l'API : elle compte l'essai Difficile gratuit et date le départ ; le jeton accompagne le score. */
-export const startRun = (song: GameSong, level: Level) =>
-  call<{ run: string }>(`${path(song)}/runs`, { method: 'POST', body: JSON.stringify({ level }) }).then(r => r.run)
+/** Partie ouverte par l'API : elle compte l'essai Difficile gratuit (ou débite des points avec `points`) et date le
+ * départ ; le jeton accompagne le score. */
+export const startRun = (song: GameSong, level: Level, points = false) =>
+  call<{ run: string }>(`${path(song)}/runs`, { method: 'POST', body: JSON.stringify({ level, points }) }).then(r => r.run)
 
 export const submitScore = (song: GameSong, level: Level, score: number, stars: number, run: string) =>
   call<Board>(path(song), { method: 'PUT', body: JSON.stringify({ level, score, stars, run }) })

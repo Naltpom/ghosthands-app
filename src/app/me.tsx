@@ -9,9 +9,9 @@ import type { Profile } from '../social/types'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { FollowLinks } from '../ui/FollowLinks'
-import { ProgressCard } from '../progress/ProgressCard'
-import { ChallengesList } from '../game/ChallengesList'
 import { TopBar } from '../ui/TopBar'
+import { RING_COLORS } from '../progress/rings'
+import { useProgress } from '../progress/store'
 import { colors, fonts } from '../ui/theme'
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
@@ -35,6 +35,7 @@ export default function Me() {
   }, [user]))
 
   const handle = profile?.handle
+  const ring = useProgress()?.ring
   return (
     <SafeAreaView style={styles.screen} >
       <TopBar title={t('tabs.me')}>
@@ -46,7 +47,7 @@ export default function Me() {
       <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 24 }}>
         {user ? (
           <View style={styles.card}>
-            <View style={styles.avatar}><Text style={styles.avatarText}>{(handle ?? user.name ?? user.email ?? '?').slice(0, 1).toUpperCase()}</Text></View>
+            <View style={[styles.avatar, !!ring && { borderWidth: 3, borderColor: RING_COLORS[ring] }]}><Text style={styles.avatarText}>{(handle ?? user.name ?? user.email ?? '?').slice(0, 1).toUpperCase()}</Text></View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.name} numberOfLines={1}>{handle ? `@${handle}` : t('me.noHandle')}</Text>
               <Text style={styles.sub} numberOfLines={1}>{profile?.display_name ?? user.email ?? ''}</Text>
@@ -68,12 +69,12 @@ export default function Me() {
             <Button label={t('me.seePlans')} onPress={() => router.push('/pro')} />
           </View>
         )}
-        {!!user && <ProgressCard />}
-        {!!user && <ChallengesList />}
         <View style={styles.group}>
           {user && <Row label={t('profile.edit')} onPress={() => router.push('/profile')} />}
           {!!handle && <Row label={t('me.page')} onPress={() => router.push(`/u/${handle}`)} />}
           {(entitlement.pro || entitlement.plan === 'player') && <Row label={t(entitlement.pro ? 'pro.titlePro' : 'pro.titlePlayer')} onPress={() => router.push('/pro')} />}
+          {user && <Row label={t('progress.title')} onPress={() => router.push('/progress')} />}
+          {user && <Row label={t('home.saved')} onPress={() => router.push('/saved')} />}
           {user && <Row label={t('referral.title')} onPress={() => router.push('/invite')} />}
           {user && <Row label={t('push.title')} onPress={() => router.push('/settings/notifications')} />}
         </View>

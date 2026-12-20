@@ -1,0 +1,28 @@
+import { useSyncExternalStore } from 'react'
+import { getProgress, type Progress } from './api'
+
+let current: Progress | null = null
+const listeners = new Set<() => void>()
+
+function set(next: Progress | null) {
+  current = next
+  for (const l of listeners) l()
+}
+
+/** Progression et récompenses du compte, partagées par l'accueil, Moi, les récompenses et l'avatar. */
+export function useProgress(): Progress | null {
+  return useSyncExternalStore(l => { listeners.add(l); return () => { listeners.delete(l) } }, () => current)
+}
+
+let pending: Promise<void> | null = null
+let gen = 0
+
+/** Une seule requête à la fois, quel que soit le nombre d'écrans qui la demandent ; une réponse arrivée après une
+ * déconnexion est ignorée. */
+export function refreshProgress(): Promise<void> {
+  const g = gen
+  pending ??= getProgress().then(p => { if (g === gen) set(p) }, () => {}).finally(() => { if (g === gen) pending = null })
+  return pending
+}
+export const patchProgress = (patch: Partial<Progress>) => { if (current) set({ ...current, ...patch }) }
+export const clearProgress = () => { gen++; pending = null; set(null) }

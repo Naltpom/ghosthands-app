@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useT } from '../../lib/usePrefs'
 import { addFriend, inbox, listFriends, removeFriend, searchUsers } from '../../social/api'
 import type { Author, Friends, Inbox } from '../../social/types'
-import { ScreenTitle } from '../../ui/ScreenTitle'
+import { TopBar } from '../../ui/TopBar'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 
@@ -47,8 +47,8 @@ export default function InboxScreen() {
   )
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScreenTitle title={t('inbox.title')} />
+    <SafeAreaView style={styles.screen}>
+      <TopBar title={t('inbox.title')} />
       <View style={styles.tabs}>
         <Button label={box?.requests ? `${t('inbox.messages')} · ${box.requests}` : t('inbox.messages')} kind={tab === 'chats' ? 'chipOn' : 'chip'} onPress={() => setTab('chats')} />
         <Button label={friends?.incoming.length ? `${t('inbox.friends')} · ${friends.incoming.length}` : t('inbox.friends')} kind={tab === 'friends' ? 'chipOn' : 'chip'} onPress={() => setTab('friends')} />
