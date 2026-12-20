@@ -19,6 +19,7 @@ import { changeSound, editorPlayer, type Player } from '../../instruments/player
 import { SOUNDS, soundOf, storedSound } from '../../sounds/registry'
 import { beatTimes, buildHits, LANES, LIMB_COLORS, type Hit } from '../../lib/practice'
 import type { Key } from '../../lib/i18n'
+import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
@@ -46,9 +47,10 @@ const draftOf = (c: Draft): Draft => ({ instrument: c.instrument, sound: c.sound
 export default function Compose() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const compId = Number(id)
+  const { entitlement } = useSession()
   const { t } = useT()
   const [locked, setLocked] = useState(false)
-  const readOnly = locked
+  const readOnly = locked && !entitlement.pro
   const insets = useSafeAreaInsets()
   const [doc, setDoc] = useState<Draft | null>(null)
   const [submission, setSubmission] = useState<Submission | null>(null)
