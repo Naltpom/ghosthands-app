@@ -13,6 +13,8 @@ export const colors = {
   free: '#6EE7B7',
   highway: '#0A0F1B',
   danger: '#FCA5A5',
+  streak: '#FBBF24',
+  frozen: '#38BDF8',
   scrim: 'rgba(2, 6, 12, 0.65)',
 }
 

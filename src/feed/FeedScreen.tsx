@@ -13,6 +13,7 @@ import { install } from '../telemetry'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { MeButton } from '../ui/MeButton'
+import { MessagesButton } from '../ui/MessagesButton'
 import { colors } from '../ui/theme'
 import { getFeed, getLikers, setSheetLike } from './api'
 import { flushFeed, feedEvent } from './events'
@@ -189,10 +190,13 @@ export function FeedScreen() {
             </Pressable>
           ))}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('feed.browse')} hitSlop={8} onPress={() => router.push('/community/browse')}
-          style={styles.search}>
-          <Icon name="search" size={22} color={colors.strong} />
-        </Pressable>
+        <View style={styles.left}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('feed.browse')} hitSlop={4} onPress={() => router.push('/community/browse')}
+            style={styles.search}>
+            <Icon name="search" size={22} color={colors.strong} />
+          </Pressable>
+          <MessagesButton bare />
+        </View>
         <View style={styles.me}><MeButton /></View>
       </View>
 
@@ -238,14 +242,15 @@ export function FeedScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   top: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  tabs: { flexDirection: 'row', gap: 18 },
+  tabs: { flexDirection: 'row', gap: 14 },
   tab: { alignItems: 'center', gap: 4, paddingVertical: 6 },
   tabText: { color: colors.mute, fontSize: 16, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
   tabOn: { color: colors.strong },
   underline: { width: 22, height: 2, borderRadius: 1, backgroundColor: 'transparent' },
   underlineOn: { backgroundColor: colors.strong },
   me: { position: 'absolute', right: 16, bottom: 4 },
-  search: { position: 'absolute', left: 12, bottom: 6, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  left: { position: 'absolute', left: 8, bottom: 6, flexDirection: 'row' },
+  search: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 32 },
   emptyText: { color: colors.mute, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   liker: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },

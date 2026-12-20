@@ -1,33 +1,32 @@
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Translate } from '../lib/i18n'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
-import { getProgress, type Progress } from './api'
+import { weekday } from '../home/logic'
+import { refreshProgress, useProgress } from './store'
 
 const duration = (t: Translate, s: number) => {
   const m = Math.floor(s / 60)
   return m >= 60 ? t('progress.hours', { h: Math.floor(m / 60), m: m % 60 }) : t('progress.min', { n: m })
 }
 
-/** Série de jours, temps de pratique, morceaux maîtrisés et récents, dans Moi. */
+/** Série de jours (jours gelés en bleu), temps de pratique, morceaux maîtrisés et récents. */
 export function ProgressCard() {
   const { t, lang } = useT()
   const { user } = useSession()
-  const [p, setP] = useState<Progress | null>(null)
-  useFocusEffect(useCallback(() => { if (user) getProgress().then(setP, () => {}) }, [user]))
+  const p = useProgress()
+  useFocusEffect(useCallback(() => { if (user) void refreshProgress() }, [user]))
 
   if (!user) return <View style={styles.card}><Text style={styles.sub}>{t('progress.signedOut')}</Text></View>
   if (!p) return null
   const peak = Math.max(p.streak_seconds, ...p.week.map(d => d.seconds))
   const left = Math.max(0, p.streak_seconds - p.today_seconds)
-  const weekday = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(lang, { weekday: 'narrow' })
   return (
     <View style={{ gap: 12 }}>
-      <Text style={styles.h2} accessibilityRole="header">{t('progress.title')}</Text>
       <View style={styles.card}>
         <View style={styles.stats}>
           <View style={styles.stat} accessible>
@@ -50,9 +49,10 @@ export function ProgressCard() {
             <View key={d.day} style={styles.day}>
               <View style={styles.track}>
                 <View style={[styles.fill, { height: `${Math.max(4, Math.round((d.seconds / peak) * 100))}%` },
-                  d.seconds >= p.streak_seconds && { backgroundColor: colors.accent }]} />
+                  d.seconds >= p.streak_seconds && { backgroundColor: colors.accent },
+                  p.frozen.includes(d.day) && { height: '100%', backgroundColor: colors.frozen }]} />
               </View>
-              <Text style={styles.small}>{weekday(d.day)}</Text>
+              <Text style={styles.small}>{weekday(d.day, lang)}</Text>
             </View>
           ))}
         </View>
@@ -78,7 +78,6 @@ export function ProgressCard() {
 }
 
 const styles = StyleSheet.create({
-  h2: { color: colors.strong, fontSize: 18, fontWeight: '700' },
   card: { gap: 16, padding: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   group: { borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   stats: { flexDirection: 'row', gap: 8 },
