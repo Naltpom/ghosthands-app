@@ -9,6 +9,7 @@ import { updatesEn, updatesFr } from '../updates/strings.ts'
 import { telemetryEn, telemetryFr } from '../telemetry/strings.ts'
 import { onboardingEn, onboardingFr } from '../onboarding/strings.ts'
 import { progressEn, progressFr } from '../progress/strings.ts'
+import { homeEn, homeFr } from '../home/strings.ts'
 import { referralEn, referralFr } from '../referral/strings.ts'
 import { hearEn, hearFr } from '../hear/strings.ts'
 import { pushEn, pushFr } from '../push/strings.ts'
@@ -46,6 +47,7 @@ const coreEn = {
   'tabs.inbox': 'Inbox',
   'tabs.me': 'Me',
   'song.whoPlays': 'Who plays what',
+  'song.alsoOn': 'Also on',
   'song.loopHint': 'Tap one to loop it',
   'me.signedOut': 'Sign in to pick a @username, write songs and message friends.',
   'me.page': 'My public page',
@@ -493,7 +495,7 @@ const coreEn = {
   'share.remixPro': "Remix with Creator",
 }
 
-const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...libraryEn }
+const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...homeEn, ...libraryEn }
 
 export type Key = keyof typeof en
 
@@ -524,6 +526,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'tabs.inbox': 'Messages',
   'tabs.me': 'Moi',
   'song.whoPlays': 'Qui joue quoi',
+  'song.alsoOn': 'Existe aussi pour',
   'song.loopHint': 'Touchez-en une pour la boucler',
   'me.signedOut': 'Connectez-vous pour choisir un @pseudo, écrire des morceaux et écrire à vos amis.',
   'me.page': 'Ma page publique',
@@ -971,7 +974,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'share.remixPro': "Remixer avec Créateur",
 }
 
-const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...libraryFr }
+const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...homeFr, ...libraryFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }

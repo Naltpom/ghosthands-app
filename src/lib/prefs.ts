@@ -4,11 +4,13 @@ import type { LangPref } from './i18n.ts'
 export type VisualStyle = 1 | 2
 
 /** `styles` : par clé d'instrument de l'API ('batterie', 'piano'…) ; `instrument` : dernier onglet du catalogue ;
+ * `instruments` : instruments cochés à l'accueil guidé (vide : jamais choisis), goûts de départ du fil ;
  * `latencyMs` : retard entre le son joué et le toucher de l'élève, mesuré par le réglage du jeu (null = jamais mesuré) ;
  * `level` : niveau choisi au premier lancement (1 à 5) ; `onboardingVersion` : dernière version de l'accueil guidé vue sur ce téléphone
  * (0 : jamais). */
 export interface Prefs {
   metronome: boolean; tempo: number; lang: LangPref; styles: Record<string, VisualStyle>; instrument: string
+  instruments: string[]
   latencyMs: number | null; level: number | null; onboardingVersion: number; countIn: boolean; colorBlind: boolean
 }
 
@@ -16,7 +18,10 @@ export const TEMPOS = [50, 75, 100] as const
 export const LANG_PREFS: LangPref[] = ['system', 'en', 'fr']
 export const VISUAL_STYLES: VisualStyle[] = [1, 2]
 export const MAX_LATENCY_MS = 400
-export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false }
+export const MAX_INSTRUMENTS = 8
+export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false }
+
+const isKey = (v: unknown): v is string => typeof v === 'string' && /^[a-z]{2,40}$/.test(v)
 
 export function parsePrefs(raw: string | null): Prefs {
   try {
@@ -27,7 +32,8 @@ export function parsePrefs(raw: string | null): Prefs {
       lang: LANG_PREFS.includes(v.lang as LangPref) ? (v.lang as LangPref) : DEFAULT_PREFS.lang,
       styles: Object.fromEntries(Object.entries(typeof v.styles === 'object' && v.styles ? v.styles : {})
         .filter(([, x]) => VISUAL_STYLES.includes(x as VisualStyle))) as Record<string, VisualStyle>,
-      instrument: typeof v.instrument === 'string' && /^[a-z]{2,40}$/.test(v.instrument) ? v.instrument : DEFAULT_PREFS.instrument,
+      instrument: isKey(v.instrument) ? v.instrument : DEFAULT_PREFS.instrument,
+      instruments: Array.isArray(v.instruments) ? [...new Set(v.instruments.filter(isKey))].slice(0, MAX_INSTRUMENTS) : [],
       latencyMs: typeof v.latencyMs === 'number' && Math.abs(v.latencyMs) <= MAX_LATENCY_MS ? Math.round(v.latencyMs) : null,
       level: Number.isInteger(v.level) && (v.level as number) >= 1 && (v.level as number) <= 5 ? v.level as number : null,
       // Des préférences déjà enregistrées sans ce champ : l'app était installée avant l'accueil guidé.
@@ -38,6 +44,11 @@ export function parsePrefs(raw: string | null): Prefs {
   } catch {
     return DEFAULT_PREFS
   }
+}
+
+/** Instruments de l'utilisateur : ceux de l'accueil guidé, sinon l'onglet ouvert du catalogue. */
+export function chosenInstruments(prefs: Pick<Prefs, 'instrument' | 'instruments'>): string[] {
+  return prefs.instruments.length ? prefs.instruments : [prefs.instrument]
 }
 
 export function styleOf(prefs: Pick<Prefs, 'styles'>, instrument: string): VisualStyle {

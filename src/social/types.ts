@@ -1,9 +1,10 @@
+import type { Ring } from '../progress/api'
 import type { CommunityGroove } from '../lib/compose.ts'
 import type { Video } from '../lib/practice.ts'
 
 export type { Video }
 
-export interface Author { handle: string; display_name: string }
+export interface Author { handle: string; display_name: string; ring?: Ring | null }
 
 /** Publication de la communauté : une proposition, avec son auteur, son morceau d'origine et son élection. */
 export interface Post extends CommunityGroove {

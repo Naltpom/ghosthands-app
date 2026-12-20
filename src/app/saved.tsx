@@ -2,16 +2,16 @@ import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { pickInOrder } from '../../favorites/model'
-import { loadFavorites } from '../../favorites/store'
-import { fetchCatalog, type SheetSummary } from '../../lib/catalog'
-import { useT } from '../../lib/usePrefs'
-import type { Post } from '../../social/types'
-import { PostRow } from '../../social/ui/PostRow'
-import { ScreenTitle } from '../../ui/ScreenTitle'
-import { SongRow } from '../../ui/SongRow'
-import { colors, fonts } from '../../ui/theme'
-import { useStopOnBlur } from '../../listen/store'
+import { pickInOrder } from '../favorites/model'
+import { loadFavorites } from '../favorites/store'
+import { fetchCatalog, type SheetSummary } from '../lib/catalog'
+import { useT } from '../lib/usePrefs'
+import type { Post } from '../social/types'
+import { PostRow } from '../social/ui/PostRow'
+import { TopBar } from '../ui/TopBar'
+import { SongRow } from '../ui/SongRow'
+import { colors, fonts } from '../ui/theme'
+import { useStopOnBlur } from '../listen/store'
 
 /** Morceaux du catalogue et publications mis en favori, du plus récent. */
 export default function FavoritesTab() {
@@ -37,8 +37,8 @@ export default function FavoritesTab() {
 
   const empty = !!sheets && !sheets.length && !posts.length
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScreenTitle title={t('tabs.favorites')} />
+    <SafeAreaView style={styles.screen} >
+      <TopBar title={t('home.saved')} />
       {!sheets ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
         <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}

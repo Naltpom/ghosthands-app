@@ -45,11 +45,21 @@ export async function fetchCatalog(): Promise<SheetSummary[]> {
   }
   covers.clear()
   rememberCovers(out.sheets)
+  recent = Promise.resolve(out.sheets)
   return out.sheets
 }
 
 export function rememberCovers(sheets: Pick<SheetSummary, 'id' | 'cover'>[]): void {
   for (const s of sheets) if (s.cover) covers.set(s.id, API_URL + s.cover)
+}
+
+let recent: Promise<SheetSummary[]> | null = null
+
+/** Le catalogue déjà reçu pendant cette ouverture de l'app, sinon une requête : pour les écrans qui n'ont pas à le
+ * rafraîchir. */
+export function cachedCatalog(): Promise<SheetSummary[]> {
+  recent ??= fetchCatalog().catch(e => { recent = null; throw e })
+  return recent
 }
 
 /** Notes d'un morceau ; la clé suit le droit Pro pour ne pas garder l'aperçu après l'abonnement. */

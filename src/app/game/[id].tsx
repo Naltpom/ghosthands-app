@@ -20,6 +20,7 @@ import { INSTRUMENTS, isInstrument } from '../../instruments'
 import { createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
+import { refreshProgress, useProgress } from '../../progress/store'
 import { loadSong, type SongSource } from '../../lib/songSource'
 import { formatTime } from '../../lib/practice'
 import type { PlayOptions } from '../../lib/drums'
@@ -122,6 +123,11 @@ export default function Game() {
   const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
   const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && (!user || !trial)))
   const locked = closed(level)
+  const wallet = useProgress()
+  const canPay = locked && !!user && !!data?.full
+  useEffect(() => { if (canPay) void refreshProgress() }, [canPay])
+  // Une partie payée ne se rejoue pas d'un geste : on revient aux modes, où l'on paie à nouveau.
+  const again = () => { if (!locked) return void start(); player.current?.cut(); enter('menu') }
 
   useEffect(() => {
     if (!data || !score) return
@@ -166,10 +172,10 @@ export default function Game() {
   }
 
   const opening = useRef(false)
-  const start = async () => {
+  const start = async (paid = false) => {
     const p = player.current
     if (!p || !score || !taps.length || opening.current) return
-    if (locked) {
+    if (locked && !paid) {
       if (level === 'hard' && !user) void signIn()
       else router.push('/pro?why=game')
       return
@@ -178,19 +184,21 @@ export default function Game() {
     if (user) {
       opening.current = true
       try {
-        runToken.current = await startRun(song, level)
+        runToken.current = await startRun(song, level, paid)
       } catch (e) {
         if (e instanceof ApiError && e.status === 403) {
           if (e.message === 'hard_trial_used') setTrial(false)
+          else if (e.message === 'not_enough_points') void refreshProgress()
           else router.push('/pro?why=game')
           return
         }
         // L'essai Difficile gratuit n'existe que compté par l'API.
-        if (level === 'hard' && !subscribed) return
+        if (paid || (level === 'hard' && !subscribed)) return
       } finally {
         opening.current = false
       }
-      if (level === 'hard' && !subscribed) setTrial(false)
+      if (paid) void refreshProgress()
+      else if (level === 'hard' && !subscribed) setTrial(false)
     }
     p.cut()
     track('game_start')
@@ -397,6 +405,13 @@ export default function Game() {
           })}
         </View>
         {note && <Text style={styles.note}>{note}</Text>}
+        {canPay && wallet && (
+          <View style={{ gap: 6 }}>
+            <Button label={t('game.payPoints', { n: wallet.costs.run })} kind="chip" disabled={!ready || wallet.points < wallet.costs.run}
+              onPress={() => void start(true)} />
+            <Text style={styles.sub}>{t('game.payPointsHave', { n: wallet.points })}</Text>
+          </View>
+        )}
         {challenges.filter(c => !c.beaten && challengeSong(c).kind === song.kind && challengeSong(c).id === song.id).slice(0, 3).map(c => (
           <Pressable key={c.id} accessibilityRole="button" onPress={() => setLevel(c.level)} style={styles.rankCard}>
             <Icon name="bolt" size={18} color={colors.accent} />
@@ -418,7 +433,7 @@ export default function Game() {
         </View>
         <BoardHints board={board} signedIn={!!user} full={data.full} />
       </ScrollView>
-      <Pressable accessibilityRole="button" onPress={start} disabled={!ready || !taps.length}
+      <Pressable accessibilityRole="button" onPress={() => void start()} disabled={!ready || !taps.length}
         style={({ pressed }) => [styles.primary, (!ready || !taps.length) && { opacity: 0.4 }, pressed && { opacity: 0.8 }]}>
         <Icon name={locked ? 'lock' : 'play'} size={18} color={colors.bg} />
         <Text style={styles.primaryText}>{locked ? t('game.unlock') : t('game.play', { mode: modeName })}</Text>
@@ -513,7 +528,7 @@ export default function Game() {
           <Pressable accessibilityRole="button" onPress={() => enter('menu')} style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.8 }]}>
             <Text style={styles.secondaryText}>{t('game.modes')}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={start} disabled={!ready}
+          <Pressable accessibilityRole="button" onPress={again} disabled={!ready}
             style={({ pressed }) => [styles.primary, { flex: 2 }, !ready && { opacity: 0.4 }, pressed && { opacity: 0.8 }]}>
             <Icon name={locked ? 'lock' : 'retry'} size={18} color={colors.bg} />
             <Text style={styles.primaryText}>{t(locked ? 'game.unlock' : 'game.again')}</Text>
@@ -570,7 +585,7 @@ export default function Game() {
               <Icon name="play" size={18} color={colors.bg} />
               <Text style={styles.primaryText}>{t('game.resume')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={start} style={({ pressed }) => [styles.secondary, { alignSelf: 'stretch', flex: 0 }, pressed && { opacity: 0.8 }]}>
+            <Pressable accessibilityRole="button" onPress={again} style={({ pressed }) => [styles.secondary, { alignSelf: 'stretch', flex: 0 }, pressed && { opacity: 0.8 }]}>
               <Text style={styles.secondaryText}>{t('game.restart')}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => { player.current?.cut(); enter('menu') }} hitSlop={8} style={styles.seeAll}>

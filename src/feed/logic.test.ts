@@ -6,8 +6,8 @@ import type { FeedCard } from './types.ts'
 const card = (key: string, likes = 0, liked = false) => ({ key, likes, liked }) as FeedCard
 
 test('feed query carries the loaded cards and the onboarding choice on For you only', () => {
-  assert.equal(feedQuery('foryou', [card('s1'), card('p2')], 'inst', 'piano', 2), 'tab=foryou&install_id=inst&skip=s1%2Cp2&instrument=piano&level=2')
-  assert.equal(feedQuery('top', [], 'inst', 'piano', 2), 'tab=top&install_id=inst')
+  assert.equal(feedQuery('foryou', [card('s1'), card('p2')], 'inst', ['piano', 'violon'], 2), 'tab=foryou&install_id=inst&skip=s1%2Cp2&instrument=piano%2Cviolon&level=2')
+  assert.equal(feedQuery('top', [], 'inst', ['piano'], 2), 'tab=top&install_id=inst')
   assert.equal(skipParam(Array.from({ length: 305 }, (_, i) => card(`s${i}`))).split(',').length, 300)
 })
 
