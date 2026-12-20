@@ -55,6 +55,8 @@ const PATHS = {
   skull: { d: 'M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM9.5 11h.01M14.5 11h.01M10 19v2M14 19v2', stroke: true },
   timer: { d: 'M12 9v4l3 2M9 2h6M12 2v3M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', stroke: true },
   help: { d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01', stroke: true },
+  hand: { d: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4l-2.3-3.1a1.5 1.5 0 0 1 2.3-1.9L8 14.5', stroke: true },
+  hold: { d: 'M4 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0zM9 12h11M20 9v6', stroke: true },
   retry: { d: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4', stroke: true },
   starFill: { d: 'M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z', stroke: false },
 } as const
