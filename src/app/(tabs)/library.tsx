@@ -31,6 +31,7 @@ export default function Library() {
   const [q, setQ] = useState('')
   const [items, setItems] = useState<LibraryItem[] | null>(null)
   const [next, setNext] = useState<number | null>(null)
+  const [total, setTotal] = useState<number | null>(null)
   const [offline, setOffline] = useState(false)
   const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -54,13 +55,16 @@ export default function Library() {
       rememberCovers(page.items.filter(i => i.kind === 'sheet'))
       setItems(prev => (offset === 0 ? page.items : [...(prev ?? []), ...page.items]))
       setNext(page.next_offset)
+      if (page.total !== undefined) setTotal(page.total)
       setOffline(false)
       setError(false)
     } catch {
       if (offset > 0 || g !== gen.current) return
       const saved = await fetchCatalog().catch(() => null)
       if (g !== gen.current) return
-      setItems(saved ? filterOffline(saved, filters, q).map(s => ({ kind: 'sheet', ...s })) : [])
+      const found = saved ? filterOffline(saved, filters, q) : []
+      setItems(found.map(s => ({ kind: 'sheet', ...s })))
+      setTotal(found.length)
       setNext(null)
       setOffline(!!saved)
       setError(!saved)
@@ -124,6 +128,11 @@ export default function Library() {
                     <Icon name="close" size={14} color={colors.mute} />
                   </Pressable>
                 ))}
+                {chips.length > 1 && (
+                  <Pressable accessibilityRole="button" onPress={() => change(NO_FILTERS)} style={styles.chip}>
+                    <Text style={styles.chipText}>{t('library.clearAll')}</Text>
+                  </Pressable>
+                )}
               </ScrollView>
             )}
             {offline && <Text style={styles.sub}>{t('library.offline')}</Text>}
@@ -140,7 +149,7 @@ export default function Library() {
         renderItem={({ item }) => (item.kind === 'sheet'
           ? <SongRow sheet={item} />
           : <PostRow post={item} onChange={p => updatePost(item.id, p)} />)} />
-      <FiltersSheet open={sheet} filters={filters} signedIn={!!user} onChange={change} onClose={() => setSheet(false)} />
+      <FiltersSheet open={sheet} filters={filters} signedIn={!!user} total={total} onChange={change} onClose={() => setSheet(false)} />
     </SafeAreaView>
   )
 }

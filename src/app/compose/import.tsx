@@ -79,7 +79,7 @@ export default function ImportScore() {
   }
 
   return (
-    <SheetScreen style={styles.screen}>
+    <SheetScreen style={styles.screen} dirty={!sending && (pages.length > 0 || !!title.trim())}>
       <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('import.title')}</Text>

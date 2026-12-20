@@ -14,6 +14,7 @@ interface Props {
   open: boolean
   filters: Filters
   signedIn: boolean
+  total: number | null
   onChange: (f: Filters) => void
   onClose: () => void
 }
@@ -28,7 +29,7 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 }
 
 /** Filtres de la bibliothèque : chaque choix s'applique tout de suite à la liste derrière. */
-export function FiltersSheet({ open, filters: f, signedIn, onChange, onClose }: Props) {
+export function FiltersSheet({ open, filters: f, signedIn, total, onChange, onClose }: Props) {
   const { t } = useT()
   const set = (patch: Partial<Filters>) => onChange({ ...f, ...patch })
   const chip = (on: boolean) => (on ? 'chipOn' : 'chip')
@@ -69,7 +70,7 @@ export function FiltersSheet({ open, filters: f, signedIn, onChange, onClose }: 
         )}
         <View style={styles.actions}>
           <Button label={t('library.clear')} kind="ghost" style={{ flex: 1 }} onPress={() => onChange(NO_FILTERS)} />
-          <Button label={t('library.show')} style={{ flex: 1 }} onPress={onClose} />
+          <Button label={total === null ? t('library.show') : t('library.showN', { n: total })} style={{ flex: 1 }} onPress={onClose} />
         </View>
       </ScrollView>
     </ModalSheet>

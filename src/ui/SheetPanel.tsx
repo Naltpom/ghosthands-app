@@ -13,13 +13,15 @@ interface Props {
   head?: ReactNode
   style?: StyleProp<ViewStyle>
   scrim?: string
+  /** Saisie en cours : la feuille ne part pas toute seule, `onClosed` demande d'abord. */
+  held?: boolean
 }
 
 /** Fond assombri et feuille du bas : glisser la bande du haut vers le bas ou toucher le fond la ferment. Toucher la barre
  * ne fait rien ; un lecteur d'écran, qui ne peut pas glisser, l'active comme un bouton Fermer. */
-export function SheetPanel({ onClosed, children, head, style, scrim = colors.scrim }: Props) {
+export function SheetPanel({ onClosed, children, head, style, scrim = colors.scrim, held }: Props) {
   const { t } = useT()
-  const drag = useDragClose(onClosed)
+  const drag = useDragClose(onClosed, held)
   return (
     <>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: scrim }, drag.backdrop]}>

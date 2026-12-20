@@ -63,7 +63,7 @@ export default function Submit() {
   const canSend = !!comp && (!sub || changed)
 
   return (
-    <SheetScreen style={styles.screen}>
+    <SheetScreen style={styles.screen} dirty={canSend && agreed && !busy}>
       {!comp ? (message ? <Text style={styles.sub}>{message}</Text> : <ActivityIndicator color={colors.accent} />) : (
         <>
           <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">

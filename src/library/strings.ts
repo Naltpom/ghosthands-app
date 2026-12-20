@@ -22,6 +22,8 @@ export const libraryEn = {
   'library.saved': 'Saved only',
   'library.clear': 'Clear',
   'library.show': 'Show songs',
+  'library.showN': 'Show songs ({n})',
+  'library.clearAll': 'Clear all',
   'library.remove': 'Remove {name}',
   'library.offline': 'Offline: songs saved on this phone.',
 }
@@ -50,6 +52,8 @@ export const libraryFr: Record<keyof typeof libraryEn, string> = {
   'library.saved': 'Favoris seulement',
   'library.clear': 'Effacer',
   'library.show': 'Voir les morceaux',
+  'library.showN': 'Voir les morceaux ({n})',
+  'library.clearAll': 'Tout effacer',
   'library.remove': 'Retirer {name}',
   'library.offline': 'Hors connexion : morceaux gardés sur ce téléphone.',
 }

@@ -483,6 +483,7 @@ export default function Compose() {
                     <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(instrument, doc.sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
                   ))}
                 </View>
+                <Text style={styles.timeHint}>{t('compose.timeHint')}</Text>
               </View>
               <View style={styles.group}>
                 <Text style={styles.label}>{t('compose.tempo')}</Text>
@@ -553,6 +554,7 @@ function IconButton({ icon, glyph, label, disabled, onPress }: { icon: 'undo' | 
 }
 
 const styles = StyleSheet.create({
+  timeHint: { color: colors.mute, fontSize: 13 },
   root: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 20 },
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 12, gap: 10 },

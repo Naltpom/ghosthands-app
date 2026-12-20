@@ -6,4 +6,4 @@ import { query, type Filters } from './filters.ts'
 export type LibraryItem = ({ kind: 'sheet' } & SheetSummary) | ({ kind: 'post' } & Post)
 
 export const fetchLibrary = (f: Filters, q: string, offset: number) =>
-  call<Page<LibraryItem>>(`/api/music/app/library?${query(f, q, offset)}`)
+  call<Page<LibraryItem> & { total?: number }>(`/api/music/app/library?${query(f, q, offset)}`)
