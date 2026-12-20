@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { INSTRUMENT_KEYS, INSTRUMENTS } from '../instruments'
 import { useT } from '../lib/usePrefs'
@@ -7,7 +8,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { ModalSheet } from '../ui/ModalSheet'
 import { colors, fonts } from '../ui/theme'
-import { NO_FILTERS, SORTS, SOURCES, TEMPOS, toggleLevel, type Filters } from './filters'
+import { NO_FILTERS, SORTS, SOURCES, STYLES, TEMPOS, toggleLevel, type Filters } from './filters'
 
 interface Props {
   open: boolean
@@ -31,6 +32,8 @@ export function FiltersSheet({ open, filters: f, signedIn, onChange, onClose }: 
   const { t } = useT()
   const set = (patch: Partial<Filters>) => onChange({ ...f, ...patch })
   const chip = (on: boolean) => (on ? 'chipOn' : 'chip')
+  const [allStyles, setAllStyles] = useState(false)
+  const styleKeys = allStyles ? STYLES : STYLES.slice(0, 11)
   return (
     <ModalSheet open={open} onClose={onClose} head={<Text style={styles.title} accessibilityRole="header">{t('library.filters')}</Text>}>
       <ScrollView contentContainerStyle={styles.body}>
@@ -49,6 +52,10 @@ export function FiltersSheet({ open, filters: f, signedIn, onChange, onClose }: 
         </Group>
         <Group label={t('library.tempo')}>
           {TEMPOS.map(x => <Button key={x} label={t(`library.tempo.${x}`)} kind={chip(f.tempo === x)} onPress={() => set({ tempo: f.tempo === x ? null : x })} />)}
+        </Group>
+        <Group label={t('library.style')}>
+          {styleKeys.map(x => <Button key={x} label={t(`style.${x}`)} kind={chip(f.style === x)} onPress={() => set({ style: f.style === x ? null : x })} />)}
+          {!allStyles && <Button label={t('library.moreStyles')} kind="ghost" onPress={() => setAllStyles(true)} />}
         </Group>
         <Group label={t('library.sort')}>
           {SORTS.map(s => <Button key={s} label={t(`library.sort.${s}`)} kind={chip(f.sort === s)} onPress={() => set({ sort: s })} />)}

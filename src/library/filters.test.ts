@@ -8,7 +8,7 @@ const sheet = (id: number, over: Partial<SheetSummary>) => ({ id, title: 'Song',
 
 test('le bouton Filtres compte ce qui s’écarte du défaut', () => {
   assert.equal(activeCount(base), 0)
-  assert.equal(activeCount({ ...base, instrument: 'piano', levels: [1, 2], tempo: 'fast', saved: true }), 5)
+  assert.equal(activeCount({ ...base, instrument: 'piano', levels: [1, 2], tempo: 'fast', style: 'jazz', saved: true }), 6)
 })
 
 test('les niveaux s’ajoutent et se retirent, triés', () => {
@@ -18,8 +18,8 @@ test('les niveaux s’ajoutent et se retirent, triés', () => {
 
 test('la requête ne garde que les filtres posés', () => {
   assert.equal(query(base, ' ', 0), 'source=all&sort=new&offset=0')
-  assert.equal(query({ ...base, instrument: 'violon', levels: [2, 4], tempo: 'slow', saved: true }, 'a&b', 30),
-    'source=all&sort=new&offset=30&instrument=violon&level=2&level=4&tempo=slow&saved=true&q=a%26b')
+  assert.equal(query({ ...base, instrument: 'violon', levels: [2, 4], tempo: 'slow', style: 'rock', saved: true }, 'a&b', 30),
+    'source=all&sort=new&offset=30&instrument=violon&level=2&level=4&tempo=slow&style=rock&saved=true&q=a%26b')
 })
 
 test('hors connexion, le catalogue se filtre comme l’API', () => {

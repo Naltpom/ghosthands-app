@@ -83,6 +83,7 @@ export default function Library() {
     ...(filters.source !== 'all' ? [{ key: 's', label: t(`library.source.${filters.source}`), patch: { source: 'all' as const } }] : []),
     ...filters.levels.map(l => ({ key: `l${l}`, label: t(levelKey(l)), patch: { levels: toggleLevel(filters.levels, l) } })),
     ...(filters.tempo ? [{ key: 't', label: t(`library.tempo.${filters.tempo}`), patch: { tempo: null } }] : []),
+    ...(filters.style ? [{ key: 'y', label: t(`style.${filters.style}`), patch: { style: null } }] : []),
     ...(filters.sort !== 'new' ? [{ key: 'o', label: t(`library.sort.${filters.sort}`), patch: { sort: 'new' as const } }] : []),
     ...(filters.saved ? [{ key: 'f', label: t('library.saved'), patch: { saved: false } }] : []),
   ]
