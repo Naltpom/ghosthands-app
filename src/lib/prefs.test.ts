@@ -1,11 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_PREFS, parsePrefs, styleOf } from './prefs.ts'
+import { chosenInstruments, DEFAULT_PREFS, parsePrefs, styleOf } from './prefs.ts'
 
 test('stored preferences, defaults for anything missing or unknown', () => {
   assert.deepEqual(parsePrefs(null), DEFAULT_PREFS)
   assert.deepEqual(parsePrefs('not json'), DEFAULT_PREFS)
-  assert.deepEqual(parsePrefs('{"metronome":false,"tempo":75,"lang":"fr","styles":{"batterie":2,"piano":7},"instrument":"piano"}'), { metronome: false, tempo: 75, lang: 'fr', styles: { batterie: 2 }, instrument: 'piano', latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false })
+  assert.deepEqual(parsePrefs('{"metronome":false,"tempo":75,"lang":"fr","styles":{"batterie":2,"piano":7},"instrument":"piano"}'), { metronome: false, tempo: 75, lang: 'fr', styles: { batterie: 2 }, instrument: 'piano', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false })
+  assert.deepEqual(parsePrefs('{"instruments":["piano","violon","piano","<b>",3]}').instruments, ['piano', 'violon'])
+  assert.deepEqual(parsePrefs('{"instruments":"piano"}').instruments, [])
+  assert.deepEqual(chosenInstruments({ instrument: 'piano', instruments: [] }), ['piano'])
+  assert.deepEqual(chosenInstruments({ instrument: 'piano', instruments: ['violon', 'batterie'] }), ['violon', 'batterie'])
   assert.equal(parsePrefs('{"level":3}').level, 3)
   assert.equal(parsePrefs('{"onboardingVersion":2}').onboardingVersion, 2)
   assert.equal(parsePrefs('{"onboardingVersion":"x"}').onboardingVersion, 0)
