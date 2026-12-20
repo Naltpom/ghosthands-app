@@ -11,12 +11,12 @@ const TINTS = ['#34D399', '#A3E635', '#FBBF24', '#FB923C', '#F87171']
 export const levelKey = (level: number) => `difficulty.${level}` as Key
 
 /** Niveau d'un morceau : cinq barres, celles du niveau allumées. */
-export function DifficultyBars({ level, label }: { level: number | null | undefined; label?: boolean }) {
+export function DifficultyBars({ level, label, decorative }: { level: number | null | undefined; label?: boolean; decorative?: boolean }) {
   const { t } = useT()
   if (!level) return null
   const tint = TINTS[level - 1]
   return (
-    <View style={styles.bars} accessible accessibilityLabel={`${t('difficulty.label')} : ${t(levelKey(level))}`}>
+    <View style={styles.bars} accessible={!decorative} importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'} accessibilityLabel={`${t('difficulty.label')} : ${t(levelKey(level))}`}>
       {LEVELS.map(l => <View key={l} style={[styles.bar, { height: 4 + l * 2 }, l <= level && { backgroundColor: tint }]} />)}
       {label && <Text style={[styles.label, { color: tint }]}>{t(levelKey(level))}</Text>}
     </View>

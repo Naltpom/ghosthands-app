@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { StyleSheet, Switch, Text, View } from 'react-native'
+import { SheetScroll } from '../ui/SheetPanel'
 import { INSTRUMENT_KEYS, INSTRUMENTS } from '../instruments'
 import { useT } from '../lib/usePrefs'
-import { levelKey } from '../listen/Difficulty'
+import { DifficultyBars, levelKey } from '../listen/Difficulty'
 import { LEVELS } from '../listen/logic'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -37,7 +38,7 @@ export function FiltersSheet({ open, filters: f, signedIn, total, onChange, onCl
   const styleKeys = allStyles ? STYLES : STYLES.slice(0, 11)
   return (
     <ModalSheet open={open} onClose={onClose} head={<Text style={styles.title} accessibilityRole="header">{t('library.filters')}</Text>}>
-      <ScrollView contentContainerStyle={styles.body}>
+      <SheetScroll contentContainerStyle={styles.body}>
         <Group label={t('library.instrument')}>
           <Button label={t('library.allInstruments')} kind={chip(f.instrument === null)} onPress={() => set({ instrument: null })} />
           {INSTRUMENT_KEYS.map(k => (
@@ -49,7 +50,8 @@ export function FiltersSheet({ open, filters: f, signedIn, total, onChange, onCl
           {SOURCES.map(s => <Button key={s} label={t(`library.source.${s}`)} kind={chip(f.source === s)} onPress={() => set({ source: s })} />)}
         </Group>
         <Group label={t('library.level')}>
-          {LEVELS.map(l => <Button key={l} label={t(levelKey(l))} kind={chip(f.levels.includes(l))} onPress={() => set({ levels: toggleLevel(f.levels, l) })} />)}
+          {LEVELS.map(l => <Button key={l} label={t(levelKey(l))} kind={chip(f.levels.includes(l))} icon={<DifficultyBars level={l} decorative />}
+            onPress={() => set({ levels: toggleLevel(f.levels, l) })} />)}
         </Group>
         <Group label={t('library.tempo')}>
           {TEMPOS.map(x => <Button key={x} label={t(`library.tempo.${x}`)} kind={chip(f.tempo === x)} onPress={() => set({ tempo: f.tempo === x ? null : x })} />)}
@@ -72,7 +74,7 @@ export function FiltersSheet({ open, filters: f, signedIn, total, onChange, onCl
           <Button label={t('library.clear')} kind="ghost" style={{ flex: 1 }} onPress={() => onChange(NO_FILTERS)} />
           <Button label={total === null ? t('library.show') : t('library.showN', { n: total })} style={{ flex: 1 }} onPress={onClose} />
         </View>
-      </ScrollView>
+      </SheetScroll>
     </ModalSheet>
   )
 }

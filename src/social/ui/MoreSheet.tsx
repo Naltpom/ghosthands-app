@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SheetScroll } from '../../ui/SheetPanel'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icon'
@@ -136,10 +137,10 @@ export function MoreSheetHost() {
 
   return (
     <ModalSheet open={!!req} onClose={close}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bounces={false}>
+      <SheetScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bounces={false}>
         {body}
         {error && <Text style={[styles.error, styles.center]} accessibilityLiveRegion="polite">{t('common.error')}</Text>}
-      </ScrollView>
+      </SheetScroll>
     </ModalSheet>
   )
 }

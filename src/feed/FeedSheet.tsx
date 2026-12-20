@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
+import { SheetScroll } from '../ui/SheetPanel'
 import { ModalSheet } from '../ui/ModalSheet'
 import { colors, fonts } from '../ui/theme'
 
@@ -10,7 +11,7 @@ export function FeedSheet({ open, title, onClose, children, tall }: Props) {
   return (
     <ModalSheet open={open} onClose={onClose} scrim="rgba(2, 6, 12, 0.45)" style={[styles.sheet, tall && styles.tall]}
       head={<Text style={styles.title} accessibilityRole="header">{title}</Text>}>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+      <SheetScroll contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{children}</SheetScroll>
     </ModalSheet>
   )
 }

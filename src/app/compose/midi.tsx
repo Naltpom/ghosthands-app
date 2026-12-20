@@ -1,7 +1,8 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SheetScroll } from '../../ui/SheetPanel'
 import { midiDraft, readMidi, suggest, type MidiSong } from '../../create/midi'
 import { INSTRUMENT_KEYS, INSTRUMENTS, type InstrumentKey } from '../../instruments'
 import { ApiError } from '../../lib/api'
@@ -74,7 +75,7 @@ export default function ImportMidi() {
 
   return (
     <SheetScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('midi.title')}</Text>
           <Text style={styles.sub}>{t('midi.intro')}</Text>
@@ -119,7 +120,7 @@ export default function ImportMidi() {
           </>
         )}
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
-      </ScrollView>
+      </SheetScroll>
       {song && (
         <Button label={t(busy ? 'compose.creating' : 'midi.go')} disabled={busy || !draft?.notes.length} onPress={() => void create()}
           icon={busy ? <ActivityIndicator color={colors.bg} /> : undefined} />

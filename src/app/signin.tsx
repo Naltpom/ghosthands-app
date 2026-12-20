@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
+import { SheetScroll } from '../ui/SheetPanel'
 import { ApiError, type User } from '../lib/api'
 import { emailSignIn, finishEmail, forgotPassword, resendSignupCode, resetPassword, signUp, verifySignup } from '../lib/email'
 import { emailError, emailOk, PASSWORD_MIN } from '../lib/emailForm'
@@ -79,7 +80,7 @@ export default function EmailSignIn() {
   return (
     <SheetScreen style={styles.screen}>
       <TopBar back={false} title={t(`email.${step}Title`)} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {(step === 'verify' || step === 'reset' || step === 'forgot') &&
           <Text style={styles.text}>{t(step === 'forgot' ? 'email.forgotText' : 'email.codeSent', { email: mail })}</Text>}
         {step === 'signUp' &&
@@ -109,7 +110,7 @@ export default function EmailSignIn() {
           setError(t('email.resent'))
         })} />}
         {step !== 'signIn' && <Link label={t('email.backToSignIn')} onPress={() => goTo('signIn')} />}
-      </ScrollView>
+      </SheetScroll>
     </SheetScreen>
   )
 }

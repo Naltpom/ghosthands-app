@@ -2,7 +2,8 @@ import * as DocumentPicker from 'expo-document-picker'
 import * as ImagePicker from 'expo-image-picker'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SheetScroll } from '../../ui/SheetPanel'
 import { startImport, type Page } from '../../imports/api'
 import { useImportJob } from '../../imports/useImportJob'
 import { INSTRUMENTS } from '../../instruments'
@@ -80,7 +81,7 @@ export default function ImportScore() {
 
   return (
     <SheetScreen style={styles.screen} dirty={!sending && (pages.length > 0 || !!title.trim())}>
-      <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('import.title')}</Text>
           <Text style={styles.sub}>{t('import.intro')}</Text>
@@ -121,7 +122,7 @@ export default function ImportScore() {
         </View>
         <Text style={styles.hint}>{t('import.privacy')}</Text>
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
-      </ScrollView>
+      </SheetScroll>
       <Button label={t(sending ? 'import.sending' : 'import.go')} disabled={sending || !pages.length} onPress={() => void send()}
         icon={sending ? <ActivityIndicator color={colors.bg} /> : undefined} />
     </SheetScreen>

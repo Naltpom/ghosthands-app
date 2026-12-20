@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SheetScroll } from '../../ui/SheetPanel'
 import { ApiError } from '../../lib/api'
 import { reviewState, type Composition } from '../../lib/compose'
 import { getComposition, submitComposition, withdrawSubmission } from '../../lib/compositions'
@@ -66,7 +67,7 @@ export default function Submit() {
     <SheetScreen style={styles.screen} dirty={canSend && agreed && !busy}>
       {!comp ? (message ? <Text style={styles.sub}>{message}</Text> : <ActivityIndicator color={colors.accent} />) : (
         <>
-          <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+          <SheetScroll contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8 }}>
               <Text style={styles.kicker}>{t('submit.kicker')}</Text>
               <Text style={styles.h1} accessibilityRole="header">{t('submit.title')}</Text>
@@ -110,7 +111,7 @@ export default function Submit() {
               </>
             )}
             {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
-          </ScrollView>
+          </SheetScroll>
           {canSend
             ? <Button label={t(busy ? 'submit.sending' : sub ? 'submit.again' : 'submit.send')} disabled={busy || !agreed || !credit.trim()} onPress={() => void submit()} />
             : <Button label={t('submit.back')} kind="ghost" onPress={() => router.back()} />}

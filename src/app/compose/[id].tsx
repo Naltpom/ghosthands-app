@@ -338,6 +338,8 @@ export default function Compose() {
     })
     : LANES.map((_, i) => ({ value: i, name: t(`lane.${i}` as Key), color: LIMB_COLORS[LANE_LIMB[i]], bg: DRUM_BG[i % 2] }))), [model, pitches, t])
 
+  const handTint = model?.parts.find(x => x.id === model.hands[0])?.color
+
   const leave = async (to: () => void) => {
     stop()
     await flush()
@@ -462,7 +464,7 @@ export default function Compose() {
           )}
           {!readOnly && model && (
             <View style={styles.dynamics}>
-              {!!model.split && <ToolSwitch on={tool === 'hand'} icon="hand" a11y={t('compose.handMode')} hint={t('compose.handHint')}
+              {!!model.split && <ToolSwitch on={tool === 'hand'} icon="hand" tint={handTint} a11y={t('compose.handMode')} hint={t('compose.handHint')}
                 onPress={() => { setTool(x => (x === 'hand' ? 'note' : 'hand')); setFlash(t('compose.hand')) }} />}
               <ToolSwitch on={tool === 'hold'} icon="hold" a11y={t('compose.holdMode')} hint={t('compose.holdHint')}
                 onPress={() => { setTool(x => (x === 'hold' ? 'note' : 'hold')); setFlash(t('compose.hold')) }} />
@@ -628,11 +630,11 @@ function ActionRow({ icon, label, detail, danger, disabled, last, onPress, child
   )
 }
 
-function ToolSwitch({ on, icon, a11y, hint, onPress }: { on: boolean; icon: 'hand' | 'hold'; a11y: string; hint: string; onPress: () => void }) {
+function ToolSwitch({ on, icon, tint = colors.text, a11y, hint, onPress }: { on: boolean; icon: 'hand' | 'hold'; tint?: string; a11y: string; hint: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={a11y} accessibilityHint={hint} accessibilityState={{ checked: on }}
       onPress={onPress} style={[styles.square, on && styles.on]}>
-      <Icon name={icon} size={22} color={on ? colors.bg : colors.text} />
+      <Icon name={icon} size={22} color={on ? colors.bg : tint} />
     </Pressable>
   )
 }
