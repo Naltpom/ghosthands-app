@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
-import { getMembers, putMember, type GiftPlan, type Member } from '../../admin/api'
+import { getMemberModeration, getMembers, putMember, type GiftPlan, type Member, type MemberModeration } from '../../admin/api'
 import { Actions, AdminList, AdminScreen, adminStyles, Card, Failed, useAct, useAdminList, useDay } from '../../admin/ui'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
@@ -16,6 +16,8 @@ function MemberCard({ m, update }: { m: Member; update: (m: Member) => void }) {
   const day = useDay()
   const [open, setOpen] = useState(false)
   const [days, setDays] = useState(30)
+  const [mod, setMod] = useState<MemberModeration | null>(null)
+  useEffect(() => { if (open) getMemberModeration(m.id).then(setMod, () => {}) }, [open, m.id, m.gift])
   const { busy, failed, run } = useAct()
   const save = (body: Parameters<typeof putMember>[1]) => run(async () => update(await putMember(m.id, body)))
   const planLabel = (p: GiftPlan | null) => t(p === 'player' ? 'admin.player' : p === 'creator' ? 'admin.creator' : 'admin.giftNone')
@@ -40,6 +42,11 @@ function MemberCard({ m, update }: { m: Member; update: (m: Member) => void }) {
       </Pressable>
       {open && (
         <View style={{ gap: 10 }}>
+          {mod && <Text style={adminStyles.body}>
+            {t('admin.plan', { plan: mod.entitlement?.plan ? planLabel(mod.entitlement.plan) : t('admin.free') })}
+            {mod.entitlement?.source ? ` (${mod.entitlement.source})` : ''}{'\n'}
+            {t('admin.stats', { posts: mod.counts.posts, reports: mod.counts.reports_open })}
+          </Text>}
           <Text style={adminStyles.meta}>{t('admin.gift')}</Text>
           <Actions>
             {DAYS.map(d => <Button key={d} kind={days === d ? 'chipOn' : 'chip'} label={d ? t('admin.giftDays', { n: d }) : t('admin.giftNoEnd')}
