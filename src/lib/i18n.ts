@@ -1,6 +1,7 @@
 import { adminEn, adminFr } from '../admin/strings.ts'
 import { favoritesEn, favoritesFr } from '../favorites/strings.ts'
 import { feedEn, feedFr } from '../feed/strings.ts'
+import { libraryEn, libraryFr } from '../library/strings.ts'
 import { createEn, createFr } from '../create/strings.ts'
 import { gameEn, gameFr } from '../game/strings.ts'
 import { importsEn, importsFr } from '../imports/strings.ts'
@@ -25,6 +26,10 @@ const coreEn = {
   'common.wait': 'Please wait…',
   'common.back': 'Back',
   'common.close': 'Close',
+  'common.discardTitle': 'Discard changes?',
+  'common.discardText': 'What you entered here will be lost.',
+  'common.keep': 'Keep editing',
+  'common.discard': 'Discard',
   'common.cancel': 'Cancel',
   'common.done': 'Done',
   'common.signIn': 'Sign in',
@@ -34,7 +39,6 @@ const coreEn = {
 
   'catalog.search': 'Search',
   'catalog.searchHint': 'Song, artist…',
-  'catalog.instruments': 'Instruments',
   'catalog.error': 'Could not load the songs. Check your connection.',
   'catalog.empty': 'No song found.',
   'catalog.signIn': "Already subscribed on music.chapote.fr? Sign in",
@@ -42,9 +46,6 @@ const coreEn = {
   'catalog.settings': 'Settings',
   'catalog.free': 'Free',
   'catalog.pro': "Subscription",
-  'catalog.latest': 'New on @ghosthands.music',
-  'catalog.play': 'Play',
-  'catalog.count': '{n} songs',
   'tabs.library': 'Library',
   'tabs.community': 'Community',
   'tabs.create': 'Create',
@@ -388,6 +389,7 @@ const coreEn = {
   'compose.tap': "Tap tempo",
   'compose.tapLabel': "Tap tempo, tap in time",
   'compose.time': "Time",
+  'compose.timeHint': 'Changing it splits the notes into new bars.',
   'compose.grid': "Grid",
   'compose.sixteenths': "Sixteenths",
   'compose.triplets': "Triplets",
@@ -427,16 +429,16 @@ const coreEn = {
   'compose.summary': "{bpm} BPM · {beats}/4 · {bars}",
   'compose.metronome': "Metronome",
   'compose.practice': "Practice",
-  'compose.suggest': "Suggest",
-  'compose.suggestLabel': "Suggest for the Ghost Hands accounts",
+  'compose.suggestLabel': "Share in the community",
   'compose.delete': "Delete song",
   'compose.deleteTitle': "Delete this song?",
   'compose.deleteText': "It will be gone from all your devices.",
   'compose.cancel': "Cancel",
   'compose.deleteOk': "Delete",
-  'compose.stateSelected': "Selected for Ghost Hands",
-  'compose.statePending': "Suggested · in review",
-  'compose.stateDeclined': "Not selected this time",
+  'compose.state.selected': "Selected for Ghost Hands",
+  'compose.state.review': "In the community · in review",
+  'compose.state.accepted': "In the community · accepted",
+  'compose.state.removed': "Removed by moderation",
   'compose.bar': "Bar {n}",
   'compose.barHint': "Shows the bar actions",
   'compose.duplicate': "Duplicate",
@@ -458,12 +460,15 @@ const coreEn = {
   'submit.kicker': "GHOST HANDS",
   'submit.title': "Get your song played",
   'submit.intro': "Suggest “{title}” for the Ghost Hands accounts. The best songs become videos, played by the ghost hands, with your name on them.",
-  'submit.pendingTitle': "Suggested",
-  'submit.pendingText': "Ghost Hands listens to every suggestion. If yours is picked, it becomes a video on the Ghost Hands accounts.",
+  'submit.reviewTitle': "In review",
+  'submit.reviewText': "Your song is live in the community. Ghost Hands checks it within 24 hours (rights, images).",
+  'submit.acceptedTitle': "Accepted",
+  'submit.acceptedText': "Your song passed the check and stays in the community. The most liked can become the song of the day, played on the Ghost Hands accounts.",
+  'submit.removedTitle': "Removed",
+  'submit.removedText': "Moderation removed your song from the community.",
+  'submit.why': "See why and appeal",
   'submit.selectedTitle': "Selected",
   'submit.selectedText': "Your song was picked for the Ghost Hands accounts. It will be credited under your name.",
-  'submit.declinedTitle': "Not selected this time",
-  'submit.declinedText': "You can change your song and suggest it again.",
   'submit.changed': "You changed the song since: suggest it again to send this version.",
   'submit.withdraw': "Withdraw",
   'submit.credit': "Credit me as",
@@ -496,7 +501,7 @@ const coreEn = {
   'share.remixPro': "Remix with Creator",
 }
 
-const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...homeEn, ...adminEn }
+const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...homeEn, ...adminEn, ...libraryEn }
 
 export type Key = keyof typeof en
 
@@ -505,6 +510,10 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'common.wait': 'Un instant…',
   'common.back': 'Retour',
   'common.close': 'Fermer',
+  'common.discardTitle': 'Abandonner la saisie ?',
+  'common.discardText': 'Ce que tu as saisi ici sera perdu.',
+  'common.keep': 'Continuer',
+  'common.discard': 'Abandonner',
   'common.cancel': 'Annuler',
   'common.done': 'OK',
   'common.signIn': 'Se connecter',
@@ -514,7 +523,6 @@ const coreFr: Record<keyof typeof coreEn, string> = {
 
   'catalog.search': 'Rechercher',
   'catalog.searchHint': 'Morceau, artiste…',
-  'catalog.instruments': 'Instruments',
   'catalog.error': 'Impossible de charger les morceaux. Vérifiez votre connexion.',
   'catalog.empty': 'Aucun morceau trouvé.',
   'catalog.signIn': "Déjà abonné sur music.chapote.fr ? Se connecter",
@@ -522,9 +530,6 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'catalog.settings': 'Réglages',
   'catalog.free': 'Gratuit',
   'catalog.pro': "Abonnement",
-  'catalog.latest': 'Nouveau sur @ghosthands.music',
-  'catalog.play': 'Jouer',
-  'catalog.count': '{n} morceaux',
   'tabs.library': 'Morceaux',
   'tabs.community': 'Communauté',
   'tabs.create': 'Créer',
@@ -868,6 +873,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'compose.tap': "Taper le tempo",
   'compose.tapLabel': "Taper le tempo, en rythme",
   'compose.time': "Mesure",
+  'compose.timeHint': 'La changer redécoupe les notes en nouvelles mesures.',
   'compose.grid': "Grille",
   'compose.sixteenths': "Doubles croches",
   'compose.triplets': "Triolets",
@@ -907,16 +913,16 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'compose.summary': "{bpm} BPM · {beats}/4 · {bars}",
   'compose.metronome': "Métronome",
   'compose.practice': "S’entraîner",
-  'compose.suggest': "Proposer",
-  'compose.suggestLabel': "Proposer pour les comptes Ghost Hands",
+  'compose.suggestLabel': "Partager dans la communauté",
   'compose.delete': "Supprimer le morceau",
   'compose.deleteTitle': "Supprimer ce morceau ?",
   'compose.deleteText': "Il disparaîtra de tous vos appareils.",
   'compose.cancel': "Annuler",
   'compose.deleteOk': "Supprimer",
-  'compose.stateSelected': "Retenu pour Ghost Hands",
-  'compose.statePending': "Proposé · en examen",
-  'compose.stateDeclined': "Non retenu cette fois",
+  'compose.state.selected': "Retenu pour Ghost Hands",
+  'compose.state.review': "Dans la communauté · en vérification",
+  'compose.state.accepted': "Dans la communauté · accepté",
+  'compose.state.removed': "Retiré par la modération",
   'compose.bar': "Mesure {n}",
   'compose.barHint': "Affiche les actions de la mesure",
   'compose.duplicate': "Dupliquer",
@@ -938,12 +944,15 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'submit.kicker': "GHOST HANDS",
   'submit.title': "Faites jouer votre morceau",
   'submit.intro': "Proposez « {title} » pour les comptes Ghost Hands. Les meilleurs morceaux deviennent des vidéos, joués par les mains fantômes, avec votre nom.",
-  'submit.pendingTitle': "Proposé",
-  'submit.pendingText': "Ghost Hands écoute chaque proposition. Si la vôtre est retenue, elle devient une vidéo sur les comptes Ghost Hands.",
+  'submit.reviewTitle': "En vérification",
+  'submit.reviewText': "Votre morceau est en ligne dans la communauté. Ghost Hands le vérifie sous 24 h (droits, images).",
+  'submit.acceptedTitle': "Accepté",
+  'submit.acceptedText': "Votre morceau a passé la vérification et reste dans la communauté. Le plus aimé peut devenir le morceau du jour, joué sur les comptes Ghost Hands.",
+  'submit.removedTitle': "Retiré",
+  'submit.removedText': "La modération a retiré votre morceau de la communauté.",
+  'submit.why': "Voir pourquoi et contester",
   'submit.selectedTitle': "Retenu",
   'submit.selectedText': "Votre morceau a été retenu pour les comptes Ghost Hands. Il sera crédité à votre nom.",
-  'submit.declinedTitle': "Non retenu cette fois",
-  'submit.declinedText': "Vous pouvez modifier votre morceau et le proposer de nouveau.",
   'submit.changed': "Vous avez modifié le morceau depuis : proposez-le de nouveau pour envoyer cette version.",
   'submit.withdraw': "Retirer",
   'submit.credit': "Me créditer sous le nom",
@@ -976,7 +985,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'share.remixPro': "Remixer avec Créateur",
 }
 
-const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...homeFr, ...adminFr }
+const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...homeFr, ...adminFr, ...libraryFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }

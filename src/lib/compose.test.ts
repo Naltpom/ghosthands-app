@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildHits } from './practice.ts'
 import { pitchedRows } from '../instruments/compose.ts'
-import { clearBar, deleteBar, duplicateBar, flipHand, heldCells, holdTo, paintCell, rebar, regrid, starterBeat, tapTempo, toggleCell, toSheetNotes, type Cell } from './compose.ts'
+import { clearBar, deleteBar, duplicateBar, flipHand, heldCells, holdTo, paintCell, rebar, regrid, reviewState, starterBeat, tapTempo, toggleCell, toSheetNotes, type Cell } from './compose.ts'
 
 test('toggle adds, removes the same dynamic, replaces another one', () => {
   let n: Cell[] = []
@@ -73,4 +73,11 @@ test('a held note lasts until the tapped cell, keeps its hand and goes back to a
   assert.deepEqual(regrid(notes, 4, 3)[1], [2, 72, 90, 0, 6])
   assert.deepEqual(pitchedRows([[0, 72, 90, 0, 40]], { split: 60 }, 0.25, 16, 32)[0].slice(0, 2), [0, 8])
   assert.deepEqual(holdTo(notes, 2, 72)[1], [2, 72, 90])
+})
+
+test('l’auteur voit la vérification de sa proposition', () => {
+  assert.equal(reviewState({ status: 'pending', reviewed_at: null }), 'review')
+  assert.equal(reviewState({ status: 'pending', reviewed_at: '2026-12-20T03:00:00Z' }), 'accepted')
+  assert.equal(reviewState({ status: 'declined', reviewed_at: '2026-12-20T03:00:00Z' }), 'removed')
+  assert.equal(reviewState({ status: 'selected', reviewed_at: null }), 'selected')
 })

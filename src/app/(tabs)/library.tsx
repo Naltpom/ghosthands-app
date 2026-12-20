@@ -1,157 +1,178 @@
 import { router } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { fetchCatalog, type SheetSummary } from '../../lib/catalog'
+import { INSTRUMENTS, isInstrument } from '../../instruments'
+import { fetchCatalog, rememberCovers } from '../../lib/catalog'
 import { useSession } from '../../lib/session'
+import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
+import { fetchLibrary, type LibraryItem } from '../../library/api'
+import { activeCount, filterOffline, NO_FILTERS, toggleLevel, type Filters } from '../../library/filters'
+import { FiltersSheet } from '../../library/FiltersSheet'
+import { levelKey } from '../../listen/Difficulty'
+import { useStopOnBlur } from '../../listen/store'
+import { PostRow } from '../../social/ui/PostRow'
+import type { Post } from '../../social/types'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { OfferPill } from '../../ui/OfferPill'
-import { SongRow } from '../../ui/SongRow'
-import { SongThumb } from '../../ui/SongThumb'
 import { ScreenTitle } from '../../ui/ScreenTitle'
-import { colors, fonts } from '../../ui/theme'
-import { INSTRUMENT_KEYS, INSTRUMENTS, isInstrument } from '../../instruments'
-import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
-import { canPlayAll } from '../../lib/access'
-import { DifficultyFilter } from '../../listen/Difficulty'
-import { byDifficulty, type DifficultySort } from '../../listen/logic'
-import { PlayButton } from '../../listen/PlayButton'
-import { catalogCard } from '../../listen/sources'
-import { useStopOnBlur } from '../../listen/store'
+import { SongRow } from '../../ui/SongRow'
+import { colors } from '../../ui/theme'
 
-const open = (id: number) => router.push(`/song/${id}`)
+type Chip = { key: string; label: string; patch: Partial<Filters> }
 
-function Listen({ sheet, size }: { sheet: SheetSummary; size: number }) {
-  const { entitlement } = useSession()
-  const playAll = canPlayAll(entitlement)
-  return <PlayButton k={`sheet:${sheet.id}`} title={sheet.title} size={size} make={() => catalogCard(sheet, playAll)} />
-}
-
-function Latest({ sheet }: { sheet: SheetSummary }) {
-  const { t } = useT()
-  return (
-    <Pressable accessibilityRole="button" onPress={() => open(sheet.id)} style={({ pressed }) => [styles.latest, pressed && { opacity: 0.85 }]}>
-      <View style={styles.latestBody}>
-        <View style={{ gap: 4 }}>
-          <Text style={styles.kicker}>{t('catalog.latest')}</Text>
-          <Text style={styles.latestTitle} numberOfLines={2}>{sheet.title}</Text>
-          {!!sheet.composer && <Text style={styles.sub} numberOfLines={1}>{sheet.composer}</Text>}
-        </View>
-        <View style={styles.play}>
-          <Icon name="play" size={16} color={colors.bg} />
-          <Text style={styles.playText}>{t('catalog.play')}</Text>
-        </View>
-      </View>
-      <View>
-        <SongThumb id={sheet.id} width={116} height={176} radius={0} noteHeight={6} hitLine />
-        <View style={styles.listen} pointerEvents="box-none"><Listen sheet={sheet} size={44} /></View>
-      </View>
-    </Pressable>
-  )
-}
-
-export default function Catalog() {
+export default function Library() {
   const { user, entitlement, signIn } = useSession()
   const { t } = useT()
   const prefs = usePrefs()
-  const [sheets, setSheets] = useState<SheetSummary[] | null>(null)
-  const [error, setError] = useState<'catalog.error' | null>(null)
-  const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState<Filters>(() => ({ ...NO_FILTERS, instrument: isInstrument(prefs.instrument) ? prefs.instrument : null }))
+  const [text, setText] = useState('')
+  const [q, setQ] = useState('')
+  const [items, setItems] = useState<LibraryItem[] | null>(null)
+  const [next, setNext] = useState<number | null>(null)
+  const [total, setTotal] = useState<number | null>(null)
+  const [offline, setOffline] = useState(false)
+  const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
-  const [level, setLevel] = useState<number | null>(null)
-  const [sort, setSort] = useState<DifficultySort>('none')
+  const [sheet, setSheet] = useState(false)
+  const gen = useRef(0)
+  const paging = useRef(false)
   useStopOnBlur()
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    const id = setTimeout(() => setQ(text), 300)
+    return () => clearTimeout(id)
+  }, [text])
+
+  const load = async (offset: number) => {
+    if (offset > 0 && paging.current) return
+    const g = offset === 0 ? ++gen.current : gen.current
+    paging.current = offset > 0
     try {
-      setSheets(await fetchCatalog())
-      setError(null)
+      const page = await fetchLibrary(filters, q, offset)
+      if (g !== gen.current) return
+      rememberCovers(page.items.filter(i => i.kind === 'sheet'))
+      setItems(prev => (offset === 0 ? page.items : [...(prev ?? []), ...page.items]))
+      setNext(page.next_offset)
+      if (offset === 0) setTotal(page.total ?? null)
+      setOffline(false)
+      setError(false)
     } catch {
-      setError('catalog.error')
+      if (offset > 0 || g !== gen.current) return
+      const saved = await fetchCatalog().catch(() => null)
+      if (g !== gen.current) return
+      const found = saved ? filterOffline(saved, filters, q) : []
+      setItems(found.map(s => ({ kind: 'sheet', ...s })))
+      setTotal(found.length)
+      setNext(null)
+      setOffline(!!saved)
+      setError(!saved)
+    } finally {
+      if (offset > 0) paging.current = false
     }
-  }, [])
+  }
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(0) }, [filters, q, user?.id])
 
-  const instrument = isInstrument(prefs.instrument) ? prefs.instrument : 'batterie'
-  const q = query.trim().toLowerCase()
-  const shown = useMemo(() => byDifficulty((sheets ?? []).filter(s => s.instrument === instrument
-    && (!q || `${s.title} ${s.composer ?? ''}`.toLowerCase().includes(q))), level, sort), [sheets, q, instrument, level, sort])
-  const filtered = !!q || level !== null || sort !== 'none'
-  const latest = useMemo(() => (filtered || shown.length < 2 ? null : shown.reduce((a, b) => (b.id > a.id ? b : a))), [shown, filtered])
+  const change = (f: Filters) => {
+    if (f.instrument && f.instrument !== filters.instrument) savePrefs({ instrument: f.instrument })
+    setFilters(f)
+  }
+  const updatePost = (id: number, patch: Partial<Post>) =>
+    setItems(list => list?.map(i => (i.kind === 'post' && i.id === id ? { ...i, ...patch } : i)) ?? null)
+
+  const chips: Chip[] = [
+    ...(filters.instrument ? [{ key: 'i', label: t(INSTRUMENTS[filters.instrument].label), patch: { instrument: null } }] : []),
+    ...(filters.source !== 'all' ? [{ key: 's', label: t(`library.source.${filters.source}`), patch: { source: 'all' as const } }] : []),
+    ...filters.levels.map(l => ({ key: `l${l}`, label: t(levelKey(l)), patch: { levels: toggleLevel(filters.levels, l) } })),
+    ...(filters.tempo ? [{ key: 't', label: t(`library.tempo.${filters.tempo}`), patch: { tempo: null } }] : []),
+    ...(filters.style ? [{ key: 'y', label: t(`style.${filters.style}`), patch: { style: null } }] : []),
+    ...(filters.sort !== 'new' ? [{ key: 'o', label: t(`library.sort.${filters.sort}`), patch: { sort: 'new' as const } }] : []),
+    ...(filters.saved ? [{ key: 'f', label: t('library.saved'), patch: { saved: false } }] : []),
+  ]
+  const count = activeCount(filters)
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <FlatList data={shown} keyExtractor={s => String(s.id)} contentContainerStyle={styles.list}
-        keyboardShouldPersistTaps="handled"
+      <FlatList data={items ?? []} keyExtractor={i => `${i.kind}:${i.id}`} contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled" onEndReachedThreshold={0.4} onEndReached={() => { if (next !== null) void load(next) }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
-          onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
+          onRefresh={async () => { setRefreshing(true); await load(0); setRefreshing(false) }} />}
         ListHeaderComponent={
-          <View style={{ gap: 16 }}>
-            <ScreenTitle title="Ghost Hands">
+          <View style={{ gap: 14 }}>
+            <ScreenTitle title={t('tabs.library')}>
               {entitlement.plan
                 ? <Text style={styles.pro} onPress={() => router.push('/pro')}>{t(`tier.badge.${entitlement.plan}`)}</Text>
                 : <Button label={t('common.goPro')} kind="chipOn" style={styles.goPro} onPress={() => router.push('/pro')} />}
             </ScreenTitle>
             <OfferPill />
-            <View style={styles.search}>
-              <Icon name="search" size={18} color={colors.mute} />
-              <TextInput value={query} onChangeText={setQuery} placeholder={t('catalog.searchHint')} placeholderTextColor={colors.mute}
-                accessibilityLabel={t('catalog.search')} style={styles.searchInput} autoCorrect={false} />
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}
-              accessibilityLabel={t('catalog.instruments')}>
-              {INSTRUMENT_KEYS.map(key => (
-                <Button key={key} label={t(INSTRUMENTS[key].label)} kind={instrument === key ? 'chipOn' : 'chip'} onPress={() => savePrefs({ instrument: key })}
-                  icon={<Icon name={key} size={18} color={instrument === key ? colors.bg : colors.mute} />} />
-              ))}
-            </ScrollView>
-            <DifficultyFilter level={level} sort={sort} onLevel={setLevel} onSort={setSort} />
-            {error && <Text style={styles.error}>{t(error)}</Text>}
-            {!sheets && !error && <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
-            {latest && <Latest sheet={latest} />}
-            {!!sheets && shown.length > 0 && (
-              <View style={styles.heading}>
-                <Text style={styles.h2} accessibilityRole="header">{t('tabs.library')}</Text>
-                <Text style={styles.sub}>{t('catalog.count', { n: shown.length })}</Text>
+            <View style={styles.searchRow}>
+              <View style={styles.search}>
+                <Icon name="search" size={18} color={colors.mute} />
+                <TextInput value={text} onChangeText={setText} placeholder={t('catalog.searchHint')} placeholderTextColor={colors.mute}
+                  accessibilityLabel={t('catalog.search')} style={styles.searchInput} autoCorrect={false} returnKeyType="search" />
               </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={count ? t('library.filtersN', { n: count }) : t('library.filters')}
+                onPress={() => setSheet(true)} style={({ pressed }) => [styles.filterButton, pressed && { opacity: 0.8 }]}>
+                <Icon name="sliders" size={20} color={colors.text} />
+                {count > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{count}</Text></View>}
+              </Pressable>
+            </View>
+            {chips.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
+                {chips.map(c => (
+                  <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={t('library.remove', { name: c.label })}
+                    onPress={() => change({ ...filters, ...c.patch })} style={styles.chip}>
+                    <Text style={styles.chipText}>{c.label}</Text>
+                    <Icon name="close" size={14} color={colors.mute} />
+                  </Pressable>
+                ))}
+                {chips.length > 1 && (
+                  <Pressable accessibilityRole="button" onPress={() => change(NO_FILTERS)} style={styles.chip}>
+                    <Text style={styles.chipText}>{t('library.clearAll')}</Text>
+                  </Pressable>
+                )}
+              </ScrollView>
             )}
+            {offline && <Text style={styles.sub}>{t('library.offline')}</Text>}
           </View>
         }
-        ListEmptyComponent={sheets ? <Text style={styles.empty}>{t('catalog.empty')}</Text> : undefined}
-        ListFooterComponent={!user ? (
-          <Pressable accessibilityRole="button" onPress={() => void signIn()} style={styles.signIn}>
-            <Text style={styles.signInText}>{t('catalog.signIn')}</Text>
-          </Pressable>
-        ) : undefined}
-        renderItem={({ item }) => <SongRow sheet={item} />} />
+        ListEmptyComponent={items ? <Text style={styles.empty}>{t(error ? 'catalog.error' : 'catalog.empty')}</Text>
+          : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
+        ListFooterComponent={next !== null && items?.length ? <ActivityIndicator color={colors.accent} style={{ marginVertical: 16 }} />
+          : !user ? (
+            <Pressable accessibilityRole="button" onPress={() => void signIn()} style={styles.signIn}>
+              <Text style={styles.signInText}>{t('catalog.signIn')}</Text>
+            </Pressable>
+          ) : undefined}
+        renderItem={({ item }) => (item.kind === 'sheet'
+          ? <SongRow sheet={item} />
+          : <PostRow post={item} onChange={p => updatePost(item.id, p)} />)} />
+      <FiltersSheet open={sheet} filters={filters} signedIn={!!user} total={total} onChange={change} onClose={() => setSheet(false)} />
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 4 },
+  list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 8 },
   goPro: { backgroundColor: colors.pro, minHeight: 36 },
   pro: { color: colors.pro, fontWeight: '700', letterSpacing: 1 },
-  search: { height: 44, borderRadius: 12, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  searchRow: { flexDirection: 'row', gap: 8 },
+  search: { flex: 1, height: 44, borderRadius: 12, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 0 },
-  tabsScroll: { flexGrow: 0, marginHorizontal: -16 },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
-  latest: { flexDirection: 'row', height: 176, borderRadius: 20, backgroundColor: colors.card, overflow: 'hidden' },
-  latestBody: { flex: 1, minWidth: 0, padding: 18, justifyContent: 'space-between' },
-  kicker: { color: colors.mute, fontSize: 13 },
-  latestTitle: { color: colors.strong, fontSize: 24, lineHeight: 27, fontFamily: fonts.title },
-  play: { alignSelf: 'flex-start', minHeight: 40, paddingLeft: 12, paddingRight: 16, borderRadius: 20, backgroundColor: colors.primary,
-    flexDirection: 'row', alignItems: 'center', gap: 6 },
-  playText: { color: colors.bg, fontSize: 15, fontWeight: '600' },
-  heading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4 },
-  h2: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },
-  error: { color: colors.danger },
-  empty: { color: colors.mute, textAlign: 'center', marginTop: 32 },
-  listen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  filterButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: colors.accent,
+    alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: colors.bg, fontSize: 10, fontWeight: '700' },
+  chipsScroll: { flexGrow: 0, marginHorizontal: -16 },
+  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: 16,
+    backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.border },
+  chipText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   sub: { color: colors.mute, fontSize: 13 },
+  empty: { color: colors.mute, textAlign: 'center', marginTop: 32 },
   signIn: { paddingVertical: 18, alignItems: 'center' },
   signInText: { color: colors.mute, textDecorationLine: 'underline' },
 })

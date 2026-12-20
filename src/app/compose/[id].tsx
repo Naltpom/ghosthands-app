@@ -1,14 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { ActivityIndicator, Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { FlatList } from 'react-native-gesture-handler'
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import {
   clearBar, deleteBar, DYNAMICS, duplicateBar, dynamicOf, LANE_LIMB, LANE_PITCH, MAX_BARS, MAX_BPM, MIN_BPM,
-  flipHand, heldCells, holdTo, paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
-  type Cell, type Draft, type Dynamic, type Submission,
+  flipHand, heldCells, holdTo, paintCell, rebar, regrid, reviewState, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
+  type Cell, type Draft, type Dynamic, type Submission
 } from '../../lib/compose'
 import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
 import { handOf, isSharp, noteName, pitchWindow } from '../../instruments/compose'
@@ -25,6 +25,7 @@ import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { BEAT_W, barHeight, GridBar, type GridHandlers, type GridLane } from '../../ui/GridBar'
 import { Icon } from '../../ui/Icon'
+import { SwitchRow } from '../../ui/SwitchRow'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 
@@ -70,6 +71,12 @@ export default function Compose() {
   const dynRef = useRef(dynamic)
   dynRef.current = dynamic
   const [tool, setTool] = useState<'note' | 'hand' | 'hold'>('note')
+  const [flash, setFlash] = useState<string | null>(null)
+  useEffect(() => {
+    if (!flash) return
+    const id = setTimeout(() => setFlash(null), 1000)
+    return () => clearTimeout(id)
+  }, [flash])
   const toolRef = useRef(tool)
   toolRef.current = tool
   const version = useRef(1)
@@ -331,6 +338,8 @@ export default function Compose() {
     })
     : LANES.map((_, i) => ({ value: i, name: t(`lane.${i}` as Key), color: LIMB_COLORS[LANE_LIMB[i]], bg: DRUM_BG[i % 2] }))), [model, pitches, t])
 
+  const handTint = model?.parts.find(x => x.id === model.hands[0])?.color
+
   const leave = async (to: () => void) => {
     stop()
     await flush()
@@ -367,8 +376,7 @@ export default function Compose() {
     const bpm = tapTempo(next)
     if (bpm) setBpm(bpm)
   }
-  const submitted = submission?.status === 'selected' ? t('compose.stateSelected')
-    : submission?.status === 'pending' ? t('compose.statePending') : submission?.status === 'declined' ? t('compose.stateDeclined') : null
+  const submitted = submission ? t(`compose.state.${reviewState(submission)}`) : null
   const barCount = doc.bars > 1 ? t('compose.barsN', { n: doc.bars }) : t('compose.bars1')
 
   return (
@@ -447,92 +455,92 @@ export default function Compose() {
           {!readOnly && (
             <View style={styles.dynamics} accessibilityRole="radiogroup" accessibilityLabel={t('compose.strength')}>
               {DYNAMICS.map(d => (
-                <Pressable key={d.id} accessibilityRole="radio" accessibilityState={{ checked: dynamic === d.id }} onPress={() => setDynamic(d.id)}
-                  style={[styles.dyn, dynamic === d.id && styles.dynOn]}>
+                <Pressable key={d.id} accessibilityRole="radio" accessibilityLabel={t(`compose.${d.id}`)} accessibilityState={{ checked: dynamic === d.id }}
+                  onPress={() => { setDynamic(d.id); setFlash(t(`compose.${d.id}`)) }} style={[styles.square, dynamic === d.id && styles.on]}>
                   <View style={[styles.dynMark, styles[`mark_${d.id}`], dynamic === d.id && { backgroundColor: colors.bg }]} />
-                  <Text style={[styles.dynText, dynamic === d.id && { color: colors.bg }]}>{t(`compose.${d.id}`)}</Text>
                 </Pressable>
               ))}
             </View>
           )}
           {!readOnly && model && (
-            <View style={styles.tools}>
-              {!!model.split && <ToolSwitch on={tool === 'hand'} label={t('compose.hand')} a11y={t('compose.handMode')} hint={t('compose.handHint')}
-                onPress={() => setTool(x => (x === 'hand' ? 'note' : 'hand'))} />}
-              <ToolSwitch on={tool === 'hold'} label={t('compose.hold')} a11y={t('compose.holdMode')} hint={t('compose.holdHint')}
-                onPress={() => setTool(x => (x === 'hold' ? 'note' : 'hold'))} />
+            <View style={styles.dynamics}>
+              {!!model.split && <ToolSwitch on={tool === 'hand'} icon="hand" tint={handTint} a11y={t('compose.handMode')} hint={t('compose.handHint')}
+                onPress={() => { setTool(x => (x === 'hand' ? 'note' : 'hand')); setFlash(t('compose.hand')) }} />}
+              <ToolSwitch on={tool === 'hold'} icon="hold" a11y={t('compose.holdMode')} hint={t('compose.holdHint')}
+                onPress={() => { setTool(x => (x === 'hold' ? 'note' : 'hold')); setFlash(t('compose.hold')) }} />
             </View>
           )}
+          {flash && <View style={styles.flashBox} pointerEvents="none"><Text style={styles.flash} importantForAccessibility="no">{flash}</Text></View>}
         </View>
       </SafeAreaView>
 
       <Sheet title={t('compose.settings')} summary={[t('compose.summary', { bpm: doc.bpm, beats: doc.beats_per_bar, bars: barCount }), submitted].filter(Boolean).join(' · ')}>
         {!readOnly && (
           <>
-            <View style={styles.group}>
-              <Text style={styles.label}>{t('sound.label')}</Text>
-              <View style={styles.wrap}>
-                {SOUNDS[instrument].map(s => (
-                  <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(instrument, doc.sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
-                ))}
+            <View style={styles.card}>
+              <View style={styles.group}>
+                <Text style={styles.label}>{t('sound.label')}</Text>
+                <View style={styles.wrap}>
+                  {SOUNDS[instrument].map(s => (
+                    <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(instrument, doc.sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
+                  ))}
+                </View>
+                <Text style={styles.timeHint}>{t('compose.timeHint')}</Text>
               </View>
-            </View>
-            <View style={styles.group}>
-              <View style={styles.between}>
+              <View style={styles.group}>
                 <Text style={styles.label}>{t('compose.tempo')}</Text>
-                <Text style={styles.bpm}>{doc.bpm} BPM</Text>
+                <View style={styles.tempo}>
+                  <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.step} onPress={() => setBpm(doc.bpm - 2)} />
+                  <Text style={styles.bpm} accessibilityLiveRegion="polite">{doc.bpm} <Text style={styles.unit}>BPM</Text></Text>
+                  <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.step} onPress={() => setBpm(doc.bpm + 2)} />
+                </View>
+                <Button label={t('compose.tap')} kind="chip" accessibilityLabel={t('compose.tapLabel')} onPress={tap} />
               </View>
-              <View style={styles.row}>
-                <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => setBpm(doc.bpm - 2)} />
-                <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => setBpm(doc.bpm + 2)} />
-                <Button label={t('compose.tap')} kind="chip" style={{ flex: 1 }} accessibilityLabel={t('compose.tapLabel')} onPress={tap} />
-              </View>
+              <SwitchRow value={metronome} onChange={setMetronome} label={t('compose.metronome')} />
             </View>
-            <View style={styles.group}>
-              <Text style={styles.label}>{t('compose.time')}</Text>
-              <View style={styles.wrap}>
-                {TIME_SIGNATURES.map(n => (
-                  <Button key={n} label={`${n}/4`} kind={doc.beats_per_bar === n ? 'chipOn' : 'chip'}
-                    onPress={() => n !== doc.beats_per_bar && change({ ...doc, beats_per_bar: n, notes: rebar(doc.notes, doc.steps_per_beat, doc.beats_per_bar, n) })} />
-                ))}
+            <View style={styles.card}>
+              <View style={styles.group}>
+                <Text style={styles.label}>{t('compose.time')}</Text>
+                <View style={styles.segments}>
+                  {TIME_SIGNATURES.map(n => (
+                    <Button key={n} label={`${n}/4`} kind={doc.beats_per_bar === n ? 'chipOn' : 'chip'} style={styles.segment}
+                      onPress={() => n !== doc.beats_per_bar && change({ ...doc, beats_per_bar: n, notes: rebar(doc.notes, doc.steps_per_beat, doc.beats_per_bar, n) })} />
+                  ))}
+                </View>
               </View>
-            </View>
-            <View style={styles.group}>
-              <Text style={styles.label}>{t('compose.grid')}</Text>
-              <View style={styles.row}>
-                {([[4, 'compose.sixteenths'], [3, 'compose.triplets']] as const).map(([spb, label]) => (
-                  <Button key={spb} label={t(label)} kind={doc.steps_per_beat === spb ? 'chipOn' : 'chip'} style={{ flex: 1 }}
-                    onPress={() => spb !== doc.steps_per_beat && change({ ...doc, steps_per_beat: spb, notes: regrid(doc.notes, doc.steps_per_beat, spb) })} />
-                ))}
+              <View style={styles.group}>
+                <Text style={styles.label}>{t('compose.grid')}</Text>
+                <View style={styles.segments}>
+                  {([[4, 'compose.sixteenths'], [3, 'compose.triplets']] as const).map(([spb, label]) => (
+                    <Button key={spb} label={t(label)} kind={doc.steps_per_beat === spb ? 'chipOn' : 'chip'} style={styles.segment}
+                      onPress={() => spb !== doc.steps_per_beat && change({ ...doc, steps_per_beat: spb, notes: regrid(doc.notes, doc.steps_per_beat, spb) })} />
+                  ))}
+                </View>
               </View>
             </View>
           </>
         )}
-        <Pressable accessibilityRole="switch" accessibilityLabel={t('compose.metronome')} accessibilityState={{ checked: metronome }} onPress={() => setMetronome(!metronome)} style={styles.toggle}>
-          <Text style={styles.toggleText}>{t('compose.metronome')}</Text>
-          <Switch value={metronome} onValueChange={setMetronome} importantForAccessibility="no-hide-descendants"
-            trackColor={{ false: colors.border, true: colors.accent }} thumbColor={colors.strong} />
-        </Pressable>
-        <View style={styles.row}>
-          <Button label={t('compose.practice')} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
+        {readOnly && <View style={styles.card}><SwitchRow value={metronome} onChange={setMetronome} label={t('compose.metronome')} /></View>}
+        <View style={styles.list}>
+          <ActionRow icon="play" label={t('compose.practice')} disabled={!doc.notes.length}
             onPress={() => void leave(() => router.push({ pathname: '/play/[id]', params: { id, source: 'mine' } }))} />
           {!readOnly && (
-            <Button label={submission ? 'Ghost Hands' : t('compose.suggest')} kind="ghost" style={{ flex: 1 }} disabled={!doc.notes.length}
-              icon={<Icon name="send" size={16} color={colors.text} />} accessibilityLabel={t('compose.suggestLabel')}
+            <ActionRow icon="send" label={t('compose.suggestLabel')} detail={submitted ?? undefined} disabled={!doc.notes.length}
               onPress={() => void leave(() => router.push({ pathname: '/compose/submit', params: { id } }))} />
           )}
-        </View>
-        <View style={styles.row}>
-          <Button label={t('share.share')} kind="ghost" style={{ flex: 1 }} icon={<Icon name="share" size={16} color={colors.text} />}
+          <ActionRow icon="share" label={t('share.share')} last
             onPress={() => void leave(async () => {
               const url = shareUrl ?? await shareComposition(compId).catch(() => null)
               if (!url) return
               setShareUrl(url)
               await Share.share({ message: t('share.message', { title: doc.title, url }) }).catch(() => {})
-            })} />
-          {shareUrl && <Button label={t('share.stop')} kind="chip" onPress={() => void unshareComposition(compId).then(() => setShareUrl(null), () => {})} />}
+            })}>
+            {shareUrl && <Button label={t('share.stop')} kind="chip" onPress={() => void unshareComposition(compId).then(() => setShareUrl(null), () => {})} />}
+          </ActionRow>
         </View>
-        <Button label={t('compose.delete')} kind="chip" onPress={confirmDelete} icon={<Icon name="trash" size={16} color={colors.text} />} />
+        <View style={styles.list}>
+          <ActionRow icon="trash" label={t('compose.delete')} danger last onPress={confirmDelete} />
+        </View>
       </Sheet>
     </View>
   )
@@ -548,6 +556,7 @@ function IconButton({ icon, glyph, label, disabled, onPress }: { icon: 'undo' | 
 }
 
 const styles = StyleSheet.create({
+  timeHint: { color: colors.mute, fontSize: 13 },
   root: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 20 },
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 12, gap: 10 },
@@ -570,34 +579,62 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   laneText: { color: '#CBD5E1', fontSize: 10, fontWeight: '600' },
   footer: { flexDirection: 'row', gap: 8, justifyContent: 'center', paddingVertical: 18 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  dynamics: { flex: 1, flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
-  dyn: { flex: 1, minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  dynOn: { backgroundColor: colors.text },
-  tools: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
-  tool: { minHeight: 44, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  dynText: { color: '#CBD5E1', fontSize: 13, fontWeight: '600' },
+  dynamics: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, gap: 4 },
+  square: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  on: { backgroundColor: colors.text },
+  flashBox: { position: 'absolute', left: 0, right: 0, bottom: 64, alignItems: 'center' },
+  flash: { color: colors.strong, fontSize: 13, fontWeight: '700', paddingHorizontal: 12,
+    paddingVertical: 6, borderRadius: 999, backgroundColor: colors.raised, overflow: 'hidden' },
   dynMark: { borderRadius: 3, backgroundColor: colors.mute },
   mark_ghost: { width: 6, height: 6, opacity: 0.6 },
   mark_normal: { width: 9, height: 9 },
   mark_accent: { width: 11, height: 11, borderWidth: 1.5, borderColor: colors.strong },
   group: { gap: 10 },
   label: { color: colors.mute, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
-  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  bpm: { color: colors.strong, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  round: { width: 44, paddingHorizontal: 0 },
-  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
-  toggleText: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  card: { backgroundColor: colors.bg, borderRadius: 16, padding: 14, gap: 18 },
+  tempo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  step: { width: 48, minHeight: 48, paddingHorizontal: 0 },
+  bpm: { color: colors.strong, fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  unit: { color: colors.mute, fontSize: 14, fontWeight: '600' },
+  segments: { flexDirection: 'row', gap: 6 },
+  segment: { flex: 1, paddingHorizontal: 0 },
+  list: { backgroundColor: colors.bg, borderRadius: 16, paddingHorizontal: 14 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  actionLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  actionMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
+  actionText: { fontSize: 15, fontWeight: '600' },
+  actionDetail: { color: colors.mute, fontSize: 12 },
 })
 
-function ToolSwitch({ on, label, a11y, hint, onPress }: { on: boolean; label: string; a11y: string; hint: string; onPress: () => void }) {
+interface ActionProps { icon: 'play' | 'send' | 'share' | 'trash'; label: string; detail?: string; danger?: boolean; disabled?: boolean; last?: boolean
+  onPress: () => void; children?: ReactNode }
+
+function ActionRow({ icon, label, detail, danger, disabled, last, onPress, children }: ActionProps) {
+  const color = danger ? colors.danger : colors.text
+  return (
+    <View style={[styles.action, !last && styles.actionLine, disabled && { opacity: 0.4 }]}>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+        style={({ pressed }) => [styles.actionMain, pressed && { opacity: 0.7 }]}>
+        <Icon name={icon} size={20} color={color} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.actionText, { color }]} numberOfLines={1}>{label}</Text>
+          {!!detail && <Text style={styles.actionDetail} numberOfLines={1}>{detail}</Text>}
+        </View>
+        {!children && !danger && <Icon name="next" size={18} color={colors.mute} />}
+      </Pressable>
+      {children}
+    </View>
+  )
+}
+
+function ToolSwitch({ on, icon, tint = colors.text, a11y, hint, onPress }: { on: boolean; icon: 'hand' | 'hold'; tint?: string; a11y: string; hint: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={a11y} accessibilityHint={hint} accessibilityState={{ checked: on }}
-      onPress={onPress} style={[styles.tool, on && styles.dynOn]}>
-      <Text style={[styles.dynText, on && { color: colors.bg }]}>{label}</Text>
+      onPress={onPress} style={[styles.square, on && styles.on]}>
+      <Icon name={icon} size={22} color={on ? colors.bg : tint} />
     </Pressable>
   )
 }

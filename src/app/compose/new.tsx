@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SheetScroll } from '../../ui/SheetPanel'
 import { ApiError } from '../../lib/api'
 import { MAX_BPM, MIN_BPM, starterBeat, tapTempo, TIME_SIGNATURES, type Draft } from '../../lib/compose'
 import { createComposition } from '../../lib/compositions'
@@ -55,7 +56,7 @@ export default function NewSong() {
 
   return (
     <SheetScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={{ gap: 26, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={{ gap: 26, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('compose.newTitle')}</Text>
           <Text style={styles.sub}>{t('compose.newIntro')}</Text>
@@ -118,7 +119,7 @@ export default function NewSong() {
           </View>
         </View>}
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
-      </ScrollView>
+      </SheetScroll>
       <Button label={t(busy ? 'compose.creating' : 'compose.create')} disabled={busy} onPress={() => void create()}
         icon={busy ? <ActivityIndicator color={colors.bg} /> : undefined} />
     </SheetScreen>

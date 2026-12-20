@@ -4,7 +4,7 @@ import { countInFor } from '../../lib/countin'
 import { lockDefault } from '../../lib/orientation'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler'
 import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -26,6 +26,7 @@ import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
 import { Icon } from '../../ui/Icon'
 import { Scrubber } from '../../ui/Scrubber'
+import { SwitchRow } from '../../ui/SwitchRow'
 import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
@@ -412,11 +413,11 @@ export default function Play() {
           </View>
         </View>
         <View style={[styles.toggles, landscape && styles.half]}>
-          <Toggle label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine} onChange={setMuteMine} />
+          <SwitchRow label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine} onChange={setMuteMine} />
           <View style={styles.divider} />
-          <Toggle label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn} onChange={setWaitOn} />
+          <SwitchRow label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn} onChange={setWaitOn} />
           <View style={styles.divider} />
-          <Toggle label={t('play.metronome')} value={metronome} onChange={setMetronome} />
+          <SwitchRow label={t('play.metronome')} value={metronome} onChange={setMetronome} />
         </View>
       </Sheet>
     </View>
@@ -425,20 +426,6 @@ export default function Play() {
 
 function orient(full: boolean): Promise<void> {
   return full ? ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE) : ScreenOrientation.unlockAsync()
-}
-
-function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ checked: value }}
-      onPress={() => onChange(!value)} style={styles.toggle}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.toggleText}>{label}</Text>
-        {hint && <Text style={styles.sub}>{hint}</Text>}
-      </View>
-      <Switch value={value} onValueChange={onChange} importantForAccessibility="no-hide-descendants"
-        trackColor={{ false: colors.border, true: colors.accent }} thumbColor={colors.strong} />
-    </Pressable>
-  )
 }
 
 const styles = StyleSheet.create({
@@ -472,7 +459,5 @@ const styles = StyleSheet.create({
   bpm: { color: colors.strong, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
   round: { width: 44, paddingHorizontal: 0 },
   toggles: { backgroundColor: colors.bg, borderRadius: 16, paddingHorizontal: 14 },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
-  toggleText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
 })

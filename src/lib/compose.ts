@@ -24,6 +24,14 @@ export interface Draft {
 export type SubmissionStatus = 'pending' | 'selected' | 'declined'
 export interface Submission { status: SubmissionStatus; credit_name: string; version: number; created_at: string; reviewed_at: string | null; level: number | null }
 
+/** Ce que l'auteur voit : en ligne dès l'envoi, vérifiée sous 24 h (acceptée ou retirée), puis peut-être élue. */
+export type ReviewState = 'review' | 'accepted' | 'removed' | 'selected'
+export function reviewState(s: Pick<Submission, 'status' | 'reviewed_at'>): ReviewState {
+  if (s.status === 'selected') return 'selected'
+  if (s.status === 'declined') return 'removed'
+  return s.reviewed_at ? 'accepted' : 'review'
+}
+
 export interface CompositionSummary extends Omit<Draft, 'notes' | 'instrument'> {
   id: number
   instrument: string

@@ -1,7 +1,8 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
+import { SheetScroll } from '../../ui/SheetPanel'
 import type { AudioRecorder } from 'react-native-audio-api'
 import { startRecording, stopRecording } from '../../create/recorder'
 import { startImport, type Page } from '../../imports/api'
@@ -105,7 +106,7 @@ export default function ImportAudio() {
 
   return (
     <SheetScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('audio.title')}</Text>
           <Text style={styles.sub}>{t('audio.intro')}</Text>
@@ -145,7 +146,7 @@ export default function ImportAudio() {
         </View>
         <Text style={styles.hint}>{t('audio.privacy')}</Text>
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
-      </ScrollView>
+      </SheetScroll>
       <Button label={t(sending ? 'import.sending' : 'audio.go')} disabled={sending || !file || !!recorder} onPress={() => void send()}
         icon={sending ? <ActivityIndicator color={colors.bg} /> : undefined} />
     </SheetScreen>

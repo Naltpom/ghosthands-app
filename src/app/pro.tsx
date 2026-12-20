@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { SheetScroll } from '../ui/SheetPanel'
 import { buy, holdStore, loadPlans, OfferUnavailable, restore, type Tier, type TierPlan } from '../lib/billing'
 import { APPLE_SUBSCRIPTIONS_URL, playSubscriptionsUrl, SITE_URL } from '../lib/config'
 import type { Key } from '../lib/i18n'
@@ -90,7 +91,7 @@ export default function Pro() {
 
   return (
     <SheetScreen style={styles.screen}>
-      <ScrollView contentContainerStyle={{ gap: 18, paddingBottom: 8 }}>
+      <SheetScroll contentContainerStyle={{ gap: 18, paddingBottom: 8 }}>
         <View style={{ gap: 8 }}>
           <Text style={styles.h1} accessibilityRole="header">{title}</Text>
           {!offerShown && <Text style={styles.sub}>{t('pro.sub')}</Text>}
@@ -145,7 +146,7 @@ export default function Pro() {
           ))}
         </View>
         {message && <Text style={styles.error}>{message}</Text>}
-      </ScrollView>
+      </SheetScroll>
 
       <View style={{ gap: 8 }}>
         {!!plan && (

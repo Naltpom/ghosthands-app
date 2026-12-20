@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
+import { SheetScroll } from '../ui/SheetPanel'
 import { ApiError } from '../lib/api'
 import { finishCode, pendingChallenge, verifyCode } from '../lib/twofa'
 import { codeFor, type CodeKind } from '../lib/twofaCode'
@@ -50,7 +51,7 @@ export default function TwoFactor() {
   return (
     <SheetScreen style={styles.screen}>
       <TopBar back={false} title={t('twofa.title')} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.text}>{t(kind === 'totp' ? 'twofa.totpText' : 'twofa.recoveryText')}</Text>
         <Field key={kind} label={t(kind === 'totp' ? 'twofa.code' : 'twofa.recoveryCode')} value={input} onChangeText={setInput} autoFocus
           keyboardType={kind === 'totp' ? 'number-pad' : 'default'} textContentType="oneTimeCode" autoComplete="one-time-code"
@@ -60,7 +61,7 @@ export default function TwoFactor() {
         <Pressable accessibilityRole="button" onPress={switchKind} hitSlop={8}>
           <Text style={styles.link}>{t(kind === 'totp' ? 'twofa.useRecovery' : 'twofa.useTotp')}</Text>
         </Pressable>
-      </ScrollView>
+      </SheetScroll>
     </SheetScreen>
   )
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { byDifficulty, creatorLevels, nextSort, previewStart, seekAt, windowEnd } from './logic.ts'
+import { creatorLevels, nextSort, previewStart, seekAt, windowEnd } from './logic.ts'
 
 test('l’aperçu commence à la 2e section quand il y tient', () => {
   assert.equal(previewStart([{ start: 0 }, { start: 20 }], 60), 20)
@@ -18,12 +18,7 @@ test('la barre donne une position dans le morceau', () => {
   assert.equal(seekAt(10, 0, 120), 0)
 })
 
-test('filtre et tri par difficulté, ordre reçu gardé à égalité', () => {
-  const items = [{ id: 1, level: 3 }, { id: 2, level: 1 }, { id: 3, level: 5 }, { id: 4, level: 1 }, { id: 5, level: null }]
-  assert.deepEqual(byDifficulty(items, null, 'none').map(i => i.id), [1, 2, 3, 4, 5])
-  assert.deepEqual(byDifficulty(items, 1, 'none').map(i => i.id), [2, 4])
-  assert.deepEqual(byDifficulty(items, null, 'easy').map(i => i.id), [2, 4, 1, 5, 3])
-  assert.deepEqual(byDifficulty(items, null, 'hard').map(i => i.id), [3, 1, 5, 2, 4])
+test('le tri par difficulté tourne en boucle', () => {
   assert.equal(nextSort('none'), 'easy')
   assert.equal(nextSort('hard'), 'none')
 })
