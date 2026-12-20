@@ -13,6 +13,7 @@ export const colors = {
   free: '#6EE7B7',
   highway: '#0A0F1B',
   danger: '#FCA5A5',
+  scrim: 'rgba(2, 6, 12, 0.65)',
 }
 
 /** Police des titres, embarquée par le plugin expo-font (nom = nom du fichier). */

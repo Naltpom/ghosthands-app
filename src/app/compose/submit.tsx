@@ -1,13 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import type { Composition } from '../../lib/compose'
 import { getComposition, submitComposition, withdrawSubmission } from '../../lib/compositions'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
-import { BackButton } from '../../ui/BackButton'
+import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
 import { levelKey } from '../../listen/Difficulty'
@@ -62,8 +61,7 @@ export default function Submit() {
   const canSend = !!comp && sub?.status !== 'selected' && (!sub || changed || sub.status === 'declined')
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
+    <SheetScreen style={styles.screen}>
       {!comp ? (message ? <Text style={styles.sub}>{message}</Text> : <ActivityIndicator color={colors.accent} />) : (
         <>
           <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
@@ -115,12 +113,12 @@ export default function Submit() {
             : <Button label={t('submit.back')} kind="ghost" onPress={() => router.back()} />}
         </>
       )}
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 12 },
+  screen: { gap: 12 },
   kicker: { color: colors.accent, fontWeight: '700', fontSize: 13, letterSpacing: 1 },
   h1: { color: colors.strong, fontSize: 30, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 21 },

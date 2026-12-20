@@ -1,14 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { buy, holdStore, loadPlans, OfferUnavailable, restore, type Tier, type TierPlan } from '../lib/billing'
 import { APPLE_SUBSCRIPTIONS_URL, playSubscriptionsUrl, SITE_URL } from '../lib/config'
 import type { Key } from '../lib/i18n'
 import { isLive } from '../lib/offer'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
-import { BackButton } from '../ui/BackButton'
+import { SheetScreen } from '../ui/SheetScreen'
 import { Button } from '../ui/Button'
 import { endText, useMinute } from '../ui/OfferPill'
 import { colors, fonts } from '../ui/theme'
@@ -90,8 +89,7 @@ export default function Pro() {
     : Linking.openURL(entitlement.source === 'apple' ? APPLE_SUBSCRIPTIONS_URL : playSubscriptionsUrl(entitlement.product_id)))
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
+    <SheetScreen style={styles.screen}>
       <ScrollView contentContainerStyle={{ gap: 18, paddingBottom: 8 }}>
         <View style={{ gap: 8 }}>
           <Text style={styles.h1} accessibilityRole="header">{title}</Text>
@@ -165,12 +163,12 @@ export default function Pro() {
           <Text style={styles.link} onPress={() => void Linking.openURL(`${SITE_URL}/legal/privacy`)}>{t('pro.privacy')}</Text>
         </View>
       </View>
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 12 },
+  screen: { gap: 12 },
   h1: { color: colors.strong, fontSize: 32, lineHeight: 36, fontFamily: fonts.title, letterSpacing: -0.5 },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 22 },
   offer: { borderRadius: 16, borderWidth: 1, borderColor: colors.pro, padding: 14, gap: 2 },
