@@ -1,6 +1,8 @@
 import { router } from 'expo-router'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { useSession } from '../lib/session'
+import { RING_COLORS } from '../progress/rings'
+import { useProgress } from '../progress/store'
 import { useT } from '../lib/usePrefs'
 import { Icon } from './Icon'
 import { colors, fonts } from './theme'
@@ -9,10 +11,11 @@ import { colors, fonts } from './theme'
 export function MeButton() {
   const { t } = useT()
   const { user } = useSession()
+  const ring = useProgress()?.ring
   const initial = (user?.name ?? user?.email ?? '').trim().slice(0, 1).toUpperCase()
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t(user ? 'tabs.me' : 'tabs.join')} hitSlop={6}
-      onPress={() => router.push(user ? '/me' : '/welcome')} style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.75 }]}>
+      onPress={() => router.push(user ? '/me' : '/welcome')} style={({ pressed }) => [styles.avatar, !!ring && { borderColor: RING_COLORS[ring], borderWidth: 2 }, pressed && { opacity: 0.75 }]}>
       {initial ? <Text style={styles.initial}>{initial}</Text> : <Icon name="user" size={20} color={colors.text} />}
     </Pressable>
   )

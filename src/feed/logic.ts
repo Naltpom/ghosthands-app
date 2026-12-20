@@ -9,11 +9,11 @@ export function skipParam(cards: Pick<FeedCard, 'key'>[]): string {
   return cards.slice(-MAX_SKIP).map(c => c.key).join(',')
 }
 
-export function feedQuery(tab: FeedTab, cards: Pick<FeedCard, 'key'>[], installId: string, instrument?: string, level?: number | null): string {
+export function feedQuery(tab: FeedTab, cards: Pick<FeedCard, 'key'>[], installId: string, instruments: string[] = [], level?: number | null): string {
   const params: Record<string, string> = { tab, install_id: installId }
   const skip = skipParam(cards)
   if (skip) params.skip = skip
-  if (tab === 'foryou' && instrument) params.instrument = instrument
+  if (tab === 'foryou' && instruments.length) params.instrument = instruments.join(',')
   if (tab === 'foryou' && level) params.level = String(level)
   return Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
 }

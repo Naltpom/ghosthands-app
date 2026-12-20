@@ -8,6 +8,7 @@ test('routeOf ne garde que les écrans connus', () => {
   assert.equal(routeOf({ url: '/u/bob_1' }), '/u/bob_1')
   assert.equal(routeOf({ url: '/pro' }), '/pro')
   assert.equal(routeOf({ url: '/me' }), '/me')
+  assert.equal(routeOf({ url: '/' }), '/')
   assert.equal(routeOf({ url: '/game/7?level=hard' }), '/game/7?level=hard')
   assert.equal(routeOf({ url: '/game/7?level=hard&x=1' }), null)
   assert.equal(routeOf({ url: '/pro/x' }), null)

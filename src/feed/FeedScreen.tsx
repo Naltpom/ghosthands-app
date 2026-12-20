@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { setVote } from '../lib/compositions'
 import { SITE_URL } from '../lib/config'
 import { useSession } from '../lib/session'
+import { chosenInstruments } from '../lib/prefs'
 import { usePrefs, useT } from '../lib/usePrefs'
 import { stop as stopListening } from '../listen/store'
 import { Comments } from '../social/ui/Comments'
@@ -13,6 +14,7 @@ import { install } from '../telemetry'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { MeButton } from '../ui/MeButton'
+import { MessagesButton } from '../ui/MessagesButton'
 import { colors } from '../ui/theme'
 import { getFeed, getLikers, setSheetLike } from './api'
 import { flushFeed, feedEvent } from './events'
@@ -52,13 +54,13 @@ export function FeedScreen() {
     if (s.loading || (!reset && !s.more)) return
     setState(prev => ({ ...prev, [which]: { ...(reset ? EMPTY : prev[which]), loading: true, error: false } }))
     try {
-      const page = await getFeed(which, reset ? [] : s.cards, await install(), prefs.instrument, prefs.level)
+      const page = await getFeed(which, reset ? [] : s.cards, await install(), chosenInstruments(prefs), prefs.level)
       setState(prev => ({ ...prev, [which]: { cards: mergeCards(reset ? [] : prev[which].cards, page.items), more: page.more,
         loading: false, error: false } }))
     } catch {
       setState(prev => ({ ...prev, [which]: { ...prev[which], loading: false, error: true } }))
     }
-  }, [prefs.instrument, prefs.level])
+  }, [prefs.instrument, prefs.instruments, prefs.level])
 
   useEffect(() => { if (!state[tab].cards.length && state[tab].more) void load(tab) }, [tab])
   useEffect(() => { void load('friends', true) }, [user?.id])
@@ -189,10 +191,13 @@ export function FeedScreen() {
             </Pressable>
           ))}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('feed.browse')} hitSlop={8} onPress={() => router.push('/community/browse')}
-          style={styles.search}>
-          <Icon name="search" size={22} color={colors.strong} />
-        </Pressable>
+        <View style={styles.left}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('feed.browse')} hitSlop={4} onPress={() => router.push('/community/browse')}
+            style={styles.search}>
+            <Icon name="search" size={22} color={colors.strong} />
+          </Pressable>
+          <MessagesButton bare />
+        </View>
         <View style={styles.me}><MeButton /></View>
       </View>
 
@@ -238,14 +243,15 @@ export function FeedScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   top: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  tabs: { flexDirection: 'row', gap: 18 },
+  tabs: { flexDirection: 'row', gap: 14 },
   tab: { alignItems: 'center', gap: 4, paddingVertical: 6 },
   tabText: { color: colors.mute, fontSize: 16, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
   tabOn: { color: colors.strong },
   underline: { width: 22, height: 2, borderRadius: 1, backgroundColor: 'transparent' },
   underlineOn: { backgroundColor: colors.strong },
   me: { position: 'absolute', right: 16, bottom: 4 },
-  search: { position: 'absolute', left: 12, bottom: 6, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  left: { position: 'absolute', left: 8, bottom: 6, flexDirection: 'row' },
+  search: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 32 },
   emptyText: { color: colors.mute, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   liker: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },

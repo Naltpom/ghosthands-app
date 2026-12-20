@@ -31,6 +31,7 @@ function RootStack() {
       <Stack.Screen name="handle" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
       <Stack.Screen name="game/challenge" options={SHEET} />
       <Stack.Screen name="welcome" options={SHEET} />
+      <Stack.Screen name="moment" options={SHEET} />
       <Stack.Screen name="twofa" options={SHEET} />
       <Stack.Screen name="signin" options={SHEET} />
       <Stack.Screen name="compose/new" options={SHEET} />

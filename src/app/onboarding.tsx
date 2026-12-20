@@ -2,9 +2,10 @@ import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { INSTRUMENT_KEYS, INSTRUMENTS, type InstrumentKey } from '../instruments'
+import { INSTRUMENT_KEYS, INSTRUMENTS, isInstrument, type InstrumentKey } from '../instruments'
 import { fetchCatalog, type SheetSummary } from '../lib/catalog'
 import type { Key } from '../lib/i18n'
+import { chosenInstruments } from '../lib/prefs'
 import { savePrefs, usePrefs, useT } from '../lib/usePrefs'
 import { DifficultyBars } from '../listen/Difficulty'
 import { firstSongs } from '../onboarding/picks'
@@ -19,21 +20,28 @@ import { colors, fonts } from '../ui/theme'
 
 const LEVELS = [1, 3, 4] as const
 
-/** Accueil guidé : instrument, niveau, puis trois morceaux pour commencer. Passer à tout moment le ferme et compte
- * comme vu. */
+/** Accueil guidé : un ou plusieurs instruments, niveau, puis trois morceaux pour commencer. Passer à tout moment le
+ * ferme et compte comme vu. */
 export default function Onboarding() {
   const { t } = useT()
   const prefs = usePrefs()
   const { user } = useSession()
   const [step, setStep] = useState(0)
-  const [instrument, setInstrument] = useState<InstrumentKey>(INSTRUMENT_KEYS.includes(prefs.instrument as InstrumentKey) ? prefs.instrument as InstrumentKey : 'batterie')
+  const [picked, setPicked] = useState<InstrumentKey[]>(() => {
+    const known = chosenInstruments(prefs).filter(isInstrument)
+    return known.length ? known : ['batterie']
+  })
   const [level, setLevel] = useState<number>(prefs.level ?? 1)
   const [sheets, setSheets] = useState<SheetSummary[] | null>(null)
   useEffect(() => { fetchCatalog().then(setSheets, () => setSheets([])) }, [])
-  const picks = useMemo(() => firstSongs(sheets ?? [], instrument, level), [sheets, instrument, level])
+  const picks = useMemo(() => firstSongs(sheets ?? [], picked, level), [sheets, picked, level])
+  const toggle = (k: InstrumentKey) => setPicked(p => {
+    if (!p.includes(k)) return [...p, k]
+    return p.length > 1 ? p.filter(x => x !== k) : p
+  })
 
   const finish = (then?: () => void) => {
-    savePrefs({ instrument, level, onboardingVersion: ONBOARDING_VERSION })
+    savePrefs({ instrument: picked[0], instruments: picked, level, onboardingVersion: ONBOARDING_VERSION })
     if (user) void markOnboarding(ONBOARDING_VERSION).catch(() => {})
     track('onboarding_done')
     router.back()
@@ -51,14 +59,18 @@ export default function Onboarding() {
           <>
             <Text style={styles.h1} accessibilityRole="header">{t('onboarding.instrumentTitle')}</Text>
             <Text style={styles.sub}>{t('onboarding.instrumentSub')}</Text>
-            <View style={styles.grid} accessibilityRole="radiogroup">
-              {INSTRUMENT_KEYS.map(k => (
-                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: k === instrument }} onPress={() => setInstrument(k)}
-                  style={({ pressed }) => [styles.tile, k === instrument && styles.on, pressed && { opacity: 0.85 }]}>
-                  <Icon name={k} size={34} color={k === instrument ? colors.accent : colors.text} />
-                  <Text style={styles.tileText}>{t(INSTRUMENTS[k].label)}</Text>
-                </Pressable>
-              ))}
+            <View style={styles.grid}>
+              {INSTRUMENT_KEYS.map(k => {
+                const on = picked.includes(k)
+                return (
+                  <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(k)}
+                    style={({ pressed }) => [styles.tile, on && styles.on, pressed && { opacity: 0.85 }]}>
+                    <View style={[styles.box, on && styles.boxOn]}>{on && <Icon name="check" size={14} color={colors.bg} />}</View>
+                    <Icon name={k} size={34} color={on ? colors.accent : colors.text} />
+                    <Text style={styles.tileText}>{t(INSTRUMENTS[k].label)}</Text>
+                  </Pressable>
+                )
+              })}
             </View>
           </>
         )}
@@ -119,6 +131,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { flexBasis: '47%', flexGrow: 1, aspectRatio: 1.1, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', gap: 10 },
   on: { borderColor: colors.accent, backgroundColor: colors.raised },
+  box: { position: 'absolute', top: 12, right: 12, width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { borderColor: colors.accent, backgroundColor: colors.accent },
   tileText: { color: colors.text, fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
 })
