@@ -55,7 +55,7 @@ export default function Library() {
       rememberCovers(page.items.filter(i => i.kind === 'sheet'))
       setItems(prev => (offset === 0 ? page.items : [...(prev ?? []), ...page.items]))
       setNext(page.next_offset)
-      if (page.total !== undefined) setTotal(page.total)
+      if (offset === 0) setTotal(page.total ?? null)
       setOffline(false)
       setError(false)
     } catch {
