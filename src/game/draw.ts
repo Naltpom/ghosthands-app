@@ -1,4 +1,4 @@
-import { PaintStyle, Skia, TileMode, type SkCanvas, type SkPaint, type SkPicture } from '@shopify/react-native-skia'
+import { PaintStyle, Skia, TileMode, type SkCanvas, type SkPaint } from '@shopify/react-native-skia'
 import { STANDARD } from '../lib/palettes'
 import { colors } from '../ui/theme'
 import { GOOD, LANE_COUNT } from './model'
@@ -23,15 +23,12 @@ export interface GameScene {
   span: number
   width: number
   height: number
-  /** Décor fixe (dessous et voile du haut) et pinceaux réutilisés : rien de tout ça n'est recréé à chaque image. */
-  under: SkPicture
-  over: SkPicture
-  paints: Paints
 }
 
-export interface Paints { fill: SkPaint; stroke: SkPaint; fx: SkPaint }
+interface Paints { fill: SkPaint; stroke: SkPaint; fx: SkPaint }
 
-export function makePaints(): Paints {
+function makePaints(): Paints {
+  'worklet'
   const fill = Skia.Paint()
   fill.setAntiAlias(true)
   const stroke = Skia.Paint()
@@ -58,10 +55,10 @@ const padOf = (l: number, laneW: number, padTop: number, height: number) => {
 }
 
 /** Fond, couloirs, zones de tap au repos, ligne de frappe et anneaux : tout ce qui ne bouge pas. */
-export function drawUnder(canvas: SkCanvas, f: Frame): void {
+function drawUnder(canvas: SkCanvas, f: Frame, { fill, stroke, fx }: Paints): void {
+  'worklet'
   const { width, height } = f
   const { laneW, hitY, ringR, padTop } = layout(f)
-  const { fill, stroke, fx } = makePaints()
   fx.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, height),
     [Skia.Color('#070B14'), Skia.Color(colors.highway), Skia.Color('#101A30')], [0, 0.7, 1], TileMode.Clamp))
   canvas.drawRect(Skia.XYWHRect(0, 0, width, height), fx)
@@ -89,7 +86,8 @@ export function drawUnder(canvas: SkCanvas, f: Frame): void {
 }
 
 /** Voile du haut, par-dessus les fantômes qui arrivent. */
-export function drawOver(canvas: SkCanvas, f: Frame): void {
+function drawOver(canvas: SkCanvas, f: Frame): void {
+  'worklet'
   const fade = Skia.Paint()
   fade.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, 56),
     [Skia.Color('#070B14'), Skia.Color('rgba(7,11,20,0)')], null, TileMode.Clamp))
@@ -102,12 +100,13 @@ export function drawOver(canvas: SkCanvas, f: Frame): void {
  */
 export function drawGame(canvas: SkCanvas, s: GameScene): void {
   'worklet'
-  const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height, paints } = s
+  const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height } = s
+  const paints = makePaints()
   const { fill, stroke, fx } = paints
   const { laneW, hitY, headH, tileW, ringR, padTop } = layout(s)
   const ghostTrail = Math.min(laneW * 1.3, height * 0.22)
   const yOf = (at: number) => hitY - ((at - t) / span) * hitY
-  canvas.drawPicture(s.under)
+  drawUnder(canvas, s, paints)
 
   stroke.setStrokeWidth(1.5)
   for (let l = 0; l < LANE_COUNT; l++) {
@@ -204,5 +203,5 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
     fill.setAlphaf(1)
   }
 
-  canvas.drawPicture(s.over)
+  drawOver(canvas, s)
 }
