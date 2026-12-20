@@ -82,14 +82,15 @@ export function soundingEnd(note: Pick<Note, 't' | 'd'>, pedals: [number, number
   return end
 }
 
-export const MIN_KEYS = 15
+export const MIN_KEYS = 21
 const LOOK_AHEAD = 2.6
 const STEP = 0.25
 const SMOOTH = 0.82
 
 /**
  * Cadrage du clavier au fil du morceau : [t, première touche, dernière touche] (largeurs de blanches), toutes les
- * 0,25 s, sur les notes jouées des 2,6 s qui viennent, au moins 15 blanches, lissé dans les deux sens pour zoomer sans à-coups.
+ * 0,25 s, sur les notes jouées des 2,6 s qui viennent, au moins 21 blanches (3 octaves), lissé dans les deux sens pour
+ * zoomer sans à-coups, sans jamais rogner les notes qui viennent : le lissage seul les sortirait du cadre aux grands sauts.
  */
 export function cameraTrack(notes: Note[], duration: number): [number, number, number][] {
   const played = notes.filter(n => !n.backing)
@@ -97,6 +98,7 @@ export function cameraTrack(notes: Note[], duration: number): [number, number, n
   const fullLo = all.length ? Math.min(...all.map(n => Math.floor(keyPos(n.pitch)))) : keyPos(48)
   const fullHi = all.length ? Math.max(...all.map(n => Math.floor(keyPos(n.pitch)) + 1)) : keyPos(72)
   const raw: [number, number, number][] = []
+  const need: [number, number][] = []
   let lo = fullLo
   let hi = fullHi
   let i = 0
@@ -112,6 +114,7 @@ export function cameraTrack(notes: Note[], duration: number): [number, number, n
     }
     if (wLo !== Infinity) { lo = wLo - 1; hi = wHi + 1 }
     raw.push([Math.round(t * 100) / 100, lo, hi])
+    need.push([lo, hi])
   }
   const smooth = (rows: [number, number, number][]) => {
     for (let k = 1; k < rows.length; k++) {
@@ -125,9 +128,9 @@ export function cameraTrack(notes: Note[], duration: number): [number, number, n
   raw.reverse()
   const min = keyPos(PIANO_LOW)
   const max = keyPos(PIANO_HIGH) + 1
-  return raw.map(([t, a, b]) => {
-    let l = Math.min(a, b - 1)
-    let h = Math.max(b, l + 1)
+  return raw.map(([t, a, b], k) => {
+    let l = Math.min(a, b - 1, need[k][0])
+    let h = Math.max(b, l + 1, need[k][1])
     if (h - l < MIN_KEYS) { const c = (l + h) / 2; l = c - MIN_KEYS / 2; h = c + MIN_KEYS / 2 }
     if (l < min) { h += min - l; l = min }
     if (h > max) { l -= h - max; h = max }

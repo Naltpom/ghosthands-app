@@ -39,13 +39,24 @@ test('piano pedal holds a note until it is lifted', () => {
   assert.equal(soundingEnd({ t: 1, d: 0.5 }, [[2, 3]]), 1.5)
 })
 
-test('piano camera frames the coming notes with at least 15 keys', () => {
+test('piano camera frames the coming notes with at least 21 keys', () => {
   const notes = pianoNotes([[0, 0.5, 60, 80, 1, 1], [5, 0.5, 96, 80, 1, 1], [5, 0.5, 36, 80, 0, 1]])
   const cam = cameraTrack(notes, 6)
   const at = (t: number) => cam.find(c => c[0] >= t)!
   assert.ok(at(0)[2] - at(0)[1] >= MIN_KEYS - 0.01)
   assert.ok(at(0)[1] <= keyPos(60) && at(0)[2] >= keyPos(60) + 1)
   assert.ok(at(5)[1] <= keyPos(36) + 0.5 && at(5)[2] >= keyPos(96))
+})
+
+test('piano camera never crops a note it is about to play when hands jump', () => {
+  const rows: [number, number, number, number, number, number][] = []
+  for (let k = 0; k < 16; k++) rows.push([k * 0.5, 0.25, k % 4 < 2 ? 36 : 96, 80, k % 4 < 2 ? 0 : 1, 1])
+  const notes = pianoNotes(rows)
+  const cam = cameraTrack(notes, 8)
+  for (const n of notes) {
+    const [, lo, hi] = cam.find(c => c[0] >= n.t)!
+    assert.ok(lo <= keyPos(n.pitch) && hi >= keyPos(n.pitch) + 1, `note ${n.pitch} at ${n.t}`)
+  }
 })
 
 test('guitar: API placement kept, otherwise one string per chord note', () => {
