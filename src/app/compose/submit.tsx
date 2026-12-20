@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { ApiError } from '../../lib/api'
-import type { Composition } from '../../lib/compose'
+import { reviewState, type Composition } from '../../lib/compose'
 import { getComposition, submitComposition, withdrawSubmission } from '../../lib/compositions'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
@@ -14,9 +14,10 @@ import { ImageField } from '../../listen/ImageField'
 import { creatorLevels } from '../../listen/logic'
 
 const STATUS = {
-  pending: ['submit.pendingTitle', 'submit.pendingText'],
+  review: ['submit.reviewTitle', 'submit.reviewText'],
+  accepted: ['submit.acceptedTitle', 'submit.acceptedText'],
+  removed: ['submit.removedTitle', 'submit.removedText'],
   selected: ['submit.selectedTitle', 'submit.selectedText'],
-  declined: ['submit.declinedTitle', 'submit.declinedText'],
 } as const
 
 export default function Submit() {
@@ -57,8 +58,9 @@ export default function Submit() {
   })
 
   const sub = comp?.submission
-  const changed = !!sub && sub.status !== 'selected' && comp!.version !== sub.version
-  const canSend = !!comp && sub?.status !== 'selected' && (!sub || changed || sub.status === 'declined')
+  const state = sub ? reviewState(sub) : null
+  const changed = !!sub && (state === 'review' || state === 'accepted') && comp!.version !== sub.version
+  const canSend = !!comp && (!sub || changed)
 
   return (
     <SheetScreen style={styles.screen}>
@@ -71,12 +73,13 @@ export default function Submit() {
               <Text style={styles.sub}>{t('submit.intro', { title: comp.title })}</Text>
             </View>
 
-            {sub && (
-              <View style={[styles.state, sub.status === 'selected' && { borderColor: colors.free }]} accessibilityLiveRegion="polite">
-                <Text style={[styles.stateTitle, sub.status === 'selected' && { color: colors.free }]}>{t(STATUS[sub.status][0])}</Text>
-                <Text style={styles.stateText}>{t(STATUS[sub.status][1])}</Text>
+            {state && (
+              <View style={[styles.state, state === 'selected' && { borderColor: colors.free }]} accessibilityLiveRegion="polite">
+                <Text style={[styles.stateTitle, state === 'selected' && { color: colors.free }]}>{t(STATUS[state][0])}</Text>
+                <Text style={styles.stateText}>{t(STATUS[state][1])}</Text>
                 {changed && <Text style={styles.stateText}>{t('submit.changed')}</Text>}
-                {sub.status === 'pending' && <Button label={t('submit.withdraw')} kind="chip" disabled={busy} onPress={() => void withdraw()} />}
+                {state === 'removed' && <Button label={t('submit.why')} kind="chip" onPress={() => router.push('/settings/moderation')} />}
+                {(state === 'review' || state === 'accepted') && <Button label={t('submit.withdraw')} kind="chip" disabled={busy} onPress={() => void withdraw()} />}
               </View>
             )}
 

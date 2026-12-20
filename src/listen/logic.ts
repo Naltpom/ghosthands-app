@@ -26,16 +26,6 @@ export function nextSort(sort: DifficultySort): DifficultySort {
   return DIFFICULTY_SORTS[(DIFFICULTY_SORTS.indexOf(sort) + 1) % DIFFICULTY_SORTS.length]
 }
 
-/** Filtre et tri du catalogue par niveau ; sans tri, l'ordre reçu (le plus récent d'abord) est gardé. */
-export function byDifficulty<T extends { level: number | null }>(items: T[], level: number | null, sort: DifficultySort): T[] {
-  const kept = level ? items.filter(i => i.level === level) : items
-  if (sort === 'none') return kept
-  const sign = sort === 'easy' ? 1 : -1
-  return kept.map((item, i) => ({ item, i }))
-    .sort((a, b) => sign * ((a.item.level ?? 3) - (b.item.level ?? 3)) || a.i - b.i)
-    .map(x => x.item)
-}
-
 /** Niveaux que le créateur peut choisir : le calcul, ou un cran de part et d'autre. */
 export function creatorLevels(auto: number): number[] {
   return LEVELS.filter(l => Math.abs(l - auto) <= 1)

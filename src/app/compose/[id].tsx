@@ -7,8 +7,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import {
   clearBar, deleteBar, DYNAMICS, duplicateBar, dynamicOf, LANE_LIMB, LANE_PITCH, MAX_BARS, MAX_BPM, MIN_BPM,
-  flipHand, heldCells, holdTo, paintCell, rebar, regrid, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
-  type Cell, type Draft, type Dynamic, type Submission,
+  flipHand, heldCells, holdTo, paintCell, rebar, regrid, reviewState, stepsPerBar, tapTempo, TIME_SIGNATURES, toggleCell, toSheetNotes, velocityOf,
+  type Cell, type Draft, type Dynamic, type Submission
 } from '../../lib/compose'
 import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
 import { handOf, isSharp, noteName, pitchWindow } from '../../instruments/compose'
@@ -367,8 +367,7 @@ export default function Compose() {
     const bpm = tapTempo(next)
     if (bpm) setBpm(bpm)
   }
-  const submitted = submission?.status === 'selected' ? t('compose.stateSelected')
-    : submission?.status === 'pending' ? t('compose.statePending') : submission?.status === 'declined' ? t('compose.stateDeclined') : null
+  const submitted = submission ? t(`compose.state.${reviewState(submission)}`) : null
   const barCount = doc.bars > 1 ? t('compose.barsN', { n: doc.bars }) : t('compose.bars1')
 
   return (

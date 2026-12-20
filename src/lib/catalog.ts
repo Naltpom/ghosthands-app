@@ -19,6 +19,8 @@ export interface SheetSummary {
   level: number | null
   /** Extrait du son de la vidéo (chemin sur l'API), ou rien. */
   preview_audio: string | null
+  /** Tempo de départ, ou rien s'il est inconnu. */
+  bpm?: number | null
 }
 
 const notesCache = new Map<string, SheetNotes>()
@@ -42,8 +44,12 @@ export async function fetchCatalog(): Promise<SheetSummary[]> {
     out = JSON.parse(saved) as { sheets: SheetSummary[] }
   }
   covers.clear()
-  for (const s of out.sheets) if (s.cover) covers.set(s.id, API_URL + s.cover)
+  rememberCovers(out.sheets)
   return out.sheets
+}
+
+export function rememberCovers(sheets: Pick<SheetSummary, 'id' | 'cover'>[]): void {
+  for (const s of sheets) if (s.cover) covers.set(s.id, API_URL + s.cover)
 }
 
 /** Notes d'un morceau ; la clé suit le droit Pro pour ne pas garder l'aperçu après l'abonnement. */

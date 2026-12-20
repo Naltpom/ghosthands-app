@@ -1,10 +1,9 @@
 import { call } from '../lib/api.ts'
+import { qs as q } from '../lib/qs.ts'
 import type { Comment, Conversation, Friends, Inbox, Page, Post, Profile, PublicProfile, ReportKind, Author, Motive, Sanction } from './types.ts'
 
 const APP = '/api/music/app'
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
-const q = (params: Record<string, string | number | undefined>) =>
-  Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&')
 const h = (handle: string) => encodeURIComponent(handle)
 
 export type Sort = 'top' | 'new' | 'easy' | 'hard'
