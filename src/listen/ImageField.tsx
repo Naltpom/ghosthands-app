@@ -1,6 +1,8 @@
 import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ApiError } from '../lib/api'
+import type { Key } from '../lib/i18n'
 import { removeCompositionImage, setCompositionImage, type ImageSlot } from '../lib/compositions'
 import { useT } from '../lib/usePrefs'
 import { Button } from '../ui/Button'
@@ -9,6 +11,9 @@ import { colors } from '../ui/theme'
 import { imageUri } from './Cover'
 
 const SIZE = 96
+const REASONS: Record<string, Key> = {
+  too_many_images: 'image.error.tooMany', image_too_large: 'image.error.tooLarge', bad_image: 'image.error.bad', pro_required: 'image.error.pro',
+}
 const FRAMES: Record<ImageSlot, { w: number; aspect: [number, number] }> = { image: { w: SIZE, aspect: [1, 1] }, background: { w: 54, aspect: [9, 16] } }
 const KEYS = {
   image: { label: 'image.label', add: 'image.add', hint: 'image.hint' },
@@ -24,13 +29,13 @@ export function ImageField({ id, image, onChange, slot = 'image' }: Props) {
   const frame = FRAMES[slot]
   const keys = KEYS[slot]
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<Key | null>(null)
   const uri = imageUri(image)
 
   const act = async (task: () => Promise<string | null>) => {
     setBusy(true)
-    setFailed(false)
-    try { onChange(await task()) } catch { setFailed(true) } finally { setBusy(false) }
+    setFailed(null)
+    try { onChange(await task()) } catch (e) { setFailed(reasonOf(e)) } finally { setBusy(false) }
   }
   const pick = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: frame.aspect, quality: 0.85 })
@@ -55,9 +60,14 @@ export function ImageField({ id, image, onChange, slot = 'image' }: Props) {
           </View>
         </View>
       </View>
-      {failed && <Text style={styles.error} accessibilityRole="alert">{t('image.error')}</Text>}
+      {failed && <Text style={styles.error} accessibilityRole="alert">{t(failed)}</Text>}
     </View>
   )
+}
+
+function reasonOf(e: unknown): Key {
+  if (!(e instanceof ApiError)) return 'image.error.network'
+  return REASONS[e.message] ?? 'image.error'
 }
 
 const styles = StyleSheet.create({
