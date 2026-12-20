@@ -6,11 +6,11 @@ import { Actions, AdminList, AdminScreen, adminStyles, Card, Failed, useAct, use
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 
-function ReportCard({ r, done }: { r: Report; done: () => void }) {
+function ReportCard({ r, done }: { r: Report; done: (hidden: boolean) => void }) {
   const { t } = useT()
   const day = useDay()
   const { busy, failed, run } = useAct()
-  const act = (action: 'hide' | 'dismiss') => run(async () => { await resolveReport(r.id, action); done() })
+  const act = (action: 'hide' | 'dismiss') => run(async () => { await resolveReport(r.id, action); done(action === 'hide') })
   return (
     <Card>
       <Text style={adminStyles.meta}>
@@ -34,7 +34,11 @@ export default function Reports() {
   const list = useAdminList(getReports)
   return (
     <AdminScreen title={t('admin.reports')}>
-      <AdminList list={list} render={r => <ReportCard r={r} done={() => { list.drop(r.id); refresh() }} />} />
+      <AdminList list={list} render={r => <ReportCard r={r} done={hidden => {
+        if (hidden) void list.refresh()
+        else list.drop(r.id)
+        refresh()
+      }} />} />
     </AdminScreen>
   )
 }

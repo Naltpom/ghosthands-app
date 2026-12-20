@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LOCALES } from '../lib/i18n'
@@ -35,28 +35,36 @@ export function AdminScreen({ title, children, right }: { title: string; childre
   )
 }
 
-/** Liste paginée d'une file admin ; une action réussie retire l'élément traité. */
+/** Liste paginée d'une file admin ; une action réussie retire l'élément traité. Seule la dernière demande compte (recherche,
+ * filtre changés en route) ; la page suivante tient compte des éléments déjà retirés de la file. */
 export function useAdminList<T extends { id: number }>(load: (offset: number) => Promise<Page<T>>) {
   const [items, setItems] = useState<T[] | null>(null)
   const [next, setNext] = useState<number | null>(null)
   const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const request = useRef(0)
+  const dropped = useRef(0)
 
   const fetchFrom = useCallback(async (offset: number) => {
+    const id = ++request.current
+    setLoading(true)
     try {
-      const page = await load(offset)
-      setItems(prev => (offset === 0 ? page.items : [...(prev ?? []), ...page.items]))
+      const page = await load(offset ? Math.max(0, offset - dropped.current) : 0)
+      if (id !== request.current) return
+      dropped.current = 0
+      setItems(prev => (offset === 0 ? page.items : [...(prev ?? []), ...page.items.filter(x => !prev?.some(p => p.id === x.id))]))
       setNext(page.next_offset)
       setError(false)
-    } catch { setError(true) }
+    } catch { if (id === request.current) setError(true) } finally { if (id === request.current) setLoading(false) }
   }, [load])
 
   const refresh = useCallback(async () => { setRefreshing(true); await fetchFrom(0); setRefreshing(false) }, [fetchFrom])
   useEffect(() => { setItems(null); void fetchFrom(0) }, [fetchFrom])
 
-  const drop = (id: number) => setItems(prev => prev && prev.filter(x => x.id !== id))
+  const drop = (id: number) => { dropped.current += 1; setItems(prev => prev && prev.filter(x => x.id !== id)) }
   const replace = (item: T) => setItems(prev => prev && prev.map(x => (x.id === item.id ? item : x)))
-  return { items, error, refreshing, refresh, drop, replace, more: next === null ? null : () => void fetchFrom(next) }
+  return { items, error, refreshing, refresh, drop, replace, more: next === null || loading ? null : () => void fetchFrom(next) }
 }
 
 export function AdminList<T extends { id: number }>({ list, render, header }: {
