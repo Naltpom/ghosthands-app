@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { setVote } from '../lib/compositions'
 import { SITE_URL } from '../lib/config'
 import { useSession } from '../lib/session'
+import { chosenInstruments } from '../lib/prefs'
 import { usePrefs, useT } from '../lib/usePrefs'
 import { stop as stopListening } from '../listen/store'
 import { Comments } from '../social/ui/Comments'
@@ -52,13 +53,13 @@ export function FeedScreen() {
     if (s.loading || (!reset && !s.more)) return
     setState(prev => ({ ...prev, [which]: { ...(reset ? EMPTY : prev[which]), loading: true, error: false } }))
     try {
-      const page = await getFeed(which, reset ? [] : s.cards, await install(), prefs.instrument, prefs.level)
+      const page = await getFeed(which, reset ? [] : s.cards, await install(), chosenInstruments(prefs), prefs.level)
       setState(prev => ({ ...prev, [which]: { cards: mergeCards(reset ? [] : prev[which].cards, page.items), more: page.more,
         loading: false, error: false } }))
     } catch {
       setState(prev => ({ ...prev, [which]: { ...prev[which], loading: false, error: true } }))
     }
-  }, [prefs.instrument, prefs.level])
+  }, [prefs.instrument, prefs.instruments, prefs.level])
 
   useEffect(() => { if (!state[tab].cards.length && state[tab].more) void load(tab) }, [tab])
   useEffect(() => { void load('friends', true) }, [user?.id])

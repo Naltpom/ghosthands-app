@@ -8,6 +8,7 @@ import { notesCover } from '../../lib/cover'
 import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
+import { AlsoOn } from '../../ui/AlsoOn'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -88,6 +89,7 @@ export default function Song() {
                 {[data.composer, `${Math.round(baseBpm(data))} BPM`, data.time_signature, formatTime(total)].filter(Boolean).join(' · ')}
               </Text>
             </View>
+            {!!data.piece_slug && <AlsoOn id={data.id} piece={data.piece_slug} />}
             {(!!data.level || !!data.videos?.length) && (
               <View style={styles.meta}>
                 <DifficultyBars level={data.level} label />
