@@ -54,7 +54,7 @@ export const putMember = (id: number, body: { status?: Member['status']; gift?: 
   send<Member>('PUT', `/api/music/admin/members/${id}`, body)
 
 export interface MemberModeration {
-  entitlement: Entitlement
+  entitlement?: Entitlement
   counts: { posts: number; comments: number; reports_open: number; reports: number; reports_made: number }
 }
 export const getMemberModeration = (id: number) => call<MemberModeration>(`${S}/members/${id}`)

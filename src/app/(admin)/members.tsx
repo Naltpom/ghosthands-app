@@ -43,8 +43,8 @@ function MemberCard({ m, update }: { m: Member; update: (m: Member) => void }) {
       {open && (
         <View style={{ gap: 10 }}>
           {mod && <Text style={adminStyles.body}>
-            {t('admin.plan', { plan: mod.entitlement.plan ? planLabel(mod.entitlement.plan) : t('admin.free') })}
-            {mod.entitlement.source ? ` (${mod.entitlement.source})` : ''}{'\n'}
+            {t('admin.plan', { plan: mod.entitlement?.plan ? planLabel(mod.entitlement.plan) : t('admin.free') })}
+            {mod.entitlement?.source ? ` (${mod.entitlement.source})` : ''}{'\n'}
             {t('admin.stats', { posts: mod.counts.posts, reports: mod.counts.reports_open })}
           </Text>}
           <Text style={adminStyles.meta}>{t('admin.gift')}</Text>
