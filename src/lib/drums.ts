@@ -1,5 +1,5 @@
 import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
-import { outputBus, tooLate } from './audioOut'
+import { closeGate, openGate, outputBus, tooLate } from './audioOut'
 import { firstAt, type Hit } from './practice'
 import { countInTimes, type CountIn } from './countin'
 
@@ -68,7 +68,8 @@ export interface PlayOptions {
 /** Lecteur de batterie : chaque coup est programmé sur l'horloge audio un peu en avance (pas de dérive avec le BPM). */
 export class DrumPlayer {
   private ctx = new AudioContext()
-  private out = outputBus(this.ctx)
+  private bus = outputBus(this.ctx)
+  private out = openGate(this.ctx, this.bus)
   private buffers = new Map<number, AudioBuffer>()
   private timer: ReturnType<typeof setInterval> | null = null
   private opts: PlayOptions | null = null
@@ -151,8 +152,15 @@ export class DrumPlayer {
 
   /** Un coup tout de suite (essai d'un son). */
   async hit(pitch: number, velocity: number): Promise<void> {
-    await this.ctx.resume()
+    if (this.ctx.state !== 'running') await this.ctx.resume()
     this.sound(pitch, this.ctx.currentTime, velocity)
+  }
+
+  /** Coupe tout ce qui sonne ou est déjà programmé, lecture comprise (relance d'une partie). */
+  cut(): void {
+    this.stop()
+    closeGate(this.ctx, this.out)
+    this.out = openGate(this.ctx, this.bus)
   }
 
   release(): void {

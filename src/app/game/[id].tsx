@@ -26,7 +26,7 @@ import type { PlayOptions } from '../../lib/drums'
 import type { SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
 import { usePrefs, useT } from '../../lib/usePrefs'
-import { heard } from '../../game/calibrate'
+import { heard, touchLag } from '../../game/calibrate'
 import { songUrl } from '../../scoreshare/card'
 import { shareScore } from '../../scoreshare/share'
 import { SITE_URL } from '../../lib/config'
@@ -42,6 +42,8 @@ interface Run { s: Speedrun; startMs: number | null }
 
 const SPAN: Record<Level, number> = { easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
 const TICK_MS = 40
+/** L'affichage extrapole l'heure du morceau ; on le recale sur l'horloge audio quelques fois par seconde. */
+const RESYNC_TICKS = 6
 const GRADE_COLOR: Record<Grade | 'penalty', string> = {
   perfect: colors.strong, good: colors.accent, hold: colors.free, miss: colors.danger, broken: colors.danger, penalty: colors.danger,
 }
@@ -67,7 +69,6 @@ export default function Game() {
   const clockOf = (p: { clock: () => Clock }): Clock => { const c = p.clock(); return { ...c, song: heard(c.song, latency.current) } }
   const [bests, setBests] = useState<Bests>({})
   const [trial, setTrial] = useState(true)
-  const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const [hud, setHud] = useState<Hud>({ score: 0, combo: 0, grade: null, seq: 0 })
   const [elapsed, setElapsed] = useState(0)
   const [progress, setProgress] = useState(0)
@@ -86,6 +87,18 @@ export default function Game() {
   const marks = useSharedValue<number[]>([])
   const presses = useSharedValue<number[]>(new Array(LANE_COUNT).fill(-99))
   const cursor = useSharedValue(0)
+  const clock = useSharedValue<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
+  const setClock = (c: Clock) => { clock.value = c }
+  const pressAt = useRef<number[]>(new Array(LANE_COUNT).fill(-99))
+  const press = (lane: number, at: number) => {
+    pressAt.current = pressAt.current.map((v, i) => (i === lane ? at : v))
+    presses.value = pressAt.current
+  }
+  const sent = useRef(new Uint8Array(0))
+  const resetMarks = (m: Uint8Array) => {
+    sent.current = Uint8Array.from(m)
+    marks.value = Array.from(m)
+  }
   const speedrun = level === 'speedrun'
 
   useEffect(() => {
@@ -105,7 +118,7 @@ export default function Game() {
   const score = useMemo(() => (data ? scoreOf(data) : null), [data])
   const taps = useMemo(() => (score ? buildTaps(gameEvents(score), level) : []), [score, level])
   const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i })) : taps), [taps, speedrun])
-  useEffect(() => { marks.value = new Array(taps.length).fill(0) }, [taps, marks])
+  useEffect(() => { resetMarks(new Uint8Array(taps.length)) }, [taps])
   const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
   const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && (!user || !trial)))
   const locked = closed(level)
@@ -129,7 +142,18 @@ export default function Game() {
   }
 
   const show = (marksOf: Uint8Array, next: Partial<Hud>, grade: Hud['grade']) => {
-    marks.value = Array.from(marksOf)
+    const changed: number[] = []
+    for (let i = 0; i < marksOf.length; i++) {
+      if (marksOf[i] === sent.current[i]) continue
+      sent.current[i] = marksOf[i]
+      changed.push(i, marksOf[i])
+    }
+    // Seules les tuiles qui changent passent au fil de l'interface, pas toute la liste à chaque toucher.
+    if (changed.length) marks.modify(all => {
+      'worklet'
+      for (let k = 0; k < changed.length; k += 2) all[changed[k]] = changed[k + 1]
+      return all
+    }, true)
     setHud(h => ({ ...h, ...next, grade: grade ?? h.grade, seq: grade ? h.seq + 1 : h.seq }))
   }
 
@@ -168,6 +192,7 @@ export default function Game() {
       }
       if (level === 'hard' && !subscribed) setTrial(false)
     }
+    p.cut()
     track('game_start')
     startedAt.current = Date.now()
     fingers.current.clear()
@@ -180,7 +205,7 @@ export default function Game() {
       game.current = null
       cursor.value = 0
       setElapsed(0)
-      marks.value = Array.from(s.marks)
+      resetMarks(s.marks)
       enter('play')
       return
     }
@@ -190,7 +215,7 @@ export default function Game() {
     else p.update(auto.hits, [])
     const g = new GameScore(taps, level)
     game.current = g
-    marks.value = Array.from(g.marks)
+    resetMarks(g.marks)
     const from = Math.min(0, taps[0].t - SPAN[level] - 0.6)
     opts.current = { from, loopStart: from, to: end, rate: 1, muted: [], metronome: false, loop: false }
     void play(from)
@@ -199,7 +224,7 @@ export default function Game() {
   const pause = useCallback(() => {
     const p = player.current
     if (!p || phaseRef.current !== 'play' || run.current) return
-    p.stop()
+    p.cut()
     setClock(clockOf(p))
     enter('paused')
   }, [])
@@ -221,7 +246,7 @@ export default function Game() {
       out = { level, score: time, stars, accuracy: 0, perfect: 0, good: 0, miss: 0, bestCombo: 0, mistakes: r.s.penalties, dead: false, newBest: false }
     } else if (g) {
       const p = player.current
-      p?.stop()
+      p?.cut()
       if (p) setClock(clockOf(p))
       if (!g.dead) g.expire(Infinity)
       out = { level, score: g.score, stars: g.stars(), accuracy: g.accuracy(), perfect: g.perfect, good: g.good, miss: g.miss,
@@ -240,6 +265,7 @@ export default function Game() {
 
   useEffect(() => {
     if (phase !== 'play') return
+    let ticks = 0
     const timer = setInterval(() => {
       if (phaseRef.current !== 'play') return
       const r = run.current
@@ -251,6 +277,7 @@ export default function Game() {
       const g = game.current
       if (!p || !g) return
       const now = heard(p.songTime(), latency.current)
+      if (++ticks % RESYNC_TICKS === 0) setClock(clockOf(p))
       setProgress(Math.round(Math.min(1, now / end) * 100) / 100)
       const out = g.expire(now)
       if (out.length) show(g.marks, { score: g.score, combo: g.combo }, out[out.length - 1].grade)
@@ -268,7 +295,7 @@ export default function Game() {
 
   const touchSpeedrun = (r: Run, lane: number) => {
     r.startMs ??= Date.now()
-    presses.value = presses.value.map((v, i) => (i === lane ? cursor.value : v))
+    press(lane, r.s.index)
     const tap = taps[r.s.index]
     if (r.s.touch(lane)) {
       sound(tap)
@@ -282,15 +309,16 @@ export default function Game() {
   const touchStart = (e: GestureResponderEvent) => {
     if (phaseRef.current !== 'play' || !stage.w) return
     const r = run.current
+    const lag = touchLag(e.nativeEvent.timestamp, performance.now())
     for (const point of e.nativeEvent.changedTouches) {
       const lane = laneAt(point.locationX)
       if (r) { touchSpeedrun(r, lane); continue }
       const p = player.current
       const g = game.current
       if (!p || !g) return
-      const now = heard(p.songTime(), latency.current)
+      const now = heard(p.songTime(), latency.current) - lag
       fingers.current.set(Number(point.identifier), lane)
-      presses.value = presses.value.map((v, i) => (i === lane ? now : v))
+      press(lane, now)
       const j = g.touch(lane, now)
       if (j) sound(taps[j.index])
       show(g.marks, { score: g.score, combo: g.combo }, j?.grade ?? null)
@@ -301,11 +329,12 @@ export default function Game() {
   const touchEnd = (e: GestureResponderEvent) => {
     const g = game.current
     const p = player.current
+    const lag = touchLag(e.nativeEvent.timestamp, performance.now())
     for (const point of e.nativeEvent.changedTouches) {
       const lane = fingers.current.get(Number(point.identifier))
       fingers.current.delete(Number(point.identifier))
       if (lane === undefined || !g || !p || phaseRef.current !== 'play') continue
-      const j = g.release(lane, heard(p.songTime(), latency.current))
+      const j = g.release(lane, heard(p.songTime(), latency.current) - lag)
       if (j) show(g.marks, { score: g.score, combo: g.combo }, j.grade)
       if (g.dead) void finish()
     }
@@ -544,7 +573,7 @@ export default function Game() {
             <Pressable accessibilityRole="button" onPress={start} style={({ pressed }) => [styles.secondary, { alignSelf: 'stretch', flex: 0 }, pressed && { opacity: 0.8 }]}>
               <Text style={styles.secondaryText}>{t('game.restart')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { player.current?.stop(); enter('menu') }} hitSlop={8} style={styles.seeAll}>
+            <Pressable accessibilityRole="button" onPress={() => { player.current?.cut(); enter('menu') }} hitSlop={8} style={styles.seeAll}>
               <Text style={styles.link}>{t('game.modes')}</Text>
             </Pressable>
           </View>

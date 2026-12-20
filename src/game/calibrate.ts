@@ -23,3 +23,15 @@ export function offsetFrom(clicks: number[], taps: number[]): number | null {
 
 /** Temps de jeu vu par l'élève : le son joué à `song` n'est entendu qu'après le retard réglé. */
 export const heard = (song: number, latencyMs: number | null) => song - (latencyMs ?? 0) / 1000
+
+const MAX_LAG_MS = 250
+
+/**
+ * Retard (s) entre le toucher et son traitement par le fil JS, d'après l'horodatage de l'événement : le jugement se fait
+ * à l'heure du doigt, pas à celle où le fil se libère. 0 si les deux horloges ne concordent pas.
+ */
+export function touchLag(eventMs: number | undefined, nowMs: number): number {
+  if (!eventMs) return 0
+  const lag = nowMs - eventMs
+  return lag > 0 && lag < MAX_LAG_MS ? lag / 1000 : 0
+}

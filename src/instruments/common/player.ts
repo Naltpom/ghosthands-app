@@ -1,5 +1,5 @@
 import { AudioContext, type AudioBuffer, type AudioBufferSourceNode, type GainNode } from 'react-native-audio-api'
-import { outputBus, tooLate } from '../../lib/audioOut'
+import { closeGate, openGate, outputBus, tooLate } from '../../lib/audioOut'
 import { countInTimes, type CountIn } from '../../lib/countin'
 import { firstAt } from '../../lib/practice'
 import type { Note } from './notes'
@@ -26,7 +26,7 @@ const LOOKAHEAD = 0.2
 const TICK_MS = 40
 const BACKING_GAIN = 0.45
 
-interface Voice { source: AudioBufferSourceNode; gain: GainNode; end: number }
+interface Voice { source: AudioBufferSourceNode; gain: GainNode; end: number; pitch: number; hit: boolean }
 
 /** Échantillon d'une case de la banque et la note où il sonne juste. */
 interface Sample { buffer: AudioBuffer; root: number }
@@ -51,7 +51,8 @@ async function decodeBank(ctx: AudioContext, bank: SampleBank): Promise<Sample[]
  */
 export class NotePlayer {
   private ctx = new AudioContext()
-  private out = outputBus(this.ctx)
+  private bus = outputBus(this.ctx)
+  private out = openGate(this.ctx, this.bus)
   private buffers: Sample[] = []
   private backingBuffers: Sample[] = []
   private click: AudioBuffer | null = null
@@ -136,11 +137,30 @@ export class NotePlayer {
     this.nextBeat = firstAt(beats.map(t => ({ t })), this.scheduledTo)
   }
 
-  /** Une note tout de suite (essai d'un son). */
+  /**
+   * Une note tout de suite (essai d'un son, toucher du jeu) : sans attente quand le contexte tourne déjà, et la même
+   * note frappée juste avant s'efface pour ne pas s'empiler.
+   */
   async hit(pitch: number, velocity: number, d = 0.6): Promise<void> {
-    await this.ctx.resume()
+    if (this.ctx.state !== 'running') await this.ctx.resume()
     const now = this.ctx.currentTime
-    this.voiceAt({ t: 0, d, pitch, velocity, part: '', backing: false, place: [] }, now, now + d)
+    this.voices = this.voices.filter(v => {
+      if (v.end <= now) return false
+      if (!v.hit || v.pitch !== pitch) return true
+      v.gain.gain.cancelScheduledValues(now)
+      v.gain.gain.setTargetAtTime(0, now, 0.02)
+      v.source.stop(now + 0.1)
+      return false
+    })
+    this.voiceAt({ t: 0, d, pitch, velocity, part: '', backing: false, place: [] }, now, now + d, true)
+  }
+
+  /** Coupe tout ce qui sonne ou est déjà programmé, lecture comprise (relance d'une partie). */
+  cut(): void {
+    this.stop()
+    closeGate(this.ctx, this.out)
+    this.out = openGate(this.ctx, this.bus)
+    this.voices = []
   }
 
   release(): void {
@@ -169,7 +189,7 @@ export class NotePlayer {
     this.voiceAt(n, start, Math.max(start + 0.05, this.at(this.endOf(n))))
   }
 
-  private voiceAt(n: Note, start: number, end: number): void {
+  private voiceAt(n: Note, start: number, end: number, hit = false): void {
     const bank = n.backing ? this.backing : this.bank
     const buffers = n.backing ? this.backingBuffers : this.buffers
     if (!buffers.length) return
@@ -185,7 +205,7 @@ export class NotePlayer {
     gain.connect(this.out)
     source.start(start)
     source.stop(end + bank.release)
-    this.voices.push({ source, gain, end: end + bank.release })
+    this.voices.push({ source, gain, end: end + bank.release, pitch: n.pitch, hit })
   }
 
   private tick(): void {
