@@ -9,17 +9,18 @@ import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } f
 import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
-import { loadSong, type SongSource } from '../../lib/songSource'
+import { loadTracks, type SongSource } from '../../lib/songSource'
 import { INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED } from '../../instruments'
 import type { PartMode } from '../../instruments/common/notes'
-import { changeSound, createPlayer, type Player } from '../../instruments/players'
+import { changeSound, createPlayer, trackPlayer } from '../../instruments/players'
 import { SOUNDS, soundOf } from '../../sounds/registry'
 import { PitchedStage } from '../../instruments/Stage'
-import { baseBpm, beatsPerBar, beatTimes, bpmAt, buildHits, clampPct, PCT_STEP, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
+import { baseBpm, beatsPerBar, beatTimes, bpmAt, clampPct, PCT_STEP, LIMBS, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
+import { scoreOf } from '../../game/events'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import type { Key } from '../../lib/i18n'
-import { styleOf } from '../../lib/prefs'
+import { chosenInstruments, styleOf } from '../../lib/prefs'
 import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
@@ -34,6 +35,8 @@ import { track } from '../../telemetry'
 import { useMeter } from '../../progress/useMeter'
 import { useWaitMode } from '../../hear/useWaitMode'
 import { noteName, targetsOf } from '../../hear/wait'
+import { Ensemble } from '../../orchestra/ensemble'
+import { TrackPills } from '../../orchestra/TrackPills'
 
 export default function Play() {
   const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: SongSource }>()
@@ -42,7 +45,11 @@ export default function Play() {
   const { t } = useT()
   const prefs = usePrefs()
   const insets = useSafeAreaInsets()
-  const [data, setData] = useState<SheetNotes | null>(null)
+  const [sheets, setSheets] = useState<SheetNotes[] | null>(null)
+  const [trackIdx, setTrackIdx] = useState(0)
+  const [backing, setBacking] = useState(true)
+  const [orchestra, setOrchestra] = useState(false)
+  const data = sheets?.[trackIdx] ?? null
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
   const [mode, setMode] = useState<string>('all')
@@ -56,7 +63,7 @@ export default function Play() {
   const [playing, setPlaying] = useState(false)
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
-  const player = useRef<Player | null>(null)
+  const player = useRef<Ensemble | null>(null)
   const meter = useMeter(data?.duration ?? 0, source ? undefined : Number(id), () => player.current?.songTime() ?? 0)
   const playingRef = useRef(false)
   playingRef.current = playing
@@ -74,24 +81,36 @@ export default function Play() {
 
   useEffect(() => {
     const label = (a: number, b: number) => t('compose.barsRange', { a, b })
-    const load = loadSong(id, source, playAll, label)
-    Promise.all([load, loadPrefs()]).then(([d, prefs]) => {
-      setData(d)
+    const load = loadTracks(id, source, playAll, label)
+    Promise.all([load, loadPrefs()]).then(([all, prefs]) => {
+      const mine = chosenInstruments(prefs)
+      const first = Math.max(0, all.findIndex(s => mine.includes(s.instrument)))
+      setSheets(all)
+      setTrackIdx(first)
       track('play_start')
-      setSound(d.sound ?? null)
+      setSound(all[first].sound ?? null)
       setPct(clampPct(prefs.tempo))
       setMetronome(prefs.metronome)
     }, () => setError(true))
   }, [id, source, playAll])
 
+  const parts = useMemo(() => {
+    const beats = sheets?.length ? beatTimes(sheets[0]) : []
+    return (sheets ?? []).map(s => {
+      const score = scoreOf(s)
+      const all = score.pitched ? partsFor(PITCHED[score.pitched], score.notes).modes[0].parts : LIMBS
+      return { sheet: s, ...score, beats, all }
+    })
+  }, [sheets])
+
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
   const pitched = isPitched(key) ? key : null
-  const notes = useMemo(() => (data && pitched ? PITCHED[pitched].notes(data.notes) : []), [data, pitched])
-  const hits = useMemo(() => (data && !pitched ? buildHits(data.notes) : []), [data, pitched])
+  const notes = parts[trackIdx]?.notes ?? []
+  const hits = parts[trackIdx]?.hits ?? []
   const modes: PartMode[] = useMemo(
     () => (pitched ? partsFor(PITCHED[pitched], notes).modes : MODES.map(m => ({ ...m, parts: limbsFor(m.id as Mode) }))), [pitched, notes])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
-  const beats = useMemo(() => (data ? beatTimes(data) : []), [data])
+  const beats = parts[trackIdx]?.beats ?? []
   const barLength = beatsPerBar(data?.time_signature)
   const base = data ? baseBpm(data) : 120
   const range = sectionIdx !== null && sections[sectionIdx] ? sections[sectionIdx] : { start: 0, end: data?.duration ?? 0 }
@@ -103,18 +122,39 @@ export default function Play() {
     pause: () => stop(), resume: t => void start(t) })
   const waitSeek = wait.seek
 
+
   useEffect(() => {
-    if (!data) return
-    const p = createPlayer(pitched, data, notes, hits, beats, sound)
+    if (!parts.length) return
+    const players = parts.length === 1
+      ? [createPlayer(parts[0].pitched, parts[0].sheet, parts[0].notes, parts[0].hits, parts[0].beats, parts[0].sheet.sound)]
+      : parts.map(x => trackPlayer(x.pitched, x.notes, x.hits, x.beats, x.sheet.sound))
+    const p = new Ensemble(players, trackIdx)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setError(true))
     return () => { p.release(); player.current = null }
-  }, [data, pitched, notes, hits, beats])
+  }, [parts])
 
   const pickSound = (next: string) => {
     setSound(next)
-    if (player.current) void changeSound(player.current, pitched, next)
+    if (player.current) void changeSound(player.current.leader, pitched, next)
+  }
+
+  const resume = useRef<number | null>(null)
+  const pickTrack = (i: number) => {
+    const p = player.current
+    if (!p || i === trackIdx) return
+    const at = p.songTime()
+    if (playingRef.current) { stop(); resume.current = at }
+    p.lead = i
+    p.seek(at)
+    setTrackIdx(i)
+    setMode('all')
+    setSound(parts[i].sheet.sound ?? null)
+  }
+  const toggleBacking = () => {
+    if (player.current) player.current.backing = !backing
+    setBacking(!backing)
   }
 
   const start = useCallback(async (from: number, nextPct = pct, lead = false) => {
@@ -158,7 +198,12 @@ export default function Play() {
     restartIfPlaying(next)
   }
 
-  useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome])
+  useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome, backing])
+  useEffect(() => {
+    const at = resume.current
+    resume.current = null
+    if (at !== null) void start(at)
+  }, [trackIdx])
 
   const pickSection = (i: number | null) => {
     stop()
@@ -270,6 +315,13 @@ export default function Play() {
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
   const shownPct = draftPct ?? pct
+  const shownTracks = orchestra ? parts.map((_, i) => i) : [trackIdx]
+  const trackPills = parts.length > 1 && (
+    <TrackPills instruments={parts.map(x => x.sheet.instrument)} current={trackIdx} onPick={pickTrack} actions={[
+      { icon: backing ? 'speaker' : 'speakerOff', label: t(backing ? 'orchestra.backingOn' : 'orchestra.backingOff'), onPress: toggleBacking },
+      { icon: 'columns', label: t('orchestra.view'), on: orchestra, onPress: () => setOrchestra(o => !o) },
+    ]} />
+  )
   const current = modes.find(m => m.id === mode)
   const modeLabel = current ? t(current.label, current.params) : t('mode.all')
   const summary = [
@@ -282,11 +334,24 @@ export default function Play() {
   const stageView = (
     <GestureDetector gesture={stageGesture}>
       <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        {stage.w > 0 && (pitched
-          ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold}
-              active={active} viewRate={pct / 100} width={stage.w} height={stage.h} look={styleOf(prefs, key)} />
-          : <Highway hits={hits} beats={beats} beatsPerBar={barLength} clock={clock} hold={hold} active={active as Limb[]}
-              viewRate={pct / 100} width={stage.w} height={stage.h} look={styleOf(prefs, 'batterie')} />)}
+        {stage.w > 0 && (
+          <View style={styles.columns}>
+            {shownTracks.map(i => {
+              const x = parts[i]
+              const w = Math.floor(stage.w / shownTracks.length)
+              const on = i === trackIdx ? active : x.all
+              return (
+                <View key={i} style={i === trackIdx || !orchestra ? null : styles.dim}>
+                  {x.pitched
+                    ? <PitchedStage instrument={x.pitched} data={x.sheet} notes={x.notes} beats={x.beats} beatsPerBar={barLength} clock={clock} hold={hold}
+                        active={on} viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, x.pitched)} />
+                    : <Highway hits={x.hits} beats={x.beats} beatsPerBar={barLength} clock={clock} hold={hold} active={on as Limb[]}
+                        viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, 'batterie')} />}
+                </View>
+              )
+            })}
+          </View>
+        )}
         {wait.status === 'on' && (
           <View style={styles.waitBox} pointerEvents="none" accessibilityLiveRegion="polite">
             {wait.waiting && <Text style={styles.waitText}>{wait.waiting.pitches.length ? t('wait.play', { notes: wait.waiting.pitches.map(noteName).join(' · ') }) : t('wait.hit')}</Text>}
@@ -320,6 +385,7 @@ export default function Play() {
       {!landscape && fullButton}
     </View>
   )
+  const top = <>{heading}{trackPills}</>
   const preview = !data.full && (
     <Pressable accessibilityRole="button" onPress={() => router.push('/pro?why=song')} style={styles.preview}>
       <Text style={styles.previewText} numberOfLines={landscape ? 2 : 1}>{t('play.preview', { s: Math.round(data.duration) })}</Text>
@@ -352,7 +418,7 @@ export default function Play() {
         <SafeAreaView edges={['left', 'right']} style={[styles.screen, styles.wide, { paddingBottom: PEEK_H + insets.bottom + 8 }]}>
           {stageView}
           <View style={styles.side}>
-            {heading}
+            {top}
             <View style={{ flex: 1 }} />
             {preview}
             <View style={styles.bar}>
@@ -364,7 +430,7 @@ export default function Play() {
         </SafeAreaView>
       ) : (
         <SafeAreaView edges={['top']} style={[styles.screen, { paddingBottom: PEEK_H + insets.bottom + 12 }]}>
-          {heading}
+          {top}
           {stageView}
           {preview}
           <View style={styles.bar}>
@@ -429,6 +495,8 @@ function orient(full: boolean): Promise<void> {
 }
 
 const styles = StyleSheet.create({
+  columns: { flex: 1, flexDirection: 'row' },
+  dim: { opacity: 0.55 },
   waitBox: { position: 'absolute', top: 12, alignSelf: 'center', alignItems: 'center', gap: 2, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(13,18,32,0.85)' },
   waitText: { color: colors.strong, fontSize: 18, fontWeight: '700' },
   root: { flex: 1, backgroundColor: colors.bg },

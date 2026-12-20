@@ -12,12 +12,16 @@ import {
 } from '../../lib/compose'
 import { deleteComposition, getComposition, saveComposition, shareComposition, unshareComposition } from '../../lib/compositions'
 import { handOf, isSharp, noteName, pitchWindow } from '../../instruments/compose'
-import { isPitched, PITCHED } from '../../instruments'
+import { INSTRUMENT_KEYS, INSTRUMENTS, isPitched, PITCHED } from '../../instruments'
 import type { Note } from '../../instruments/common/notes'
 import { NotePlayer } from '../../instruments/common/player'
 import { changeSound, editorPlayer, type Player } from '../../instruments/players'
+import { Ensemble } from '../../orchestra/ensemble'
+import { addTrack, mapTracks, MAX_TRACKS, removeTrack, setTrack, trackSheets, tracksOf } from '../../orchestra/tracks'
+import { scoreOf } from '../../game/events'
+import { TrackPills } from '../../orchestra/TrackPills'
 import { SOUNDS, soundOf, storedSound } from '../../sounds/registry'
-import { beatTimes, buildHits, LANES, LIMB_COLORS, type Hit } from '../../lib/practice'
+import { beatTimes, LANES, LIMB_COLORS, type Hit } from '../../lib/practice'
 import type { Key } from '../../lib/i18n'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
@@ -42,7 +46,7 @@ function feed(p: Player, events: Hit[] | Note[], beats: number[], to?: number): 
   else p.update(events as Hit[], beats, to)
 }
 
-const draftOf = (c: Draft): Draft => ({ instrument: c.instrument, sound: c.sound ?? null, title: c.title, bpm: c.bpm, beats_per_bar: c.beats_per_bar, steps_per_beat: c.steps_per_beat, bars: c.bars, notes: c.notes })
+const draftOf = (c: Draft): Draft => ({ instrument: c.instrument, sound: c.sound ?? null, title: c.title, bpm: c.bpm, beats_per_bar: c.beats_per_bar, steps_per_beat: c.steps_per_beat, bars: c.bars, notes: c.notes, tracks: c.tracks ?? [] })
 
 export default function Compose() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -66,8 +70,16 @@ export default function Compose() {
   const [taps, setTaps] = useState<number[]>([])
   const [, rerender] = useReducer((x: number) => x + 1, 0)
 
+  const [cur, setCur] = useState(0)
+  const [adding, setAdding] = useState(false)
   const docRef = useRef<Draft | null>(null)
   docRef.current = doc
+  const curRef = useRef(0)
+  const tracks = useMemo(() => (doc ? tracksOf(doc) : []), [doc])
+  /** La piste écrite ; `cur` peut dépasser un instant après une annulation qui retire une piste. */
+  const at = cur < tracks.length ? cur : 0
+  curRef.current = at
+  const track = tracks[at]
   const dynRef = useRef(dynamic)
   dynRef.current = dynamic
   const [tool, setTool] = useState<'note' | 'hand' | 'hold'>('note')
@@ -85,7 +97,7 @@ export default function Compose() {
   const past = useRef<Draft[]>([])
   const future = useRef<Draft[]>([])
   const paintMode = useRef<number | null>(null)
-  const player = useRef<Player | null>(null)
+  const player = useRef<Ensemble | null>(null)
   const playingRef = useRef(false)
   playingRef.current = playing
   const list = useRef<FlatList<{ bar: number; cells: Cell[]; held: string[]; sig: string }>>(null)
@@ -107,19 +119,28 @@ export default function Compose() {
     }, () => setError(true))
   }, [compId])
 
-  const key = doc?.instrument && isPitched(doc.instrument) ? doc.instrument : null
+  const key = track && isPitched(track.instrument) ? track.instrument : null
   const model = key ? PITCHED[key] : null
   const [low, setLow] = useState<number | null>(null)
   const pitches = useMemo(() => (model ? pitchWindow(model, low ?? model.start) : []), [model, low])
 
+  const instruments = tracks.map(x => x.instrument).join(',')
   useEffect(() => {
-    if (!doc) return
-    const p = editorPlayer(key, docRef.current?.sound)
+    const d = docRef.current
+    if (!d) return
+    const p = new Ensemble(tracksOf(d).map(x => editorPlayer(isPitched(x.instrument) ? x.instrument : null, x.sound)), curRef.current)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setReady(false))
-    return () => { p.release(); player.current = null }
-  }, [key, !doc])
+    return () => {
+      p.release()
+      player.current = null
+      live.value = false
+      playStep.value = -1
+      setPlaying(false)
+    }
+  }, [instruments])
+  useEffect(() => { if (cur >= tracks.length) setCur(0) }, [cur, tracks.length])
 
   const flush = useCallback(async () => {
     const d = docRef.current
@@ -170,10 +191,17 @@ export default function Compose() {
   }, [])
 
   const perBar = doc ? stepsPerBar(doc) : 16
-  const sheet = useMemo(() => (doc ? toSheetNotes(doc) : null), [doc])
-  const hits = useMemo<Hit[] | Note[]>(() => (sheet ? (model ? model.notes(sheet.notes) : buildHits(sheet.notes)) : []), [sheet, model])
-  const beats = useMemo(() => (sheet ? beatTimes(sheet) : []), [sheet])
-  const duration = sheet?.duration ?? 0
+  /** Coups (batterie) ou notes (instrument à hauteur) de chaque piste, pour son lecteur. */
+  const events = useMemo<(Hit[] | Note[])[]>(() => (doc ? trackSheets(doc).map(s => {
+    const score = scoreOf(s)
+    return score.pitched ? score.notes : score.hits
+  }) : []), [doc])
+  const grid = useMemo(() => (doc ? toSheetNotes({ ...doc, notes: [] }) : null), [doc?.bpm, doc?.bars, doc?.beats_per_bar, doc?.steps_per_beat])
+  const beats = useMemo(() => (grid ? beatTimes(grid) : []), [grid])
+  const duration = grid?.duration ?? 0
+  const feedAll = useCallback((p: Ensemble, to?: number) => {
+    p.players.forEach((x, i) => feed(x, events[i] ?? [], i === p.lead ? beats : [], to))
+  }, [events, beats])
 
   useFrameCallback(() => {
     'worklet'
@@ -194,14 +222,21 @@ export default function Compose() {
     const p = player.current
     const d = docRef.current
     if (!p || !d) return
-    feed(p, hits, beats)
+    feedAll(p)
     await p.play({ from, loopStart: 0, to: duration, rate: 1, muted: [], metronome, loop: true, gapless: true })
     syncClock(d)
     playedBpm.current = d.bpm * 10 + d.steps_per_beat
     live.value = true
     follow.current = true
     setPlaying(true)
-  }, [hits, beats, duration, metronome, syncClock, live])
+  }, [feedAll, duration, metronome, syncClock, live])
+
+  useEffect(() => {
+    const p = player.current
+    if (!p || p.lead === at) return
+    p.lead = at
+    if (playingRef.current) void start(p.songTime())
+  }, [at])
 
   const stop = useCallback(() => {
     player.current?.stop()
@@ -224,9 +259,9 @@ export default function Compose() {
       void start(0)
       return
     }
-    feed(p, hits, beats, duration)
+    feedAll(p, duration)
     syncClock(doc)
-  }, [hits, beats, duration])
+  }, [feedAll, duration])
 
   useEffect(() => { if (playingRef.current) void start(0) }, [metronome])
 
@@ -247,53 +282,56 @@ export default function Compose() {
 
   const on = useMemo<GridHandlers>(() => {
     const per = () => stepsPerBar(docRef.current!)
-    const audition = (lane: number, velocity: number) => {
+    const current = () => (docRef.current ? tracksOf(docRef.current)[curRef.current] : null)
+    const write = (notes: Cell[], record = true) => {
       const d = docRef.current
-      const pitched = !!d?.instrument && isPitched(d.instrument)
-      if (!playingRef.current) void player.current?.hit(pitched ? lane : LANE_PITCH[lane], velocity)
+      const t = current()
+      if (d && t && notes !== t.notes) change(setTrack(d, curRef.current, { ...t, notes }), record)
+    }
+    const audition = (lane: number, velocity: number) => {
+      const t = current()
+      if (t && !playingRef.current) void player.current?.leader.hit(isPitched(t.instrument) ? lane : LANE_PITCH[lane], velocity)
     }
     return {
       toggle: (step, lane) => {
-        const d = docRef.current
-        if (!d) return
-        const split = d.instrument && isPitched(d.instrument) ? PITCHED[d.instrument].split : 0
-        if (toolRef.current === 'hand' && split) return change({ ...d, notes: flipHand(d.notes, step, lane, split) })
-        if (toolRef.current === 'hold' && d.instrument && isPitched(d.instrument)) return change({ ...d, notes: holdTo(d.notes, step, lane) })
+        const t = current()
+        if (!t) return
+        const split = isPitched(t.instrument) ? PITCHED[t.instrument].split : 0
+        if (toolRef.current === 'hand' && split) return write(flipHand(t.notes, step, lane, split))
+        if (toolRef.current === 'hold' && isPitched(t.instrument)) return write(holdTo(t.notes, step, lane))
         const velocity = velocityOf(dynRef.current)
-        const notes = toggleCell(d.notes, step, lane, velocity)
-        if (notes.length >= d.notes.length) audition(lane, velocity)
-        change({ ...d, notes })
+        const notes = toggleCell(t.notes, step, lane, velocity)
+        if (notes.length >= t.notes.length) audition(lane, velocity)
+        write(notes)
       },
       paintStart: (step, lane) => {
-        const d = docRef.current
-        if (!d) return
+        const t = current()
+        if (!t) return
         const velocity = velocityOf(dynRef.current)
-        const here = d.notes.find(c => c[0] === step && c[1] === lane)
+        const here = t.notes.find(c => c[0] === step && c[1] === lane)
         paintMode.current = here && dynamicOf(here[2]) === dynRef.current ? null : velocity
         if (paintMode.current !== null) audition(lane, velocity)
-        change({ ...d, notes: paintCell(d.notes, step, lane, paintMode.current) })
+        write(paintCell(t.notes, step, lane, paintMode.current))
       },
       paint: (step, lane) => {
-        const d = docRef.current
-        if (!d) return
-        const notes = paintCell(d.notes, step, lane, paintMode.current)
-        if (notes !== d.notes) change({ ...d, notes }, false)
+        const t = current()
+        if (t) write(paintCell(t.notes, step, lane, paintMode.current), false)
       },
       select: bar => setSelected(bar),
       duplicate: bar => {
         const d = docRef.current
         if (!d || d.bars >= MAX_BARS) return
-        change({ ...d, bars: d.bars + 1, notes: duplicateBar(d.notes, bar, per()) })
+        change({ ...mapTracks(d, n => duplicateBar(n, bar, per())), bars: d.bars + 1 })
         setSelected(bar + 1)
       },
       clear: bar => {
-        const d = docRef.current
-        if (d) change({ ...d, notes: clearBar(d.notes, bar, per()) })
+        const t = current()
+        if (t) write(clearBar(t.notes, bar, per()))
       },
       remove: bar => {
         const d = docRef.current
         if (!d || d.bars <= 1) return
-        change({ ...d, bars: d.bars - 1, notes: deleteBar(d.notes, bar, per()) })
+        change({ ...mapTracks(d, n => deleteBar(n, bar, per())), bars: d.bars - 1 })
         setSelected(null)
       },
     }
@@ -316,19 +354,20 @@ export default function Compose() {
 
   const bars = useMemo(() => {
     if (!doc) return []
+    const notes = track?.notes ?? []
     const groups = Array.from({ length: doc.bars }, () => [] as Cell[])
     const holds = Array.from({ length: doc.bars }, () => [] as string[])
-    for (const c of doc.notes) {
+    for (const c of notes) {
       const b = Math.floor(c[0] / perBar)
       if (b < doc.bars) groups[b].push(c)
     }
-    for (const k of heldCells(doc.notes)) {
+    for (const k of heldCells(notes)) {
       const b = Math.floor(Number(k.split(':')[0]) / perBar)
       if (b < doc.bars) holds[b].push(k)
     }
     return groups.map((cells, bar) => ({ bar, cells, held: holds[bar],
       sig: `${doc.steps_per_beat}|${cells.map(c => c.join(',')).join(';')}|${holds[bar].join(';')}` }))
-  }, [doc?.notes, doc?.bars, doc?.steps_per_beat, perBar])
+  }, [track?.notes, doc?.bars, doc?.steps_per_beat, perBar])
 
   const laneList = useMemo<GridLane[]>(() => (model
     ? pitches.map(p => {
@@ -364,10 +403,30 @@ export default function Compose() {
   const h = barHeight(perBar)
   const instrument = key ?? 'batterie'
   const pickSound = (s: string) => {
-    change({ ...doc, sound: storedSound(instrument, s) }, false)
-    const p = player.current
+    change(setTrack(doc, at, { ...track, sound: storedSound(instrument, s) }), false)
+    const p = player.current?.leader
     if (p) void changeSound(p, key, s).then(() => p.hit(model ? model.start + 7 : 38, 96))
   }
+  const pickTrack = (i: number) => {
+    setCur(i)
+    setLow(null)
+    setTool('note')
+    setSelected(null)
+  }
+  const newTrack = (instrument: string) => {
+    setAdding(false)
+    change(addTrack(doc, instrument))
+    pickTrack(tracks.length)
+  }
+  const dropTrack = () => Alert.alert(t('orchestra.removeTitle', { name: t(INSTRUMENTS[instrument].label) }), t('orchestra.removeText'), [
+    { text: t('compose.cancel'), style: 'cancel' },
+    { text: t('compose.deleteOk'), style: 'destructive', onPress: () => {
+      change(removeTrack(doc, at))
+      pickTrack(Math.max(0, at - 1))
+    } },
+  ])
+  const canAdd = !readOnly && entitlement.pro && tracks.length < MAX_TRACKS
+  const hasNotes = tracks.some(x => x.notes.length > 0)
   const setBpm = (bpm: number) => change({ ...doc, bpm: Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, bpm))) }, false)
   const tap = () => {
     const now = Date.now()
@@ -405,6 +464,17 @@ export default function Compose() {
           </Pressable>
         )}
 
+        {(tracks.length > 1 || canAdd) && (
+          <TrackPills instruments={tracks.map(x => x.instrument)} current={at} onPick={pickTrack}
+            actions={canAdd ? [{ icon: 'plus', label: t('orchestra.add'), on: adding, onPress: () => setAdding(a => !a) }] : []} />
+        )}
+        {adding && (
+          <View style={styles.wrap} accessibilityLabel={t('orchestra.addTitle')}>
+            {INSTRUMENT_KEYS.map(k => (
+              <Button key={k} label={t(INSTRUMENTS[k].label)} kind="chip" icon={<Icon name={k} size={16} color={colors.text} />} onPress={() => newTrack(k)} />
+            ))}
+          </View>
+        )}
         {model && (
           <View style={styles.octaves}>
             <IconButton icon="undo" glyph="‹" label={t('compose.octaveDown')} disabled={pitches[0] <= model.range[0]}
@@ -418,7 +488,7 @@ export default function Compose() {
           <View style={{ width: BEAT_W }} />
           {colW > 0 && lanes.map((lane, i) => (
             <Pressable key={lane.value} accessibilityRole="button" accessibilityLabel={t('compose.hear', { name: lane.name })}
-              onPress={() => void player.current?.hit(model ? lane.value : LANE_PITCH[lane.value], 96)}
+              onPress={() => void player.current?.leader.hit(model ? lane.value : LANE_PITCH[lane.value], 96)}
               style={[styles.lane, { width: colW }, model && isSharp(lane.value) && styles.sharp]}>
               <View style={[styles.dot, { backgroundColor: lane.color }]} />
               <Text style={styles.laneText} numberOfLines={1} adjustsFontSizeToFit>
@@ -482,7 +552,7 @@ export default function Compose() {
                 <Text style={styles.label}>{t('sound.label')}</Text>
                 <View style={styles.wrap}>
                   {SOUNDS[instrument].map(s => (
-                    <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(instrument, doc.sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
+                    <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(instrument, track.sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
                   ))}
                 </View>
                 <Text style={styles.timeHint}>{t('compose.timeHint')}</Text>
@@ -504,7 +574,7 @@ export default function Compose() {
                 <View style={styles.segments}>
                   {TIME_SIGNATURES.map(n => (
                     <Button key={n} label={`${n}/4`} kind={doc.beats_per_bar === n ? 'chipOn' : 'chip'} style={styles.segment}
-                      onPress={() => n !== doc.beats_per_bar && change({ ...doc, beats_per_bar: n, notes: rebar(doc.notes, doc.steps_per_beat, doc.beats_per_bar, n) })} />
+                      onPress={() => n !== doc.beats_per_bar && change({ ...mapTracks(doc, notes => rebar(notes, doc.steps_per_beat, doc.beats_per_bar, n)), beats_per_bar: n })} />
                   ))}
                 </View>
               </View>
@@ -513,7 +583,7 @@ export default function Compose() {
                 <View style={styles.segments}>
                   {([[4, 'compose.sixteenths'], [3, 'compose.triplets']] as const).map(([spb, label]) => (
                     <Button key={spb} label={t(label)} kind={doc.steps_per_beat === spb ? 'chipOn' : 'chip'} style={styles.segment}
-                      onPress={() => spb !== doc.steps_per_beat && change({ ...doc, steps_per_beat: spb, notes: regrid(doc.notes, doc.steps_per_beat, spb) })} />
+                      onPress={() => spb !== doc.steps_per_beat && change({ ...mapTracks(doc, notes => regrid(notes, doc.steps_per_beat, spb)), steps_per_beat: spb })} />
                   ))}
                 </View>
               </View>
@@ -522,7 +592,7 @@ export default function Compose() {
         )}
         {readOnly && <View style={styles.card}><SwitchRow value={metronome} onChange={setMetronome} label={t('compose.metronome')} /></View>}
         <View style={styles.list}>
-          <ActionRow icon="play" label={t('compose.practice')} disabled={!doc.notes.length}
+          <ActionRow icon="play" label={t('compose.practice')} disabled={!hasNotes}
             onPress={() => void leave(() => router.push({ pathname: '/play/[id]', params: { id, source: 'mine' } }))} />
           {!readOnly && (
             <ActionRow icon="send" label={t('compose.suggestLabel')} detail={submitted ?? undefined} disabled={!doc.notes.length}
@@ -539,6 +609,7 @@ export default function Compose() {
           </ActionRow>
         </View>
         <View style={styles.list}>
+          {!readOnly && entitlement.pro && tracks.length > 1 && <ActionRow icon="trash" label={t('orchestra.remove')} danger onPress={dropTrack} />}
           <ActionRow icon="trash" label={t('compose.delete')} danger last onPress={confirmDelete} />
         </View>
       </Sheet>

@@ -13,7 +13,7 @@ import { colors, fonts } from '../../../ui/theme'
 
 /** Classement complet d'un morceau : un onglet par mode, le podium, les places 4 à 10, puis le joueur et ses voisins. */
 export default function GameBoard() {
-  const { id, level: start, title, source } = useLocalSearchParams<{ id: string; level?: Level; title?: string; source?: string }>()
+  const { id, level: start, title, source, track } = useLocalSearchParams<{ id: string; level?: Level; title?: string; source?: string; track?: string }>()
   const { user } = useSession()
   const { t } = useT()
   const [level, setLevel] = useState<Level>(start && LEVELS.includes(start) ? start : 'normal')
@@ -23,8 +23,8 @@ export default function GameBoard() {
   useEffect(() => {
     setBoard(null)
     setFailed(false)
-    getBoard(gameSong(id, source), level).then(setBoard, () => setFailed(true))
-  }, [id, source, level, user])
+    getBoard(gameSong(id, source, track), level).then(setBoard, () => setFailed(true))
+  }, [id, source, track, level, user])
 
   const podium = board?.top.slice(0, 3) ?? []
   const rows = board ? boardRows(board, 10).slice(podium.length) : []

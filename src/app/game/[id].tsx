@@ -21,7 +21,8 @@ import { createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
 import { refreshProgress, useProgress } from '../../progress/store'
-import { loadSong, type SongSource } from '../../lib/songSource'
+import { loadTracks, type SongSource } from '../../lib/songSource'
+import { TrackPills } from '../../orchestra/TrackPills'
 import { formatTime } from '../../lib/practice'
 import type { PlayOptions } from '../../lib/drums'
 import type { SheetNotes } from '../../lib/practice'
@@ -51,13 +52,15 @@ const GRADE_COLOR: Record<Grade | 'penalty', string> = {
 const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun']
 
 export default function Game() {
-  const { id, level: asked, source } = useLocalSearchParams<{ id: string; level?: string; source?: SongSource }>()
-  const song = useMemo(() => gameSong(id, source), [id, source])
-  const bestKey = song.kind === 'post' ? `post-${id}` : id
+  const { id, level: asked, source, track: askedTrack } = useLocalSearchParams<{ id: string; level?: string; source?: SongSource; track?: string }>()
+  const [trackIdx, setTrackIdx] = useState(Number(askedTrack) || 0)
+  const song = useMemo(() => gameSong(id, source, trackIdx), [id, source, trackIdx])
+  const bestKey = song.kind === 'post' ? `post-${id}${song.track ? `-${song.track}` : ''}` : id
   const { entitlement, user, signIn } = useSession()
   const subscribed = canPlayAll(entitlement)
   const { t } = useT()
-  const [data, setData] = useState<SheetNotes | null>(null)
+  const [sheets, setSheets] = useState<SheetNotes[] | null>(null)
+  const data = sheets?.[trackIdx] ?? null
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
   const [level, setLevel] = useState<Level>(LEVELS.includes(asked as Level) ? asked as Level : 'normal')
@@ -103,7 +106,10 @@ export default function Game() {
   const speedrun = level === 'speedrun'
 
   useEffect(() => {
-    loadSong(id, source === 'community' ? source : undefined, subscribed, (a, b) => t('compose.barsRange', { a, b })).then(setData, () => setError(true))
+    loadTracks(id, source === 'community' ? source : undefined, subscribed, (a, b) => t('compose.barsRange', { a, b })).then(all => {
+      setSheets(all)
+      setTrackIdx(i => (i < all.length ? i : 0))
+    }, () => setError(true))
     void loadBests().then(setBests)
   }, [id, source, subscribed])
 
@@ -378,6 +384,9 @@ export default function Game() {
           </Text>
           {help && <Text style={styles.help}>{t('game.intro')}</Text>}
         </View>
+        {sheets && sheets.length > 1 && (
+          <TrackPills instruments={sheets.map(s => s.instrument)} current={trackIdx} onPick={setTrackIdx} />
+        )}
         <View style={{ gap: 8 }} accessibilityRole="radiogroup">
           {LEVELS.map(l => {
             const on = l === level
@@ -518,7 +527,7 @@ export default function Game() {
                   t('score.message', { score, title: data.title, mode, url })).catch(() => {})
                 }} />
             )}
-            {!!user && data.full && r.score > 0 && (
+            {!!user && data.full && r.score > 0 && !song.track && (
               <Button label={t('challenge.button')} kind="ghost" icon={<Icon name="bolt" size={16} color={colors.accent} />}
                 onPress={() => router.push({ pathname: '/game/challenge', params: { ...songParams(song), level: r.level, title: data.title } })} />
             )}
