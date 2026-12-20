@@ -18,6 +18,8 @@ interface SessionValue {
   entitlement: Entitlement
   /** Offre personnelle en cours (48 h), ou null. */
   offer: Offer | null
+  /** Admin de music : le mode admin est proposé dans les réglages. */
+  admin: boolean
   dismissOffer: () => Promise<void>
   ready: boolean
   reload: () => Promise<void>
@@ -74,18 +76,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [entitlement, setEntitlement] = useState<Entitlement>(NONE)
   const [offer, setOffer] = useState<Offer | null>(null)
+  const [admin, setAdmin] = useState(false)
   const [ready, setReady] = useState(false)
 
-  const clear = useCallback(() => { setUser(null); setEntitlement(NONE); setOffer(null) }, [])
+  const clear = useCallback(() => { setUser(null); setEntitlement(NONE); setOffer(null); setAdmin(false) }, [])
 
   // Sans réseau, l'état connu est gardé : seule une session refusée (401) déconnecte.
   const reload = useCallback(async () => {
     try {
       if (!(await hasSession())) { clear(); return }
-      const me = await call<{ user: User; entitlement: Entitlement; offer?: Offer | null }>('/api/music/app/me')
+      const me = await call<{ user: User; entitlement: Entitlement; offer?: Offer | null; admin?: boolean }>('/api/music/app/me')
       setUser(me.user)
       setEntitlement(me.entitlement)
       setOffer(me.offer ?? null)
+      setAdmin(me.admin === true)
     } catch (e) {
       if ((e instanceof ApiError && e.status === 401) || !(await hasSession())) clear()
     } finally {
@@ -118,7 +122,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [reload])
 
   const value = useMemo<SessionValue>(() => ({
-    user, entitlement, offer, ready, reload,
+    user, entitlement, offer, admin, ready, reload,
     dismissOffer: async () => {
       setOffer(o => o && { ...o, dismissed: true })
       await call('/api/music/app/offer/dismiss', { method: 'POST' }).catch(() => {})
@@ -130,7 +134,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return !!signed
     },
     signOut: async () => { await apiSignOut(); clear() },
-  }), [user, entitlement, offer, ready, reload, clear])
+  }), [user, entitlement, offer, admin, ready, reload, clear])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
