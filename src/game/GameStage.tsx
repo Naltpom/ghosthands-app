@@ -1,8 +1,10 @@
 import { Canvas, createPicture, Picture } from '@shopify/react-native-skia'
-import { memo, useEffect, useMemo } from 'react'
+import { memo, useEffect } from 'react'
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import type { Clock } from '../instruments/common/useSongNow'
-import { drawGame, drawOver, drawUnder, makePaints } from './draw'
+import { scheduleOnRN } from 'react-native-worklets'
+import { reportError } from '../telemetry'
+import { drawGame } from './draw'
 import type { Tap } from './model'
 
 interface Props {
@@ -44,18 +46,21 @@ export const GameStage = memo(function GameStage({ taps, marks, presses, clock, 
     songNow.value = c.rate === 0 || Math.abs(target - guess) > SNAP ? target : guess + (target - guess) * SLEW
   })
 
-  const frame = { width, height, span }
-  const under = useMemo(() => createPicture(c => drawUnder(c, frame), { width, height }), [width, height, span])
-  const over = useMemo(() => createPicture(c => drawOver(c, frame), { width, height }), [width, height, span])
-  const paints = useMemo(makePaints, [])
-
+  const failed = useSharedValue(false)
   const picture = useDerivedValue(() => {
     'worklet'
-    return createPicture(canvas => drawGame(canvas, {
-      now: now.value, ts: times.value, ls: lanes.value, ms: marks.value, ds: lengths.value, maxD: maxD.value, pressed: presses.value,
-      span, width, height, under, over, paints,
-    }), { width, height })
-  }, [now, span, width, height, under, over, paints])
+    return createPicture(canvas => {
+      try {
+        drawGame(canvas, {
+          now: now.value, ts: times.value, ls: lanes.value, ms: marks.value, ds: lengths.value, maxD: maxD.value, pressed: presses.value,
+          span, width, height,
+        })
+      } catch (e) {
+        // Une erreur de dessin laisse l'écran vide sans planter : on la remonte une fois pour la voir dans Santé.
+        if (!failed.value) { failed.value = true; scheduleOnRN(reportError, `game draw: ${String(e)}`) }
+      }
+    }, { width, height })
+  }, [now, span, width, height])
 
   return (
     <Canvas style={{ width, height }} pointerEvents="none">
