@@ -5,8 +5,8 @@ import type { FeedAction, FeedCard, FeedPage, FeedTab, Liker } from './types.ts'
 
 const APP = '/api/music/app'
 
-export const getFeed = (tab: FeedTab, loaded: FeedCard[], installId: string, instrument?: string, level?: number | null) =>
-  call<FeedPage>(`${APP}/feed?${feedQuery(tab, loaded, installId, instrument, level)}`)
+export const getFeed = (tab: FeedTab, loaded: FeedCard[], installId: string, instruments: string[], level?: number | null) =>
+  call<FeedPage>(`${APP}/feed?${feedQuery(tab, loaded, installId, instruments, level)}`)
 
 export const sendEvents = (installId: string, events: { item: string; action: FeedAction; ms: number }[]) =>
   call<void>(`${APP}/feed/events`, { method: 'POST', body: JSON.stringify({ install_id: installId, events }) })
