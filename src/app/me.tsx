@@ -26,7 +26,7 @@ function Row({ label, onPress }: { label: string; onPress: () => void }) {
 /** Son compte, ouvert par l'avatar en haut à droite : profil, page publique, abonnement, réglages et pages Ghost Hands. */
 export default function Me() {
   const { t } = useT()
-  const { user, entitlement, signIn } = useSession()
+  const { user, entitlement, admin, signIn } = useSession()
   const [profile, setProfile] = useState<Profile | null>(null)
 
   useFocusEffect(useCallback(() => {
@@ -77,6 +77,7 @@ export default function Me() {
           {user && <Row label={t('home.saved')} onPress={() => router.push('/saved')} />}
           {user && <Row label={t('referral.title')} onPress={() => router.push('/invite')} />}
           {user && <Row label={t('push.title')} onPress={() => router.push('/settings/notifications')} />}
+          {admin && <Row label={t('admin.mode')} onPress={() => router.push('/(admin)/reports')} />}
         </View>
         <FollowLinks />
       </ScrollView>

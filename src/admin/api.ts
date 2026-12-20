@@ -1,4 +1,4 @@
-import { call } from '../lib/api'
+import { call, type Entitlement } from '../lib/api'
 import type { Draft } from '../lib/compose'
 import type { Motive, ReportKind } from '../social/types'
 
@@ -53,13 +53,24 @@ export const getMembers = (q: string) =>
 export const putMember = (id: number, body: { status?: Member['status']; gift?: { plan: GiftPlan | null; ends_at?: string | null } }) =>
   send<Member>('PUT', `/api/music/admin/members/${id}`, body)
 
+export interface MemberModeration {
+  entitlement: Entitlement
+  counts: { posts: number; comments: number; reports_open: number; reports: number; reports_made: number }
+}
+export const getMemberModeration = (id: number) => call<MemberModeration>(`${S}/members/${id}`)
+
 export type BetaStatus = 'pending' | 'invited'
 export interface BetaSignup {
   id: number; email: string; name: string; platform: 'android' | 'ios'; play_email: string | null; status: BetaStatus
   created_at: string | null; notified_at?: string | null; can_notify?: boolean
 }
-export const getBeta = (status: BetaStatus, offset: number) =>
-  call<Page<BetaSignup>>(`${A}/beta?status=${status}&offset=${offset}&limit=50`)
+export type BetaPlatform = BetaSignup['platform']
+export const getBeta = (o: { status: BetaStatus; platform?: BetaPlatform; q?: string }, offset: number) => {
+  const qs = new URLSearchParams({ status: o.status, offset: String(offset), limit: '50' })
+  if (o.platform) qs.set('platform', o.platform)
+  if (o.q) qs.set('q', o.q)
+  return call<Page<BetaSignup>>(`${A}/beta?${qs}`)
+}
 export const patchBeta = (id: number, status: BetaStatus) => send<BetaSignup>('PATCH', `${A}/beta/${id}`, { status })
 export const getPlayEmails = () => call<{ emails: string[] }>(`${A}/beta/play-emails`).then(d => d.emails)
 export interface BetaEmail { to: string; subject: string; text: string }

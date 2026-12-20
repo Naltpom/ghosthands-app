@@ -7,6 +7,7 @@ import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { colors } from '../ui/theme'
 import { getTodo, unlock, type Todo } from './api'
+import { rememberAdminMode } from './resume'
 import { ExitAdmin } from './ui'
 
 const TodoContext = createContext<{ todo: Todo | null; refresh: () => void }>({ todo: null, refresh: () => {} })
@@ -25,6 +26,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     })
   }, [])
   useEffect(refresh, [refresh])
+  useEffect(() => rememberAdminMode(true), [])
 
   if (state === 'open') return <TodoContext.Provider value={{ todo, refresh }}>{children}</TodoContext.Provider>
   return (

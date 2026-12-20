@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useState, type ReactElement } from 'react'
 import { Image, Text } from 'react-native'
 import { decideAppeal, getAppeals, getChecks, postCheck, type Appeal, type Check } from '../../admin/api'
@@ -25,6 +26,7 @@ function CheckCard({ c, done }: { c: Check; done: () => void }) {
       {!!g.image && <Image source={{ uri: imageUri(g.image) }} style={adminStyles.image} accessibilityLabel={g.title} />}
       <GroovePreview g={g} />
       <Actions>
+        <Button kind="chip" label={t('admin.listen')} onPress={() => router.push(`/play/${c.id}?source=community`)} />
         <Button kind="chipOn" label={t('admin.ok')} disabled={busy} onPress={() => void act('ok')} />
         <RemoveWith kind="post" label={t('admin.hide')} disabled={busy} onPick={m => void act('hide_post', m)} />
         {!!g.image && <RemoveWith kind="image" label={t('admin.hideImage')} disabled={busy} onPick={m => void act('hide_image', m)} />}

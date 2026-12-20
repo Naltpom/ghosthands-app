@@ -9,11 +9,12 @@ import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
 import { MOTIVES_BY_KIND, type Motive, type ReportKind } from '../social/types'
 import type { Page } from './api'
+import { rememberAdminMode } from './resume'
 
 export function ExitAdmin() {
   const { t } = useT()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('admin.exit')} hitSlop={8} onPress={() => router.dismissTo('/')}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('admin.exit')} hitSlop={8} onPress={() => { rememberAdminMode(false); router.dismissTo('/') }}
       style={({ pressed }) => [styles.exit, pressed && { opacity: 0.7 }]}>
       <Icon name="close" size={18} color={colors.text} />
       <Text style={styles.exitText}>{t('admin.exit')}</Text>

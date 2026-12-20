@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { AdminResume } from '../admin/resume'
 import { SessionProvider, useSession } from '../lib/session'
 import { PushBridge } from '../push/PushBridge'
 import { MoreSheetHost } from '../social/ui/MoreSheet'
@@ -59,6 +60,7 @@ export default function RootLayout() {
           <StatusBar style="light" />
           <PushBridge />
           <RootStack />
+          <AdminResume />
           <Gates />
           <MoreSheetHost />
           <UpdateBanner />

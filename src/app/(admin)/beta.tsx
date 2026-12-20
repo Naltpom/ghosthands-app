@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Text, TextInput, View, StyleSheet } from 'react-native'
-import { getBeta, getBetaEmail, getPlayEmails, patchBeta, sendBetaEmail, type BetaEmail, type BetaSignup, type BetaStatus } from '../../admin/api'
+import { getBeta, getBetaEmail, getPlayEmails, patchBeta, sendBetaEmail, type BetaEmail, type BetaPlatform, type BetaSignup, type BetaStatus } from '../../admin/api'
 import { useTodo } from '../../admin/AdminGate'
 import { Actions, AdminList, AdminScreen, adminStyles, Card, Failed, Segments, useAct, useAdminList, useDay } from '../../admin/ui'
 import { useT } from '../../lib/usePrefs'
@@ -54,9 +54,21 @@ export default function Beta() {
   const { t } = useT()
   const { todo } = useTodo()
   const [status, setStatus] = useState<BetaStatus>('pending')
+  const [platform, setPlatform] = useState<BetaPlatform | 'all'>('all')
+  const [q, setQ] = useState('')
+  const [query, setQuery] = useState('')
   const [note, setNote] = useState<string | null>(null)
-  const load = useCallback((offset: number) => getBeta(status, offset), [status])
+  const { busy, run } = useAct()
+  useEffect(() => { const id = setTimeout(() => setQuery(q.trim()), 350); return () => clearTimeout(id) }, [q])
+  const load = useCallback((offset: number) =>
+    getBeta({ status, platform: platform === 'all' ? undefined : platform, q: query || undefined }, offset), [status, platform, query])
   const list = useAdminList(load)
+  const { refresh } = useTodo()
+  const inviteAll = () => run(async () => {
+    for (const b of list.items ?? []) await patchBeta(b.id, 'invited')
+    void list.refresh()
+    refresh()
+  })
   const copy = async () => {
     const emails = await getPlayEmails().catch(() => null)
     if (!emails) { setNote(t('common.error')); return }
@@ -69,7 +81,16 @@ export default function Beta() {
         { key: 'pending', label: t('admin.pending') + (todo?.beta ? ` · ${todo.beta}` : '') },
         { key: 'invited', label: t('admin.invited') },
       ]} />
-      <Button kind="ghost" label={t('admin.copyPlay')} onPress={() => void copy()} />
+      <Segments value={platform} onChange={setPlatform} options={[
+        { key: 'all', label: t('admin.all') }, { key: 'android', label: 'Android' }, { key: 'ios', label: 'iPhone' },
+      ]} />
+      <Field label={t('admin.search')} value={q} onChangeText={setQ} />
+      <Actions>
+        {status === 'pending' && !!list.items?.length && (
+          <Button kind="chip" label={t('admin.inviteAll', { n: list.items.length })} disabled={busy} onPress={() => void inviteAll()} />
+        )}
+        <Button kind="chip" label={t('admin.copyPlay')} onPress={() => void copy()} />
+      </Actions>
       {note && <Text style={adminStyles.meta} accessibilityLiveRegion="polite">{note}</Text>}
     </View>
   )
