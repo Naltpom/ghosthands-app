@@ -3,7 +3,6 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { AudioRecorder } from 'react-native-audio-api'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { startRecording, stopRecording } from '../../create/recorder'
 import { startImport, type Page } from '../../imports/api'
 import { useImportJob } from '../../imports/useImportJob'
@@ -11,7 +10,7 @@ import { INSTRUMENTS } from '../../instruments'
 import { ApiError } from '../../lib/api'
 import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
-import { BackButton } from '../../ui/BackButton'
+import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors } from '../../ui/theme'
@@ -95,18 +94,17 @@ export default function ImportAudio() {
 
   if (job) {
     return (
-      <SafeAreaView style={[styles.screen, styles.center]}>
+      <SheetScreen style={[styles.screen, styles.center]}>
         <ActivityIndicator color={colors.accent} size="large" />
         <Text style={styles.status} accessibilityLiveRegion="polite">{t(job.status === 'queued' ? 'import.waiting' : 'audio.listening')}</Text>
         <Text style={styles.sub}>{job.title}</Text>
         <Button label={t('common.close')} kind="ghost" onPress={() => router.back()} />
-      </SafeAreaView>
+      </SheetScreen>
     )
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
+    <SheetScreen style={styles.screen}>
       <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('audio.title')}</Text>
@@ -150,12 +148,12 @@ export default function ImportAudio() {
       </ScrollView>
       <Button label={t(sending ? 'import.sending' : 'audio.go')} disabled={sending || !file || !!recorder} onPress={() => void send()}
         icon={sending ? <ActivityIndicator color={colors.bg} /> : undefined} />
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 12 },
+  screen: { gap: 12 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 16 },
   h1: { color: colors.strong, fontSize: 30, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 21 },

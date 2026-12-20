@@ -1,11 +1,11 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../lib/api'
 import { finishCode, pendingChallenge, verifyCode } from '../lib/twofa'
 import { codeFor, type CodeKind } from '../lib/twofaCode'
 import { useT } from '../lib/usePrefs'
+import { SheetScreen } from '../ui/SheetScreen'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { colors } from '../ui/theme'
@@ -48,8 +48,8 @@ export default function TwoFactor() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <TopBar title={t('twofa.title')} />
+    <SheetScreen style={styles.screen}>
+      <TopBar back={false} title={t('twofa.title')} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.text}>{t(kind === 'totp' ? 'twofa.totpText' : 'twofa.recoveryText')}</Text>
         <Field key={kind} label={t(kind === 'totp' ? 'twofa.code' : 'twofa.recoveryCode')} value={input} onChangeText={setInput} autoFocus
@@ -61,12 +61,12 @@ export default function TwoFactor() {
           <Text style={styles.link}>{t(kind === 'totp' ? 'twofa.useRecovery' : 'twofa.useTotp')}</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12, gap: 24 },
+  screen: { gap: 24 },
   content: { gap: 18, paddingBottom: 40 },
   text: { color: colors.text, fontSize: 16, lineHeight: 23 },
   link: { color: colors.accent, fontSize: 15, textAlign: 'center', paddingVertical: 8 },

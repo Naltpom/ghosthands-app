@@ -2,12 +2,11 @@ import * as AppleAuthentication from 'expo-apple-authentication'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { appleAvailable } from '../lib/apple'
 import { googleAvailable } from '../lib/google'
 import { useSession, type SignInMethod } from '../lib/session'
 import { useT } from '../lib/usePrefs'
-import { BackButton } from '../ui/BackButton'
+import { SheetScreen } from '../ui/SheetScreen'
 import { Button } from '../ui/Button'
 import { colors, fonts } from '../ui/theme'
 
@@ -25,8 +24,7 @@ export default function Welcome() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
+    <SheetScreen style={styles.screen}>
       <View style={{ flex: 1, justifyContent: 'center', gap: 28 }}>
         <View style={{ gap: 8 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('welcome.title')}</Text>
@@ -44,7 +42,7 @@ export default function Welcome() {
         <Button label={t('welcome.go')} kind={apple || googleAvailable ? 'ghost' : undefined} onPress={() => void go('email')} />
         <Button label={t('welcome.later')} kind="ghost" onPress={() => router.back()} />
       </View>
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
@@ -58,7 +56,7 @@ function AppleAuthenticationButton({ onPress }: { onPress: () => void }) {
 
 const styles = StyleSheet.create({
   apple: { height: 52 },
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 16 },
+  screen: { gap: 16 },
   h1: { color: colors.strong, fontSize: 32, lineHeight: 36, fontFamily: fonts.title, letterSpacing: -0.5 },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 22 },
   perk: { color: colors.text, fontSize: 16, lineHeight: 22 },

@@ -3,10 +3,10 @@ import { StyleSheet, Text, View } from 'react-native'
 import { BackButton } from './BackButton'
 import { colors } from './theme'
 
-export function TopBar({ title, children }: { title: string; children?: ReactNode }) {
+export function TopBar({ title, children, back = true }: { title: string; children?: ReactNode; back?: boolean }) {
   return (
     <View style={styles.bar}>
-      <BackButton />
+      {back && <BackButton />}
       <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>{title}</Text>
       {children}
     </View>

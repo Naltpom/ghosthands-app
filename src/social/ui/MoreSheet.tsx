@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import Animated, { SlideInDown } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icon'
+import { ModalSheet } from '../../ui/ModalSheet'
 import { colors, fonts } from '../../ui/theme'
 import { block, report } from '../api'
 import { MOTIVES_BY_KIND, type Motive, type ReportKind } from '../types'
@@ -36,7 +35,6 @@ function DangerButton({ label, disabled, onPress }: { label: string; disabled?: 
 /** Feuille « Plus » d'un contenu (supprimer, signaler avec un motif, bloquer), au style de l'app plutôt que l'alerte du système. */
 export function MoreSheetHost() {
   const { t } = useT()
-  const insets = useSafeAreaInsets()
   const [req, setReq] = useState<MoreRequest | null>(null)
   const [step, setStep] = useState<Step>('menu')
   const [motive, setMotive] = useState<Motive | null>(null)
@@ -137,29 +135,16 @@ export function MoreSheetHost() {
   }
 
   return (
-    <Modal visible={!!req} transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <Pressable style={styles.backdrop} accessibilityLabel={t('social.close')} onPress={close} />
-        {req && (
-          <Animated.View entering={SlideInDown.duration(220)} style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-            <View style={styles.handle} />
-            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bounces={false}>
-              {body}
-              {error && <Text style={[styles.error, styles.center]} accessibilityLiveRegion="polite">{t('common.error')}</Text>}
-            </ScrollView>
-          </Animated.View>
-        )}
-      </KeyboardAvoidingView>
-    </Modal>
+    <ModalSheet open={!!req} onClose={close}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bounces={false}>
+        {body}
+        {error && <Text style={[styles.error, styles.center]} accessibilityLiveRegion="polite">{t('common.error')}</Text>}
+      </ScrollView>
+    </ModalSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(2, 6, 12, 0.65)' },
-  sheet: { maxHeight: '88%', backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 20 },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 10, marginBottom: 14 },
   content: { gap: 12 },
   kicker: { color: colors.mute, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 },
   title: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },

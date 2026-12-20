@@ -2,7 +2,6 @@ import * as DocumentPicker from 'expo-document-picker'
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { midiDraft, readMidi, suggest, type MidiSong } from '../../create/midi'
 import { INSTRUMENT_KEYS, INSTRUMENTS, type InstrumentKey } from '../../instruments'
 import { ApiError } from '../../lib/api'
@@ -10,7 +9,7 @@ import { MAX_BARS } from '../../lib/compose'
 import { createComposition } from '../../lib/compositions'
 import type { Key } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
-import { BackButton } from '../../ui/BackButton'
+import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors } from '../../ui/theme'
@@ -74,8 +73,7 @@ export default function ImportMidi() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={{ alignItems: 'flex-end' }}><BackButton label={t('common.close')} glyph="×" /></View>
+    <SheetScreen style={styles.screen}>
       <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('midi.title')}</Text>
@@ -126,12 +124,12 @@ export default function ImportMidi() {
         <Button label={t(busy ? 'compose.creating' : 'midi.go')} disabled={busy || !draft?.notes.length} onPress={() => void create()}
           icon={busy ? <ActivityIndicator color={colors.bg} /> : undefined} />
       )}
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 12 },
+  screen: { gap: 12 },
   h1: { color: colors.strong, fontSize: 30, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 21 },
   group: { gap: 10 },
