@@ -1,4 +1,5 @@
 import { call } from '../lib/api'
+import { filePart } from '../lib/upload'
 
 export type ImportStatus = 'queued' | 'running' | 'done' | 'failed'
 export interface ScoreImport {
@@ -17,8 +18,7 @@ const BASE = '/api/music/app/imports'
 
 export function startImport(pages: Page[], title: string, instrument: string): Promise<ScoreImport> {
   const form = new FormData()
-  // Forme { uri, name, type } attendue par le FormData de React Native pour un fichier local.
-  for (const p of pages) form.append('files', { uri: p.uri, name: p.name, type: p.type } as unknown as Blob)
+  for (const p of pages) form.append('files', filePart(p.uri, p.name, p.type))
   form.append('title', title)
   form.append('instrument', instrument)
   return call<ScoreImport>(BASE, { method: 'POST', body: form })

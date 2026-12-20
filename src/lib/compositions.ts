@@ -1,4 +1,5 @@
 import { call } from './api'
+import { filePart } from './upload'
 import { CONSENT_TERMS, type CommunityGroove, type Composition, type CompositionSummary, type Draft, type SharedGroove, type Submission } from './compose'
 
 const BASE = '/api/music/app/compositions'
@@ -20,7 +21,7 @@ export type ImageSlot = 'image' | 'background'
 /** Image (carrée) ou fond (vertical) déjà recadrés par le sélecteur ; l'API les ré-encode. */
 export function setCompositionImage(id: number, uri: string, slot: ImageSlot = 'image'): Promise<string | null> {
   const body = new FormData()
-  body.append('file', { uri, name: `${slot}.jpg`, type: 'image/jpeg' } as unknown as Blob)
+  body.append('file', filePart(uri, `${slot}.jpg`, 'image/jpeg'))
   return call<Record<ImageSlot, string | null>>(`${BASE}/${id}/${slot}`, { method: 'PUT', body }).then(d => d[slot])
 }
 export const removeCompositionImage = (id: number, slot: ImageSlot = 'image') =>
