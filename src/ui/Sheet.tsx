@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { Icon } from './Icon'
 import { colors } from './theme'
 import { useT } from '../lib/usePrefs'
+import { SPRING } from './useDragClose'
 
 export const PEEK_H = 64
 
@@ -17,7 +18,6 @@ interface Props {
   bodyStyle?: StyleProp<ViewStyle>
 }
 
-const SPRING = { damping: 28, stiffness: 280, overshootClamping: true }
 
 /** Panneau fixé en bas : on voit son en-tête, on le tire vers le haut (ou on le touche) pour l'ouvrir, vers le bas pour le fermer. */
 export function Sheet({ title, summary, children, bodyStyle }: Props) {
@@ -60,7 +60,7 @@ export function Sheet({ title, summary, children, bodyStyle }: Props) {
   })
 
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - progress.value) * travel.value }] }))
-  const backdrop = useAnimatedStyle(() => ({ opacity: progress.value * 0.65 }))
+  const backdrop = useAnimatedStyle(() => ({ opacity: progress.value }))
   const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${180 * progress.value}deg` }] }))
 
   return (
@@ -92,7 +92,7 @@ export function Sheet({ title, summary, children, bodyStyle }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#02060C' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.card, borderTopLeftRadius: 24,
     borderTopRightRadius: 24, borderTopWidth: 1, borderColor: colors.line, elevation: 16 },
   head: { height: PEEK_H, justifyContent: 'center', gap: 6 },

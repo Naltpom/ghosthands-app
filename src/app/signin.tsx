@@ -1,7 +1,6 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError, type User } from '../lib/api'
 import { emailSignIn, finishEmail, forgotPassword, resendSignupCode, resetPassword, signUp, verifySignup } from '../lib/email'
 import { emailError, emailOk, PASSWORD_MIN } from '../lib/emailForm'
@@ -9,6 +8,7 @@ import type { Key } from '../lib/i18n'
 import type { SecondFactor } from '../lib/twofa'
 import { totpCode } from '../lib/twofaCode'
 import { useT } from '../lib/usePrefs'
+import { SheetScreen } from '../ui/SheetScreen'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { colors } from '../ui/theme'
@@ -77,8 +77,8 @@ export default function EmailSignIn() {
   const submit = () => { if (current.ready) void run(current.submit) }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <TopBar title={t(`email.${step}Title`)} />
+    <SheetScreen style={styles.screen}>
+      <TopBar back={false} title={t(`email.${step}Title`)} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {(step === 'verify' || step === 'reset' || step === 'forgot') &&
           <Text style={styles.text}>{t(step === 'forgot' ? 'email.forgotText' : 'email.codeSent', { email: mail })}</Text>}
@@ -110,7 +110,7 @@ export default function EmailSignIn() {
         })} />}
         {step !== 'signIn' && <Link label={t('email.backToSignIn')} onPress={() => goTo('signIn')} />}
       </ScrollView>
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
@@ -123,7 +123,7 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12, gap: 24 },
+  screen: { gap: 24 },
   content: { gap: 18, paddingBottom: 40 },
   text: { color: colors.text, fontSize: 16, lineHeight: 23 },
   link: { color: colors.accent, fontSize: 15, textAlign: 'center', paddingVertical: 8 },

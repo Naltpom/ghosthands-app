@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { gameSong, sendChallenge } from '../../game/api'
 import type { Level } from '../../game/model'
 import { ApiError } from '../../lib/api'
@@ -9,7 +8,7 @@ import { useT } from '../../lib/usePrefs'
 import { listFriends } from '../../social/api'
 import type { Author } from '../../social/types'
 import { track } from '../../telemetry'
-import { BackButton } from '../../ui/BackButton'
+import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors, fonts } from '../../ui/theme'
@@ -35,8 +34,7 @@ export default function ChallengeFriend() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <BackButton label={t('common.close')} glyph="×" />
+    <SheetScreen style={styles.screen}>
       <View style={{ gap: 6 }}>
         <Text style={styles.h1} accessibilityRole="header">{t('challenge.title')}</Text>
         <Text style={styles.sub}>{t('challenge.sub', { title: title ?? '', mode: t(`game.level.${level}`) })}</Text>
@@ -63,12 +61,12 @@ export default function ChallengeFriend() {
           )
         }} />
       )}
-    </SafeAreaView>
+    </SheetScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 16 },
+  screen: { gap: 16 },
   h1: { color: colors.strong, fontSize: 28, lineHeight: 32, fontFamily: fonts.title },
   sub: { color: colors.mute, fontSize: 14, lineHeight: 20 },
   note: { color: colors.text, backgroundColor: colors.line, borderRadius: 12, padding: 12, fontSize: 14 },

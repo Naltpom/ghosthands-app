@@ -3,11 +3,11 @@ import { Pressable, StyleSheet, Text } from 'react-native'
 import { colors } from './theme'
 import { useT } from '../lib/usePrefs'
 
-export function BackButton({ label, glyph = '‹' }: { label?: string; glyph?: string }) {
+export function BackButton() {
   const { t } = useT()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? t('common.back')} onPress={() => router.back()} style={styles.btn} hitSlop={8}>
-      <Text style={styles.glyph}>{glyph}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.btn} hitSlop={8}>
+      <Text style={styles.glyph}>‹</Text>
     </Pressable>
   )
 }
