@@ -30,7 +30,8 @@ export function AdOffer<T>({ reward, label, granted, onGranted }: {
     setBusy(true)
     setNote(null)
     try {
-      if (!(await showRewarded(reward, id, state.test))) return setNote(t('ads.notWatched'))
+      const watched = await showRewarded(reward, id, state.test)
+      if (watched !== 'earned') return setNote(t(watched === 'closed' ? 'ads.notWatched' : 'ads.unavailable'))
       if (state.test) await claimTestReward(customData(reward)).catch(() => {})
       const value = await waitFor(granted)
       if (value === null) setNote(t('ads.late'))
