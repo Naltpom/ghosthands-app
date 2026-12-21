@@ -39,6 +39,7 @@ export default function Submit() {
       setComp(c)
       setCredit(c.submission?.credit_name ?? user?.name ?? '')
       setLevel(c.submission?.level ?? c.level_auto)
+      setFriendsOnly(!!c.submission?.friends_only)
     }, () => setMessage(t('common.songError')))
   }, [id, user?.name, t])
 
