@@ -42,6 +42,8 @@ import { barAt } from '../../progress/passages'
 import { useMeter } from '../../progress/useMeter'
 import { useWaitMode } from '../../hear/useWaitMode'
 import { abStep, nextTempo, wrapped, type AB, type Span } from '../../practice/loop'
+import { gameSong } from '../../game/api'
+import { PlayItSheet } from '../../game/Promote'
 import { FREE_TAKE_SECONDS, useTake } from '../../practice/useTake'
 import { noteName, targetsOf } from '../../hear/wait'
 import { Ensemble } from '../../orchestra/ensemble'
@@ -74,6 +76,8 @@ export default function Play() {
   const stops = useRef(0)
   const take = useTake(`${source ?? 'sheet'}-${id}`, playAll, playAll ? null : FREE_TAKE_SECONDS)
   const [playing, setPlaying] = useState(false)
+  const [endOpen, setEndOpen] = useState(false)
+  const endShown = useRef(false)
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const player = useRef<Ensemble | null>(null)
@@ -133,6 +137,7 @@ export default function Play() {
   const range = useMemo(() => spanOf(ab, sectionIdx), [spanOf, ab, sectionIdx])
   const looping = range.loop
   const canLoop = playAll || !!data?.free_today
+  const gameable = !!data?.full && (!source || source === 'community')
   const active = useMemo(() => modes.find(m => m.id === mode)?.parts ?? modes[0].parts, [modes, mode])
   const targets = useMemo(() => targetsOf(pitched
     ? notes.filter(n => !n.backing && (active as string[]).includes(n.part)).map(n => ({ t: n.t, pitch: n.pitch }))
@@ -211,7 +216,16 @@ export default function Play() {
     const p = player.current
     let last = p?.songTime() ?? 0
     const watch = setInterval(() => {
-      if (p && !p.playing) { meter.stop(p.songTime()); setPlaying(false); setClock(p.clock()); return }
+      if (p && !p.playing) {
+        meter.stop(p.songTime())
+        setPlaying(false)
+        setClock(p.clock())
+        if (!endShown.current && !looping && !fullRef.current && p.songTime() >= range.end - 0.5) {
+          endShown.current = true
+          setEndOpen(true)
+        }
+        return
+      }
       const now = p?.songTime() ?? 0
       if (autoTempo && canLoop && looping && wrapped(last, now, range.start)) {
         const next = nextTempo(pct, stops.current)
@@ -221,7 +235,7 @@ export default function Play() {
       last = now
     }, 250)
     return () => clearInterval(watch)
-  }, [playing, meter, autoTempo, canLoop, looping, range.start, pct, start])
+  }, [playing, meter, autoTempo, canLoop, looping, range.start, range.end, pct, start])
 
   const markAb = () => {
     if (!canLoop) { router.push('/pro?why=practice'); return }
@@ -561,6 +575,7 @@ export default function Play() {
           )}
         </View>
       </Sheet>
+      {gameable && <PlayItSheet song={gameSong(id, source, trackIdx)} open={endOpen} onClose={() => setEndOpen(false)} />}
     </View>
   )
 }

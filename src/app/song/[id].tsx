@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { FavoriteButton } from '../../favorites/FavoriteButton'
+import { BoardLink, GameButton, openGame } from '../../game/Promote'
 import { fetchNotes } from '../../lib/catalog'
 import { notesCover } from '../../lib/cover'
 import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
@@ -11,7 +12,6 @@ import { useSession } from '../../lib/session'
 import { AlsoOn } from '../../ui/AlsoOn'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
-import { Icon } from '../../ui/Icon'
 import { SongThumb } from '../../ui/SongThumb'
 import { colors, fonts } from '../../ui/theme'
 import { countByPart, INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED, type Part } from '../../instruments'
@@ -60,6 +60,7 @@ export default function Song() {
     const start = sections.length > 1 && sections[1].start + span <= data.duration ? sections[1].start : 0
     return notesCover(data.notes, !isPitched(key), start, span)
   }, [data, key, sections])
+  const song = useMemo(() => ({ kind: 'sheet' as const, id: Number(id) }), [id])
   const hits = parts.reduce((n, p) => n + p.count, 0)
 
   return (
@@ -137,15 +138,13 @@ export default function Song() {
                 </ScrollView>
               </View>
             )}
+            <BoardLink song={song} title={data.title} />
             {!!data.piece_slug && <Versions piece={data.piece_slug} />}
           </ScrollView>
           <View style={{ gap: 10 }}>
             {!data.full && <Button label={t('song.unlock')} kind="ghost" onPress={() => router.push('/pro?why=song')} />}
             <View style={styles.actions}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('game.open')} onPress={() => router.push({ pathname: '/game/[id]', params: { id } })}
-                style={({ pressed }) => [styles.game, pressed && { opacity: 0.75 }]}>
-                <Icon name="gamepad" size={26} color={colors.text} />
-              </Pressable>
+              <GameButton onPress={() => openGame(song)} />
               <Button label={t('song.practice')} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/play/[id]', params: { id } })} />
             </View>
           </View>
@@ -174,7 +173,6 @@ const styles = StyleSheet.create({
   preview: { borderRadius: 12, borderWidth: 1, borderColor: colors.accent, padding: 14 },
   previewText: { color: colors.accent, fontSize: 14 },
   actions: { flexDirection: 'row', gap: 10 },
-  game: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   section: { height: 56, borderRadius: 10, backgroundColor: colors.raised, paddingHorizontal: 10, justifyContent: 'center' },
   sectionName: { color: colors.text, fontSize: 13, fontWeight: '600' },
   sectionTime: { color: colors.mute, fontSize: 12 },

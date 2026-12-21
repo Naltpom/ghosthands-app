@@ -35,3 +35,11 @@ export function boardRows(board: Board, head: number): BoardRow[] {
 export function formatScore(level: Level, score: number): string {
   return level === 'speedrun' ? `${(score / 1000).toFixed(2)} s` : score.toLocaleString()
 }
+
+/** Résumé d'un classement : le premier et le meilleur score du compte, null quand personne n'a encore joué. */
+export function boardSummary(board: Board): { leader: { handle: string; score: string } | null; best: string | null } | null {
+  const first = board.top[0]
+  if (!first) return null
+  const leader = first.handle && !first.mine ? { handle: first.handle, score: formatScore(board.level, first.score) } : null
+  return { leader, best: board.me ? formatScore(board.level, board.me.score) : null }
+}

@@ -1,3 +1,4 @@
+import { BoardLink, openGame } from '../../game/Promote'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -48,7 +49,7 @@ export default function CommunitySong() {
         make={() => postFull(post)} />}
       action={<FavoriteButton kind="post" id={post.id} />}
       practice={() => (post.playable ? router.push({ pathname: '/play/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}
-      game={() => (post.playable ? router.push({ pathname: '/game/[id]', params: { id, source: 'community' } }) : router.push('/pro?why=song'))}>
+      game={() => (post.playable ? openGame({ kind: 'post', id: post.id }) : router.push('/pro?why=song'))}>
       <View style={styles.row}>
         {author && (
           <Pressable accessibilityRole="link" onPress={() => router.push(`/u/${author.handle}`)} style={{ flex: 1 }}>
@@ -96,6 +97,7 @@ export default function CommunitySong() {
         <Button label={t('social.sendToFriend')} kind="chip" icon={<Icon name="send" size={16} color={colors.text} />}
           onPress={() => router.push({ pathname: '/send/[id]', params: { id: String(post.id) } })} />
       </View>
+      {post.playable && <BoardLink song={{ kind: 'post', id: post.id }} title={post.title} />}
       {post.mine && <PostStats id={post.id} />}
       <Comments postId={post.id} onCount={d => setPost(p => (p ? { ...p, comments: p.comments + d } : p))} />
     </GrooveDetail>
