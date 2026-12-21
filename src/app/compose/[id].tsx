@@ -21,6 +21,7 @@ import { beatTimes, buildHits, LANES, LIMB_COLORS, type Hit } from '../../lib/pr
 import type { Key } from '../../lib/i18n'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
+import { exportMidi } from '../../create/exportMidi'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { BEAT_W, barHeight, GridBar, type GridHandlers, type GridLane } from '../../ui/GridBar'
@@ -530,7 +531,7 @@ export default function Compose() {
             <ActionRow icon="send" label={t('compose.suggestLabel')} detail={submitted ?? undefined} disabled={!doc.notes.length}
               onPress={() => void leave(() => router.push({ pathname: '/compose/submit', params: { id } }))} />
           )}
-          <ActionRow icon="share" label={t('share.share')} last
+          <ActionRow icon="share" label={t('share.share')}
             onPress={() => void leave(async () => {
               const url = shareUrl ?? await shareComposition(compId).catch(e => {
                 if (e instanceof ApiError && e.status === 403) router.push(shareLimit(e) ? '/pro?why=share' : '/pro?why=import')
@@ -542,6 +543,9 @@ export default function Compose() {
             })}>
             {shareUrl && <Button label={t('share.stop')} kind="chip" onPress={() => void unshareComposition(compId).then(() => setShareUrl(null), () => {})} />}
           </ActionRow>
+          <ActionRow icon={entitlement.pro ? 'note' : 'lock'} label={t('compose.exportMidi')} detail={entitlement.pro ? undefined : t('compose.exportMidiPro')}
+            disabled={!doc.notes.length} last
+            onPress={() => (entitlement.pro ? void exportMidi(doc).catch(() => Alert.alert(t('common.error'))) : router.push('/pro?why=midi'))} />
         </View>
         <View style={styles.list}>
           <ActionRow icon="trash" label={t('compose.delete')} danger last onPress={confirmDelete} />
@@ -614,7 +618,7 @@ const styles = StyleSheet.create({
   actionDetail: { color: colors.mute, fontSize: 12 },
 })
 
-interface ActionProps { icon: 'play' | 'send' | 'share' | 'trash'; label: string; detail?: string; danger?: boolean; disabled?: boolean; last?: boolean
+interface ActionProps { icon: 'play' | 'send' | 'share' | 'trash' | 'note' | 'lock'; label: string; detail?: string; danger?: boolean; disabled?: boolean; last?: boolean
   onPress: () => void; children?: ReactNode }
 
 function ActionRow({ icon, label, detail, danger, disabled, last, onPress, children }: ActionProps) {

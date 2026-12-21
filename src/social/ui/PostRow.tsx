@@ -31,6 +31,7 @@ export function PostRow({ post, onChange }: { post: Post; onChange: (patch: Part
         <View style={styles.titleLine}>
           {!post.playable && <Icon name="lock" size={14} color={colors.mute} />}
           <Text style={styles.title} numberOfLines={1}>{post.title}</Text>
+          {post.friends_only && <Text style={styles.friends}>{t('social.friendsOnly')}</Text>}
         </View>
         <Text style={styles.sub} numberOfLines={1}>{sub}</Text>
         <DifficultyBars level={post.level} />
@@ -51,4 +52,5 @@ const styles = StyleSheet.create({
   title: { color: colors.strong, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   sub: { color: colors.mute, fontSize: 13 },
   picked: { color: colors.free, fontSize: 12, fontWeight: '700', marginTop: 2 },
+  friends: { color: colors.mute, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
 })

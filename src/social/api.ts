@@ -1,6 +1,6 @@
 import { call } from '../lib/api.ts'
 import { qs as q } from '../lib/qs.ts'
-import type { Comment, Conversation, Friends, Inbox, Page, Post, Profile, PublicProfile, ReportKind, Author, Motive, Sanction } from './types.ts'
+import type { Comment, Conversation, Friends, Inbox, Page, Post, Profile, PublicProfile, ReportKind, Author, Motive, Sanction, PostStats } from './types.ts'
 
 const APP = '/api/music/app'
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -12,6 +12,7 @@ export interface PostFilter { sort?: Sort; piece?: string; author?: string; inst
 export const listPosts = (f: PostFilter, offset = 0) =>
   call<Page<Post>>(`${APP}/community?${q({ sort: f.sort ?? 'top', piece: f.piece, author: f.author, instrument: f.instrument, level: f.level ?? undefined, offset })}`)
 export const getPost = (id: number) => call<Post>(`${APP}/community/${id}`)
+export const getPostStats = (id: number) => call<PostStats>(`${APP}/community/${id}/stats`)
 export const hallOfFame = (offset = 0) => call<Page<Post>>(`${APP}/hall-of-fame?offset=${offset}`)
 export const setPiece = (id: number, slug: string | null) => call<Post>(`${APP}/community/${id}/piece`, json('PUT', { piece_slug: slug }))
 
