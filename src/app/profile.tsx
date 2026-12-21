@@ -5,8 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
-import { listBlocks, listPosts, myProfile, saveProfile, unblock } from '../social/api'
-import type { Author, Post } from '../social/types'
+import { listBlocks, myProfile, saveProfile, unblock } from '../social/api'
+import type { Author } from '../social/types'
 import { BackButton } from '../ui/BackButton'
 import { Button } from '../ui/Button'
 import { colors } from '../ui/theme'
@@ -22,8 +22,6 @@ export default function EditProfile() {
   const [name, setName] = useState('')
   const [bio, setBio] = useState('')
   const [requests, setRequests] = useState(true)
-  const [free, setFree] = useState<number | null>(null)
-  const [songs, setSongs] = useState<Post[]>([])
   const [blocked, setBlocked] = useState<Author[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -34,8 +32,7 @@ export default function EditProfile() {
       const p = await myProfile().catch(() => null)
       if (p) {
         setHandle(p.handle); setName(p.display_name === p.handle ? '' : p.display_name); setBio(p.bio)
-        setRequests(p.allow_requests); setFree(p.free_submission_id)
-        listPosts({ sort: 'new', author: p.handle }).then(d => setSongs(d.items.filter(x => x.mine)), () => {})
+        setRequests(p.allow_requests)
       }
       listBlocks().then(setBlocked, () => {})
       setReady(true)
@@ -48,7 +45,7 @@ export default function EditProfile() {
     setBusy(true)
     setMessage(null)
     try {
-      await saveProfile({ handle: clean, display_name: name, bio, allow_requests: requests, free_submission_id: free })
+      await saveProfile({ handle: clean, display_name: name, bio, allow_requests: requests })
       setMessage(t('profile.saved'))
     } catch (e) {
       setMessage(t(e instanceof ApiError && e.status === 409 ? 'profile.handleTaken' : e instanceof ApiError && e.status === 422 ? 'profile.handleInvalid' : 'common.error'))
@@ -76,15 +73,6 @@ export default function EditProfile() {
           <Text style={[styles.text, { flex: 1 }]}>{t('profile.requests')}</Text>
           <Switch value={requests} onValueChange={setRequests} accessibilityLabel={t('profile.requests')} />
         </View>
-        {songs.length > 1 && (
-          <Field label={t('profile.free')}>
-            <Text style={styles.sub}>{t('profile.freeHint')}</Text>
-            <View style={styles.chips}>
-              <Button label={t('profile.freeOldest')} kind={free === null ? 'chipOn' : 'chip'} onPress={() => setFree(null)} />
-              {songs.map(s => <Button key={s.id} label={s.title} kind={free === s.id ? 'chipOn' : 'chip'} onPress={() => setFree(s.id)} />)}
-            </View>
-          </Field>
-        )}
         {message && <Text style={styles.text} accessibilityRole="alert">{message}</Text>}
         <Button label={busy ? t('common.wait') : t('profile.save')} disabled={busy} onPress={() => void save()} />
         {blocked.length > 0 && (
@@ -118,5 +106,4 @@ const styles = StyleSheet.create({
   link: { color: colors.accent, textDecorationLine: 'underline' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, color: colors.text, paddingHorizontal: 14, fontSize: 15 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 })

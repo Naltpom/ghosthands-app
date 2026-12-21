@@ -40,7 +40,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: icon('home') }} />
       <Tabs.Screen name="library" options={{ title: t('tabs.library'), tabBarIcon: icon('library') }} />
       <Tabs.Screen name="create" listeners={{ tabPress: e => {
-        if (!signedIn) { e.preventDefault(); router.push('/welcome') } else if (!entitlement.pro) router.push('/pro?why=create')
+        if (!signedIn) { e.preventDefault(); router.push('/welcome') }
       } }} options={{
         title: t('tabs.create'),
         tabBarIcon: () => <View style={styles.create}><Icon name="plus" size={18} color={colors.bg} /></View>,
