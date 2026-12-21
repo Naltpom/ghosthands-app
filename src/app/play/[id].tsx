@@ -31,6 +31,9 @@ import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 import { track } from '../../telemetry'
+import { localDay } from '../../progress/meter'
+import { recordMiss } from '../../progress/misses'
+import { barAt } from '../../progress/passages'
 import { useMeter } from '../../progress/useMeter'
 import { useWaitMode } from '../../hear/useWaitMode'
 import { abStep, nextTempo, wrapped, type AB } from '../../practice/loop'
@@ -109,7 +112,12 @@ export default function Play() {
     ? notes.filter(n => !n.backing && (active as string[]).includes(n.part)).map(n => ({ t: n.t, pitch: n.pitch }))
     : hits.filter(h => (active as string[]).includes(h.limb)).map(h => ({ t: h.t, pitch: null }))), [pitched, notes, hits, active])
   const wait = useWaitMode({ enabled: waitOn, targets, playing, songTime: () => player.current?.songTime() ?? 0,
-    pause: () => { stops.current += 1; stop() }, resume: t => void start(t) })
+    pause: () => {
+      stops.current += 1
+      const at = player.current?.songTime() ?? 0
+      if (!source && data) recordMiss({ song: Number(id), title: data.title, bar: barAt(beats, beatsPerBar(data.time_signature), at), day: localDay() })
+      stop()
+    }, resume: t => void start(t) })
   const waitSeek = wait.seek
 
   useEffect(() => {

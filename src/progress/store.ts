@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { getProgress, type Progress } from './api'
+import { clearMisses } from './misses'
 
 let current: Progress | null = null
 const listeners = new Set<() => void>()
@@ -25,4 +26,4 @@ export function refreshProgress(): Promise<void> {
   return pending
 }
 export const patchProgress = (patch: Partial<Progress>) => { if (current) set({ ...current, ...patch }) }
-export const clearProgress = () => { gen++; pending = null; set(null) }
+export const clearProgress = () => { gen++; pending = null; set(null); clearMisses() }

@@ -84,6 +84,11 @@ export const gameEn = {
   'latency.row': 'Delay between sound and taps in the game',
   'latency.gameHint': 'Wireless headphones? Sync the audio first',
   'latency.gameValue': 'Audio sync: {ms} ms · change',
+  'season.title': 'Season of the month',
+  'season.how': 'Your best stars this month on every song add up. The board starts over on the 1st, and the top 10 keep a badge.',
+  'season.me': 'You: #{rank} · {n} stars',
+  'season.open': 'Season of the month',
+  'season.badge': 'Top {rank} · {mode} · {month}',
 }
 
 export const gameFr: Record<keyof typeof gameEn, string> = {
@@ -172,4 +177,9 @@ export const gameFr: Record<keyof typeof gameEn, string> = {
   'latency.row': 'Retard entre le son et les touchers dans le jeu',
   'latency.gameHint': 'Écouteurs sans fil ? Synchronisez d’abord le son',
   'latency.gameValue': 'Synchro du son : {ms} ms · modifier',
+  'season.title': 'Saison du mois',
+  'season.how': 'Vos meilleures étoiles du mois sur chaque morceau s’additionnent. Le classement repart le 1er, et le top 10 garde un badge.',
+  'season.me': 'Vous : {rank}e · {n} étoiles',
+  'season.open': 'Saison du mois',
+  'season.badge': 'Top {rank} · {mode} · {month}',
 }
