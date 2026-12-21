@@ -9,6 +9,7 @@ import { askCode, type SecondFactor } from './twofa'
 import { translator } from './i18n'
 import type { Offer } from './offer'
 import { currentLang } from './usePrefs'
+import { clearMisses } from '../progress/misses'
 import { track } from '../telemetry'
 
 export type SignInMethod = 'apple' | 'google' | 'email'
@@ -79,7 +80,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState(false)
   const [ready, setReady] = useState(false)
 
-  const clear = useCallback(() => { setUser(null); setEntitlement(NONE); setOffer(null); setAdmin(false) }, [])
+  const clear = useCallback(() => { setUser(null); setEntitlement(NONE); setOffer(null); setAdmin(false); clearMisses() }, [])
 
   // Sans réseau, l'état connu est gardé : seule une session refusée (401) déconnecte.
   const reload = useCallback(async () => {

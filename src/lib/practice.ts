@@ -13,6 +13,8 @@ export interface SheetNotes {
   instrument: string
   duration: number
   full_duration?: number
+  /** Morceau offert du jour : entier pour tous aujourd'hui. */
+  free_today?: boolean
   bpm: number | null
   time_signature?: string
   sections?: [number, string][]

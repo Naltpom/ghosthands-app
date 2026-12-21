@@ -1,3 +1,4 @@
+import type { Level } from '../game/model'
 import type { Ring } from '../progress/api'
 import type { CommunityGroove } from '../lib/compose.ts'
 import type { Video } from '../lib/practice.ts'
@@ -26,7 +27,10 @@ export interface Profile extends Author {
 }
 
 export type Relation = 'self' | 'none' | 'friends' | 'incoming' | 'outgoing'
-export interface PublicProfile extends Author { bio: string; posts: number; relation: Relation | null; can_message?: boolean; latest: Post[] }
+export interface SeasonBadge { month: string; rank: number; level: Level }
+export interface PublicProfile extends Author {
+  bio: string; posts: number; relation: Relation | null; can_message?: boolean; latest: Post[]; season_badge?: SeasonBadge | null
+}
 
 export interface Comment { id: number; body: string; author: Author; created_at: string; mine: boolean; can_delete: boolean }
 

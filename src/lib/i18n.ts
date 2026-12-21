@@ -5,6 +5,7 @@ import { libraryEn, libraryFr } from '../library/strings.ts'
 import { createEn, createFr } from '../create/strings.ts'
 import { gameEn, gameFr } from '../game/strings.ts'
 import { importsEn, importsFr } from '../imports/strings.ts'
+import { practiceEn, practiceFr } from '../practice/strings.ts'
 import { listenEn, listenFr } from '../listen/strings.ts'
 import { updatesEn, updatesFr } from '../updates/strings.ts'
 import { telemetryEn, telemetryFr } from '../telemetry/strings.ts'
@@ -110,6 +111,7 @@ const coreEn = {
   'pro.perk4': '3 shared songs a month',
   'pro.why.song': 'Play the whole song',
   'pro.why.practice': 'Loop a section and Mute my part',
+  'pro.why.stats': 'See your whole practice history',
   'pro.why.share': 'Share more songs',
   'pro.why.import': 'Edit and share imported songs',
   'pro.why.remix': 'Remix this song',
@@ -499,7 +501,7 @@ const coreEn = {
   'share.remixPro': "Remix with Creator",
 }
 
-const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...homeEn, ...adminEn, ...libraryEn }
+const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...homeEn, ...adminEn, ...libraryEn, ...practiceEn }
 
 export type Key = keyof typeof en
 
@@ -592,6 +594,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'pro.perk4': '3 morceaux partagés par mois',
   'pro.why.song': 'Jouez le morceau en entier',
   'pro.why.practice': 'Bouclez une partie et coupez la vôtre',
+  'pro.why.stats': 'Voyez tout votre historique de pratique',
   'pro.why.share': 'Partagez plus de morceaux',
   'pro.why.import': 'Modifiez et partagez vos imports',
   'pro.why.remix': 'Remixez ce morceau',
@@ -981,7 +984,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'share.remixPro': "Remixer avec Créateur",
 }
 
-const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...homeFr, ...adminFr, ...libraryFr }
+const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...homeFr, ...adminFr, ...libraryFr, ...practiceFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }

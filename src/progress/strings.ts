@@ -14,6 +14,13 @@ export const progressEn = {
   'progress.signedOut': 'Sign in to keep your streak, your practice time and the songs you mastered.',
   'progress.min': '{n} min',
   'progress.hours': '{h} h {m} min',
+  'progress.history': 'Practice over time',
+  'progress.historyWeek': 'Last 7 days',
+  'progress.historyAll': 'Since your first day',
+  'progress.historyMore': 'See your whole history',
+  'progress.weak': 'Passages to work on',
+  'progress.weakHint': 'Turn on Wait for me while you play: the bars you miss show up here.',
+  'progress.weakRow': 'Bar {bar} · {n} misses',
 }
 
 export const progressFr: Record<keyof typeof progressEn, string> = {
@@ -32,4 +39,11 @@ export const progressFr: Record<keyof typeof progressEn, string> = {
   'progress.signedOut': 'Connectez-vous pour garder votre série, votre temps de pratique et les morceaux maîtrisés.',
   'progress.min': '{n} min',
   'progress.hours': '{h} h {m} min',
+  'progress.history': 'Votre pratique dans le temps',
+  'progress.historyWeek': '7 derniers jours',
+  'progress.historyAll': 'Depuis votre premier jour',
+  'progress.historyMore': 'Voir tout votre historique',
+  'progress.weak': 'Passages à travailler',
+  'progress.weakHint': 'Activez M’attendre en jouant : les mesures ratées s’affichent ici.',
+  'progress.weakRow': 'Mesure {bar} · {n} fautes',
 }

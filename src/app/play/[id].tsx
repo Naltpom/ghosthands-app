@@ -31,13 +31,18 @@ import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 import { track } from '../../telemetry'
+import { localDay } from '../../progress/meter'
+import { recordMiss } from '../../progress/misses'
+import { barAt } from '../../progress/passages'
 import { useMeter } from '../../progress/useMeter'
 import { useWaitMode } from '../../hear/useWaitMode'
+import { abStep, nextTempo, wrapped, type AB, type Span } from '../../practice/loop'
+import { FREE_TAKE_SECONDS, useTake } from '../../practice/useTake'
 import { noteName, targetsOf } from '../../hear/wait'
 
 export default function Play() {
   const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: SongSource }>()
-  const { entitlement } = useSession()
+  const { entitlement, user } = useSession()
   const playAll = canPlayAll(entitlement)
   const { t } = useT()
   const prefs = usePrefs()
@@ -53,6 +58,10 @@ export default function Play() {
   const [metronome, setMetronome] = useState(true)
   const [sound, setSound] = useState<string | null>(null)
   const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined && playAll ? Number(section) : null)
+  const [ab, setAb] = useState<AB | null>(null)
+  const [autoTempo, setAutoTempo] = useState(false)
+  const stops = useRef(0)
+  const take = useTake(`${source ?? 'sheet'}-${id}`, playAll, playAll ? null : FREE_TAKE_SECONDS)
   const [playing, setPlaying] = useState(false)
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
@@ -94,13 +103,24 @@ export default function Play() {
   const beats = useMemo(() => (data ? beatTimes(data) : []), [data])
   const barLength = beatsPerBar(data?.time_signature)
   const base = data ? baseBpm(data) : 120
-  const range = sectionIdx !== null && sections[sectionIdx] ? sections[sectionIdx] : { start: 0, end: data?.duration ?? 0 }
+  const duration = data?.duration ?? 0
+  const spanOf = useCallback((loop: AB | null, idx: number | null): Span => loop?.b != null ? { start: loop.a, end: loop.b, loop: true }
+    : idx !== null && sections[idx] ? { start: sections[idx].start, end: sections[idx].end, loop: true }
+    : { start: 0, end: duration, loop: false }, [sections, duration])
+  const range = useMemo(() => spanOf(ab, sectionIdx), [spanOf, ab, sectionIdx])
+  const looping = range.loop
+  const canLoop = playAll || !!data?.free_today
   const active = useMemo(() => modes.find(m => m.id === mode)?.parts ?? modes[0].parts, [modes, mode])
   const targets = useMemo(() => targetsOf(pitched
     ? notes.filter(n => !n.backing && (active as string[]).includes(n.part)).map(n => ({ t: n.t, pitch: n.pitch }))
     : hits.filter(h => (active as string[]).includes(h.limb)).map(h => ({ t: h.t, pitch: null }))), [pitched, notes, hits, active])
   const wait = useWaitMode({ enabled: waitOn, targets, playing, songTime: () => player.current?.songTime() ?? 0,
-    pause: () => stop(), resume: t => void start(t) })
+    pause: () => {
+      stops.current += 1
+      const at = player.current?.songTime() ?? 0
+      if (!source && data) recordMiss({ song: Number(id), title: data.title, bar: barAt(beats, beatsPerBar(data.time_signature), at), day: localDay() })
+      stop()
+    }, resume: t => void start(t) })
   const waitSeek = wait.seek
 
   useEffect(() => {
@@ -117,16 +137,19 @@ export default function Play() {
     if (player.current) void changeSound(player.current, pitched, next)
   }
 
-  const start = useCallback(async (from: number, nextPct = pct, lead = false) => {
+  /** `span` remplace la boucle en cours quand elle vient de changer dans ce même rendu ; `record` à faux pour réécouter
+   * sa prise sans en enregistrer une nouvelle. */
+  const start = useCallback(async (from: number, nextPct = pct, lead = false, span: Span = range, record = true) => {
     const p = player.current
     if (!p) return
     waitSeek(from)
-    await p.play({ from, loopStart: range.start, to: range.end, rate: nextPct / 100, muted: muteMine || waitOn ? active : [],
-      metronome, loop: sectionIdx !== null, countIn: lead ? countInFor(beats, from, data?.time_signature) : undefined })
-    meter.start(from, nextPct / 100, sectionIdx !== null)
+    await p.play({ from, loopStart: span.start, to: span.end, rate: nextPct / 100, muted: muteMine || waitOn ? active : [],
+      metronome, loop: span.loop, countIn: lead ? countInFor(beats, from, data?.time_signature) : undefined })
+    meter.start(from, nextPct / 100, span.loop)
     setPlaying(true)
     setClock(p.clock())
-  }, [pct, range.start, range.end, muteMine, waitOn, active, metronome, sectionIdx, meter, waitSeek, beats, data?.time_signature])
+    if (record) void take.onPlay(from, nextPct / 100)
+  }, [pct, range, muteMine, waitOn, active, metronome, meter, waitSeek, beats, data?.time_signature, take])
 
   const stop = useCallback(() => {
     const p = player.current
@@ -135,16 +158,46 @@ export default function Play() {
     p.stop()
     setPlaying(false)
     setClock(p.clock())
-  }, [meter])
+    take.stopListening()
+    void take.onStop()
+  }, [meter, take])
 
   useEffect(() => {
     if (!playing) return
     const p = player.current
+    let last = p?.songTime() ?? 0
     const watch = setInterval(() => {
-      if (p && !p.playing) { meter.stop(p.songTime()); setPlaying(false); setClock(p.clock()) }
+      if (p && !p.playing) { meter.stop(p.songTime()); setPlaying(false); setClock(p.clock()); return }
+      const now = p?.songTime() ?? 0
+      if (autoTempo && canLoop && looping && wrapped(last, now, range.start)) {
+        const next = nextTempo(pct, stops.current)
+        stops.current = 0
+        if (next !== pct) { setPct(next); void start(range.start, next) }
+      }
+      last = now
     }, 250)
     return () => clearInterval(watch)
-  }, [playing, meter])
+  }, [playing, meter, autoTempo, canLoop, looping, range.start, pct, start])
+
+  const markAb = () => {
+    if (!canLoop) { router.push('/pro?why=practice'); return }
+    const now = player.current?.songTime() ?? 0
+    const next = abStep(ab, now)
+    const idx = next?.b != null ? null : sectionIdx
+    setSectionIdx(idx)
+    setAb(next)
+    if (!playing) return
+    if (next?.b != null) void start(next.a, pct, false, spanOf(next, null))
+    else if (!next) void start(now, pct, false, spanOf(null, idx))
+  }
+
+  const listenTake = async () => {
+    stop()
+    take.setArmed(false)
+    await take.onStop()
+    const tk = take.listen()
+    if (tk) void start(tk.from, Math.round(tk.rate * 100), false, range, false)
+  }
 
   const restartIfPlaying = (nextPct?: number) => {
     const p = player.current
@@ -161,8 +214,9 @@ export default function Play() {
   useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome])
 
   const pickSection = (i: number | null) => {
-    if (i !== null && !playAll) { router.push('/pro?why=practice'); return }
+    if (i !== null && !canLoop) { router.push('/pro?why=practice'); return }
     stop()
+    setAb(null)
     setSectionIdx(i)
     const from = i === null ? 0 : sections[i].start
     player.current?.seek(from)
@@ -274,7 +328,7 @@ export default function Play() {
   const current = modes.find(m => m.id === mode)
   const modeLabel = current ? t(current.label, current.params) : t('mode.all')
   const summary = [
-    sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
+    ab?.b != null ? t('play.abLoop') : sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
     `${pct}%`,
     mode === 'all' ? null : modeLabel,
   ].filter(Boolean).join(' · ')
@@ -375,17 +429,17 @@ export default function Play() {
         </SafeAreaView>
       )}
       <Sheet title={t('play.settings')} summary={summary} bodyStyle={landscape && styles.sheetWide}>
-        {sections.length > 1 && (
-          <View style={[styles.group, landscape && styles.half]}>
-            <Text style={styles.label}>{t('play.section')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-              <Button label={t('play.wholeSong')} kind={sectionIdx === null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
-              {sections.map((s, i) => (
-                <Button key={`${s.start}-${i}`} label={s.name} kind={sectionIdx === i ? 'chipOn' : 'chip'} onPress={() => pickSection(i)} />
-              ))}
-            </ScrollView>
-          </View>
-        )}
+        <View style={[styles.group, landscape && styles.half]}>
+          <Text style={styles.label}>{t('play.section')}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            <Button label={t('play.wholeSong')} kind={sectionIdx === null && ab?.b == null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
+            <Button label={t(!ab ? 'play.abSetA' : ab.b === null ? 'play.abSetB' : 'play.abClear')} kind={ab?.b != null ? 'chipOn' : 'chip'}
+              accessibilityLabel={t('play.abHint')} onPress={markAb} />
+            {sections.length > 1 && sections.map((s, i) => (
+              <Button key={`${s.start}-${i}`} label={s.name} kind={sectionIdx === i && ab?.b == null ? 'chipOn' : 'chip'} onPress={() => pickSection(i)} />
+            ))}
+          </ScrollView>
+        </View>
         {modes.length > 1 && (
           <View style={[styles.group, landscape && styles.half]}>
             <Text style={styles.label}>{t('play.youPlay')}</Text>
@@ -417,9 +471,22 @@ export default function Play() {
           <SwitchRow label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine}
             onChange={on => (on && !playAll ? router.push('/pro?why=practice') : setMuteMine(on))} />
           <View style={styles.divider} />
-          <SwitchRow label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn} onChange={setWaitOn} />
+          <SwitchRow label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn}
+            onChange={on => { if (on) take.setArmed(false); setWaitOn(on) }} />
           <View style={styles.divider} />
           <SwitchRow label={t('play.metronome')} value={metronome} onChange={setMetronome} />
+          <View style={styles.divider} />
+          <SwitchRow label={t('play.autoTempo')} hint={t('play.autoTempoHint')} value={autoTempo && canLoop}
+            onChange={on => (on && !canLoop ? router.push('/pro?why=practice') : setAutoTempo(on))} />
+          {!!user && (
+            <>
+              <View style={styles.divider} />
+              <SwitchRow label={t(take.recording ? 'take.recording' : 'take.record')}
+                hint={t(take.denied ? 'audio.micDenied' : playAll ? 'take.hint' : 'take.hintFree', { s: FREE_TAKE_SECONDS })}
+                value={take.armed} onChange={on => { if (on) setWaitOn(false); take.setArmed(on) }} />
+              {!!take.take && <Button label={t('take.listen')} kind="chip" onPress={() => void listenTake()} />}
+            </>
+          )}
         </View>
       </Sheet>
     </View>
