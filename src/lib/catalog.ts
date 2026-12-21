@@ -21,6 +21,8 @@ export interface SheetSummary {
   preview_audio: string | null
   /** Tempo de départ, ou rien s'il est inconnu. */
   bpm?: number | null
+  /** Morceau offert du jour : entier pour tous aujourd'hui. */
+  free_today?: boolean
 }
 
 const notesCache = new Map<string, SheetNotes>()
