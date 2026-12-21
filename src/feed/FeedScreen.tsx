@@ -2,6 +2,9 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, Share, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { FeedAd } from '../ads/FeedAd'
+import { isAdSlot, withAds, type FeedAdPlan } from '../ads/feed'
+import { useFeedAds } from '../ads/useFeedAds'
 import { setVote } from '../lib/compositions'
 import { SITE_URL } from '../lib/config'
 import { useSession } from '../lib/session'
@@ -48,6 +51,11 @@ export function FeedScreen() {
   const stateRef = useRef(state)
   stateRef.current = state
   const current = state[tab]
+  const [adPlan, setAdPlan] = useState<FeedAdPlan | null>(null)
+  // Les pubs ne passent que dans « Pour toi », le fil qu'on fait défiler longtemps.
+  const ads = useFeedAds(tab === 'foryou' ? adPlan : null, active, current.cards.length)
+  const items = tab === 'foryou' ? withAds(current.cards, adPlan, new Set(ads.keys())) : current.cards
+  const cardAt = (i: number) => { const x = items[i]; return x && !isAdSlot(x) ? x : undefined }
 
   const load = useCallback(async (which: FeedTab, reset = false) => {
     const s = stateRef.current[which]
@@ -57,6 +65,7 @@ export function FeedScreen() {
       const page = await getFeed(which, reset ? [] : s.cards, await install(), chosenInstruments(prefs), prefs.level)
       setState(prev => ({ ...prev, [which]: { cards: mergeCards(reset ? [] : prev[which].cards, page.items), more: page.more,
         loading: false, error: false } }))
+      if (page.ads !== undefined) setAdPlan(page.ads)
     } catch {
       setState(prev => ({ ...prev, [which]: { ...prev[which], loading: false, error: true } }))
     }
@@ -78,16 +87,16 @@ export function FeedScreen() {
   }
 
   const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = pageIndex(e.nativeEvent.contentOffset.y, size.h, current.cards.length)
+    const next = pageIndex(e.nativeEvent.contentOffset.y, size.h, items.length)
     if (next === active) return
-    leave(current.cards[active])
+    leave(cardAt(active))
     setActive(next)
-    if (current.cards.length - next <= PRELOAD_FROM_END) void load(tab)
+    if (items.length - next <= PRELOAD_FROM_END) void load(tab)
   }
 
   const pickTab = (next: FeedTab) => {
     if (next === tab) return
-    leave(current.cards[active])
+    leave(cardAt(active))
     setTab(next)
     setActive(0)
   }
@@ -171,15 +180,17 @@ export function FeedScreen() {
   return (
     <View style={styles.screen} onLayout={e => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size.h > 0 && (
-        <FlatList key={tab} data={current.cards} keyExtractor={c => c.key} pagingEnabled snapToInterval={size.h} decelerationRate="fast"
+        <FlatList key={tab} data={items} keyExtractor={c => c.key} pagingEnabled snapToInterval={size.h} decelerationRate="fast"
           showsVerticalScrollIndicator={false} windowSize={3} initialNumToRender={2} maxToRenderPerBatch={2} removeClippedSubviews
           getItemLayout={(_, i) => ({ length: size.h, offset: size.h * i, index: i })} onMomentumScrollEnd={onScrollEnd}
           ListEmptyComponent={<View style={{ height: size.h }}>{empty()}</View>}
           ListFooterComponent={current.loading && current.cards.length ? <ActivityIndicator style={{ margin: 16 }} color={colors.accent} /> : undefined}
-          renderItem={({ item, index }) => (isMounted(index, active)
-            ? <FeedCard card={item} active={index === active} focused={focused && !sheet} width={size.w} height={size.h}
-                topInset={insets.top} actions={actions} />
-            : <View style={{ width: size.w, height: size.h, backgroundColor: colors.bg }} />)} />
+          renderItem={({ item, index }) => (!isMounted(index, active)
+            ? <View style={{ width: size.w, height: size.h, backgroundColor: colors.bg }} />
+            : isAdSlot(item)
+              ? <FeedAd ad={ads.get(item.ad)!} width={size.w} height={size.h} topInset={insets.top} />
+              : <FeedCard card={item} active={index === active} focused={focused && !sheet} width={size.w} height={size.h}
+                topInset={insets.top} actions={actions} />)} />
       )}
       <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
         <View style={styles.tabs}>

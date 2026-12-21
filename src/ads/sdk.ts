@@ -66,3 +66,16 @@ export async function privacyChoicesNeeded(): Promise<boolean> {
 export async function showPrivacyChoices(): Promise<void> {
   await load()?.AdsConsent.showPrivacyOptionsForm().catch(() => {})
 }
+
+type NativeAd = import('react-native-google-mobile-ads').NativeAd
+
+/** Charge une pub native du fil ; null si le SDK, le consentement ou Google n'en donnent pas. */
+export async function loadNativeAd(unit: string | null, test: boolean): Promise<NativeAd | null> {
+  const ads = load()
+  if (!ads || !(await prepare(ads))) return null
+  return ads.NativeAd.createForAdRequest(test || __DEV__ || !unit ? ads.TestIds.NATIVE : unit, { startVideoMuted: true })
+    .catch(() => null)
+}
+
+export const adsLib = (): Lib | null => load()
+export type { NativeAd }

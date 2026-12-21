@@ -7,6 +7,7 @@ export const adsEn = {
   'ads.late': 'The reward is on its way. Try again in a moment.',
   'ads.privacy': 'Ad privacy choices',
   'ads.privacyHint': 'Change your consent for ads',
+  'ads.sponsored': 'Sponsored',
 }
 
 export const adsFr: Record<keyof typeof adsEn, string> = {
@@ -18,4 +19,5 @@ export const adsFr: Record<keyof typeof adsEn, string> = {
   'ads.late': 'La récompense arrive. Réessayez dans un instant.',
   'ads.privacy': 'Choix de confidentialité des pubs',
   'ads.privacyHint': 'Modifier votre consentement aux pubs',
+  'ads.sponsored': 'Sponsorisé',
 }

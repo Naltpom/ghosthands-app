@@ -1,3 +1,4 @@
+import type { FeedAdPlan } from '../ads/feed.ts'
 import type { Author } from '../social/types.ts'
 
 export type FeedTab = 'foryou' | 'friends' | 'top'
@@ -27,5 +28,5 @@ export interface FeedCard {
   created_at: string | null
 }
 
-export interface FeedPage { items: FeedCard[]; more: boolean }
+export interface FeedPage { items: FeedCard[]; more: boolean; ads?: FeedAdPlan | null }
 export interface Liker extends Author { friend: boolean }
