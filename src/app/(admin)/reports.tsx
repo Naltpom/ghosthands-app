@@ -20,8 +20,8 @@ function ReportCard({ r, done }: { r: Report; done: (hidden: boolean) => void })
       <Text style={adminStyles.body}>{t(`social.motive.${r.motive}`)}{r.reason ? ` : ${r.reason}` : ''}</Text>
       {!!r.reporter && <Text style={adminStyles.meta}>{t('admin.reportedBy', { handle: r.reporter })}</Text>}
       <Actions>
-        <Button kind="chip" label={t('admin.hide')} disabled={busy} onPress={() => void act('hide')} />
-        <Button kind="chip" label={t('admin.dismiss')} disabled={busy} onPress={() => void act('dismiss')} />
+        <Button kind="chip" label={t('admin.hide')} disabled={busy} onPress={() => act('hide')} />
+        <Button kind="chip" label={t('admin.dismiss')} disabled={busy} onPress={() => act('dismiss')} />
       </Actions>
       <Failed show={failed} />
     </Card>

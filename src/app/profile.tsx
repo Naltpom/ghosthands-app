@@ -74,7 +74,7 @@ export default function EditProfile() {
           <Switch value={requests} onValueChange={setRequests} accessibilityLabel={t('profile.requests')} />
         </View>
         {message && <Text style={styles.text} accessibilityRole="alert">{message}</Text>}
-        <Button label={busy ? t('common.wait') : t('profile.save')} disabled={busy} onPress={() => void save()} />
+        <Button label={busy ? t('common.wait') : t('profile.save')} disabled={busy} onPress={() => save()} />
         {blocked.length > 0 && (
           <Field label={t('social.blocked')}>
             {blocked.map(b => (

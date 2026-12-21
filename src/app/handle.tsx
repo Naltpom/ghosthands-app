@@ -65,7 +65,7 @@ export default function ChooseHandle() {
         {error && <Text style={[styles.hint, { color: colors.danger }]}>{error}</Text>}
       </View>
       <View style={{ gap: 10 }}>
-        <Button label={t(busy ? 'common.wait' : 'handle.save')} disabled={busy || !valid || free === false} onPress={() => void save()} />
+        <Button label={t(busy ? 'common.wait' : 'handle.save')} disabled={busy || !valid || free === false} onPress={() => save()} />
         <Button label={t('settings.signOut')} kind="ghost" onPress={() => { void signOut().then(() => router.back()) }} />
       </View>
     </SafeAreaView>

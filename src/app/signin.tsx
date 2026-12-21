@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
+import { Tap } from '../ui/Tap'
 import { SheetScroll } from '../ui/SheetPanel'
 import { ApiError, type User } from '../lib/api'
 import { emailSignIn, finishEmail, forgotPassword, resendSignupCode, resetPassword, signUp, verifySignup } from '../lib/email'
@@ -104,7 +105,7 @@ export default function EmailSignIn() {
           <Link label={t('email.forgotLink')} onPress={() => goTo('forgot')} />
           <Link label={t('email.noAccount')} onPress={() => goTo('signUp')} />
         </>}
-        {(step === 'verify' || step === 'reset') && <Link label={t('email.resend')} onPress={() => void run(async () => {
+        {(step === 'verify' || step === 'reset') && <Link label={t('email.resend')} onPress={() => run(async () => {
           setToken(await (step === 'verify' ? resendSignupCode(mail) : forgotPassword(mail)))
           setCode('')
           setError(t('email.resent'))
@@ -117,9 +118,9 @@ export default function EmailSignIn() {
 
 function Link({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
+    <Tap accessibilityRole="button" onPress={onPress} hitSlop={8}>
       <Text style={styles.link}>{label}</Text>
-    </Pressable>
+    </Tap>
   )
 }
 

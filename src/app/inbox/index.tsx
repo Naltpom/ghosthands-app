@@ -79,8 +79,8 @@ export default function InboxScreen() {
               {friends.incoming.length > 0 && <Text style={styles.label}>{t('inbox.incoming')}</Text>}
               {friends.incoming.map(a => person(a, (
                 <View style={{ flexDirection: 'row', gap: 6 }}>
-                  <Button label={t('inbox.accept')} kind="chipOn" onPress={() => void answer(a.handle, true)} />
-                  <Button label={t('inbox.decline')} kind="chip" onPress={() => void answer(a.handle, false)} />
+                  <Button label={t('inbox.accept')} kind="chipOn" onPress={() => answer(a.handle, true)} />
+                  <Button label={t('inbox.decline')} kind="chip" onPress={() => answer(a.handle, false)} />
                 </View>
               )))}
               {friends.outgoing.length > 0 && <Text style={styles.label}>{t('inbox.outgoing')}</Text>}

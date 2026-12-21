@@ -18,7 +18,7 @@ export function PlayButton({ k, title, make, size = 32 }: Props) {
   const playing = s.status === 'playing'
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('listen.pause') : t('listen.play', { title })}
-      accessibilityState={{ busy: s.status === 'loading' }} hitSlop={8} onPress={() => void toggle(k, make)}
+      accessibilityState={{ busy: s.status === 'loading' }} hitSlop={8} onPress={() => toggle(k, make)}
       style={({ pressed }) => [styles.button, { width: size, height: size, borderRadius: size / 2 }, pressed && { opacity: 0.8 }]}>
       {s.status === 'loading'
         ? <ActivityIndicator size="small" color={colors.bg} />

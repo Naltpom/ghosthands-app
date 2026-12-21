@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { FavoriteButton } from '../../favorites/FavoriteButton'
@@ -31,7 +31,7 @@ export default function CommunitySong() {
   useStopOnBlur()
 
   const load = useCallback(() => getPost(Number(id)).then(setPost, () => setGone(true)), [id])
-  useEffect(() => { void load() }, [load])
+  useFocusEffect(useCallback(() => { void load() }, [load]))
 
   if (!post) return (
     <SafeAreaView style={styles.screen}>
@@ -72,7 +72,7 @@ export default function CommunitySong() {
         <View style={styles.elected}>
           <Text style={styles.electedText}>{t('social.elected', { day: post.elected.day })}</Text>
           {post.elected.videos.filter(v => !APP_ICONS.has(v.platform)).map(v => (
-            <Pressable key={v.url} accessibilityRole="link" onPress={() => void Linking.openURL(v.url)}>
+            <Pressable key={v.url} accessibilityRole="link" onPress={() => Linking.openURL(v.url)}>
               <Text style={styles.link}>{t('social.watch', { platform: PLATFORMS[v.platform] ?? v.platform })}</Text>
             </Pressable>
           ))}

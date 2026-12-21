@@ -124,12 +124,12 @@ export default function ImportAudio() {
 
         <View style={styles.group}>
           {recorder ? (
-            <Button label={t('audio.stop')} icon={<Icon name="stop" size={18} color={colors.bg} />} onPress={() => void stop()} />
+            <Button label={t('audio.stop')} icon={<Icon name="stop" size={18} color={colors.bg} />} onPress={() => stop()} />
           ) : (
-            <Button label={t('audio.record')} icon={<Icon name="mic" size={18} color={colors.bg} />} onPress={() => void record()} />
+            <Button label={t('audio.record')} icon={<Icon name="mic" size={18} color={colors.bg} />} onPress={() => record()} />
           )}
           {recorder && <Text style={styles.live} accessibilityLiveRegion="polite">{t('audio.recording', { time: clock(elapsed) })}</Text>}
-          <Button label={t('audio.file')} kind="chip" disabled={!!recorder} onPress={() => void pick()} />
+          <Button label={t('audio.file')} kind="chip" disabled={!!recorder} onPress={() => pick()} />
           <Text style={styles.hint}>{t('audio.tips')}</Text>
         </View>
 
@@ -150,7 +150,7 @@ export default function ImportAudio() {
         <Text style={styles.hint}>{t('audio.privacy')}</Text>
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
       </SheetScroll>
-      <Button label={t(sending ? 'import.sending' : 'audio.go')} disabled={sending || !file || !!recorder} onPress={() => void send()}
+      <Button label={t(sending ? 'import.sending' : 'audio.go')} disabled={sending || !file || !!recorder} onPress={() => send()}
         icon={sending ? <ActivityIndicator color={colors.bg} /> : undefined} />
     </SheetScreen>
   )

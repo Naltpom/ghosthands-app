@@ -27,7 +27,7 @@ function CheckCard({ c, done }: { c: Check; done: () => void }) {
       <GroovePreview g={g} />
       <Actions>
         <Button kind="chip" label={t('admin.listen')} onPress={() => router.push(`/play/${c.id}?source=community`)} />
-        <Button kind="chipOn" label={t('admin.ok')} disabled={busy} onPress={() => void act('ok')} />
+        <Button kind="chipOn" label={t('admin.ok')} disabled={busy} onPress={() => act('ok')} />
         <RemoveWith kind="post" label={t('admin.hide')} disabled={busy} onPick={m => void act('hide_post', m)} />
         {!!g.image && <RemoveWith kind="image" label={t('admin.hideImage')} disabled={busy} onPick={m => void act('hide_image', m)} />}
       </Actions>
@@ -50,8 +50,8 @@ function AppealCard({ a, done }: { a: Appeal; done: () => void }) {
       <Text style={adminStyles.meta}>{t(`social.motive.${a.motive}`)}</Text>
       <Text style={adminStyles.body}>“{a.appeal}”</Text>
       <Actions>
-        <Button kind="chip" label={t('admin.uphold')} disabled={busy} onPress={() => void act('uphold')} />
-        <Button kind="chipOn" label={t('admin.reverse')} disabled={busy} onPress={() => void act('reverse')} />
+        <Button kind="chip" label={t('admin.uphold')} disabled={busy} onPress={() => act('uphold')} />
+        <Button kind="chipOn" label={t('admin.reverse')} disabled={busy} onPress={() => act('reverse')} />
       </Actions>
       <Failed show={failed} />
     </Card>

@@ -1,4 +1,5 @@
-import { Canvas, Path } from '@shopify/react-native-skia'
+import { PaintStyle, Skia, StrokeCap } from '@shopify/react-native-skia'
+import { Image, PixelRatio, View } from 'react-native'
 import { colors } from './theme'
 
 const PATHS = {
@@ -69,12 +70,36 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-export function Icon({ name, size = 24, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+const rendered = new Map<string, { uri: string } | null>()
+
+/** Rendu une fois en blanc dans un PNG sur une surface CPU, teint à l'affichage : une Canvas Skia par icône épuise les
+ * surfaces GPU d'Android dans les longues listes, et des icônes disparaissent au hasard. */
+function iconSource(name: IconName, px: number): { uri: string } | null {
+  const key = `${name}|${px}`
+  if (rendered.has(key)) return rendered.get(key) ?? null
   const { d, stroke } = PATHS[name]
-  return (
-    <Canvas style={{ width: size, height: size }} pointerEvents="none">
-      <Path path={d} color={color} style={stroke ? 'stroke' : 'fill'} strokeWidth={2} strokeCap="round"
-        transform={[{ scale: size / 24 }]} />
-    </Canvas>
-  )
+  const surface = Skia.Surface.Make(px, px)
+  const path = Skia.Path.MakeFromSVGString(d)
+  let source: { uri: string } | null = null
+  if (surface && path) {
+    const paint = Skia.Paint()
+    paint.setAntiAlias(true)
+    paint.setColor(Skia.Color('#FFFFFF'))
+    paint.setStyle(stroke ? PaintStyle.Stroke : PaintStyle.Fill)
+    paint.setStrokeWidth(2)
+    paint.setStrokeCap(StrokeCap.Round)
+    const canvas = surface.getCanvas()
+    canvas.scale(px / 24, px / 24)
+    canvas.drawPath(path, paint)
+    surface.flush()
+    source = { uri: `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}` }
+  }
+  rendered.set(key, source)
+  return source
+}
+
+export function Icon({ name, size = 24, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  const source = iconSource(name, PixelRatio.getPixelSizeForLayoutSize(size))
+  if (!source) return <View style={{ width: size, height: size }} />
+  return <Image source={source} style={{ width: size, height: size, tintColor: color }} pointerEvents="none" fadeDuration={0} />
 }

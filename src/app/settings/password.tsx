@@ -48,7 +48,7 @@ export default function Password() {
             <Field label={t('password.new')} value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password"
               textContentType="newPassword" hint={t('password.newHint')} onSubmitEditing={() => void submit()} />
             {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
-            <Button label={t(busy ? 'common.wait' : 'password.submit')} disabled={busy || !current || next.length < 8} onPress={() => void submit()} />
+            <Button label={t(busy ? 'common.wait' : 'password.submit')} disabled={busy || !current || next.length < 8} onPress={() => submit()} />
             <Text style={styles.small}>{t('password.forgot')}</Text>
           </>
         )}

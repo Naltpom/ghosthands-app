@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput } from 'react-native'
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput } from 'react-native'
+import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchCatalog, type SheetSummary } from '../../lib/catalog'
 import { useT } from '../../lib/usePrefs'
@@ -35,15 +36,15 @@ export default function PickPiece() {
       {!sheets ? <ActivityIndicator color={colors.accent} /> : (
         <FlatList data={pieces} keyExtractor={s => s.piece_slug} contentContainerStyle={{ gap: 8, paddingBottom: 24 }}
           ListHeaderComponent={
-            <Pressable accessibilityRole="button" onPress={() => void choose(null)} style={[styles.row, { marginBottom: 8 }]}>
+            <Tap accessibilityRole="button" onPress={() => choose(null)} style={[styles.row, { marginBottom: 8 }]}>
               <Text style={styles.title}>{t('social.originalNone')}</Text>
-            </Pressable>
+            </Tap>
           }
           renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => void choose(item.piece_slug)} style={styles.row}>
+            <Tap accessibilityRole="button" onPress={() => choose(item.piece_slug)} style={styles.row}>
               <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
               {!!item.composer && <Text style={styles.sub} numberOfLines={1}>{item.composer}</Text>}
-            </Pressable>
+            </Tap>
           )} />
       )}
     </SafeAreaView>

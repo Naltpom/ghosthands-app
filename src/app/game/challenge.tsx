@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native'
+import { Tap } from '../../ui/Tap'
 import { gameSong, sendChallenge } from '../../game/api'
 import type { Level } from '../../game/model'
 import { ApiError } from '../../lib/api'
@@ -49,7 +50,7 @@ export default function ChallengeFriend() {
         <FlatList data={friends} keyExtractor={f => f.handle} contentContainerStyle={{ gap: 8 }} renderItem={({ item }) => {
           const done = sent.has(item.handle)
           return (
-            <Pressable accessibilityRole="button" disabled={done} onPress={() => void send(item.handle)}
+            <Tap accessibilityRole="button" disabled={done} onPress={() => send(item.handle)}
               style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
               <View style={styles.avatar}><Text style={styles.avatarText}>{item.handle.slice(0, 1).toUpperCase()}</Text></View>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -57,7 +58,7 @@ export default function ChallengeFriend() {
                 {item.display_name !== item.handle && <Text style={styles.sub} numberOfLines={1}>{item.display_name}</Text>}
               </View>
               {done ? <Text style={styles.done}>{t('challenge.sent')}</Text> : <Icon name="bolt" size={18} color={colors.accent} />}
-            </Pressable>
+            </Tap>
           )
         }} />
       )}

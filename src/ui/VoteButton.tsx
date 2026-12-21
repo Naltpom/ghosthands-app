@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
+import { Tap } from './Tap'
 import { ApiError } from '../lib/api'
 import type { CommunityGroove } from '../lib/compose'
 import { setVote } from '../lib/compositions'
@@ -31,15 +32,15 @@ export function VoteButton({ groove, large, onChange }: { groove: Pick<Community
   }
 
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: groove.voted, disabled: busy }} disabled={busy}
+    <Tap accessibilityRole="button" accessibilityState={{ selected: groove.voted, disabled: busy }} disabled={busy}
       accessibilityLabel={t(groove.voted ? 'community.unvote' : 'community.vote')} accessibilityValue={{ text: t('community.votes', { n: groove.votes }) }}
-      onPress={() => void press()} hitSlop={6}
+      onPress={() => press()} hitSlop={6}
       style={({ pressed }) => [styles.btn, large && styles.large, groove.voted && styles.on, pressed && { opacity: 0.75 }]}>
       <Icon name="up" size={large ? 20 : 16} color={groove.voted ? colors.bg : colors.text} />
       <Text style={[styles.count, large && { fontSize: 16 }, groove.voted && { color: colors.bg }]}>
         {large ? t('community.votes', { n: groove.votes }) : groove.votes}
       </Text>
-    </Pressable>
+    </Tap>
   )
 }
 

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text } from 'react-native'
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text } from 'react-native'
+import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
@@ -36,10 +37,10 @@ export default function SendToFriend() {
         <FlatList data={friends} keyExtractor={f => f.handle} contentContainerStyle={{ gap: 8 }}
           ListEmptyComponent={<Text style={styles.sub}>{t('social.noFriends')}</Text>}
           renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => void send(item.handle)} style={styles.row}>
+            <Tap accessibilityRole="button" onPress={() => send(item.handle)} style={styles.row}>
               <Text style={styles.title}>@{item.handle}</Text>
               <Text style={styles.sub}>{item.display_name}</Text>
-            </Pressable>
+            </Tap>
           )} />
       )}
     </SafeAreaView>

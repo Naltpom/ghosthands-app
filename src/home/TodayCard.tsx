@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { Tap } from '../ui/Tap'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import type { Progress } from '../progress/api'
@@ -15,15 +16,15 @@ export function TodayCard({ p }: { p: Progress | null }) {
   const { user, signIn } = useSession()
   if (user && !p) return <View style={[styles.card, styles.empty]} />
   if (!p) return (
-    <Pressable accessibilityRole="button" onPress={() => void signIn()} style={styles.card}>
+    <Tap accessibilityRole="button" onPress={() => signIn()} style={styles.card}>
       <Text style={styles.sub}>{t('home.signedOut')}</Text>
-    </Pressable>
+    </Tap>
   )
   const left = minutesLeft(p)
   const last = p.songs[0]
   const line = !p.total_seconds ? t('progress.empty') : left > 0 ? t('progress.keep', { min: left }) : t('home.done')
   return (
-    <Pressable accessibilityRole="button" accessibilityHint={t('rewards.title')} onPress={() => router.push('/progress')}
+    <Tap accessibilityRole="button" accessibilityHint={t('rewards.title')} onPress={() => router.push('/progress')}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}>
       <View style={styles.row}>
         <Icon name="flame" size={30} color={p.streak ? colors.streak : colors.mute} />
@@ -57,7 +58,7 @@ export function TodayCard({ p }: { p: Progress | null }) {
           icon={<Icon name="play" size={16} color={colors.bg} />}
           onPress={() => router.push(last ? { pathname: '/play/[id]', params: { id: last.sheet_id } } : '/library')} />
       </View>
-    </Pressable>
+    </Tap>
   )
 }
 

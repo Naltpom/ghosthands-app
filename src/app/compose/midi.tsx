@@ -81,7 +81,7 @@ export default function ImportMidi() {
           <Text style={styles.sub}>{t('midi.intro')}</Text>
         </View>
         <Button label={t(song ? 'midi.other' : 'midi.pick')} kind={song ? 'chip' : undefined}
-          icon={<Icon name="note" size={18} color={song ? colors.text : colors.bg} />} onPress={() => void pick()} />
+          icon={<Icon name="note" size={18} color={song ? colors.text : colors.bg} />} onPress={() => pick()} />
 
         {song && (
           <>
@@ -122,7 +122,7 @@ export default function ImportMidi() {
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
       </SheetScroll>
       {song && (
-        <Button label={t(busy ? 'compose.creating' : 'midi.go')} disabled={busy || !draft?.notes.length} onPress={() => void create()}
+        <Button label={t(busy ? 'compose.creating' : 'midi.go')} disabled={busy || !draft?.notes.length} onPress={() => create()}
           icon={busy ? <ActivityIndicator color={colors.bg} /> : undefined} />
       )}
     </SheetScreen>

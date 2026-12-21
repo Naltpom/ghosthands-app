@@ -60,6 +60,7 @@ const coreEn = {
   'me.page': 'My public page',
   'me.follow': 'Follow Ghost Hands',
   'me.noHandle': 'No @username yet',
+  'me.prefsHint': 'Language, metronome, tempo, look of each instrument',
 
   'song.preview': "Preview: the first {s} s. Subscribe for the whole song.",
   'song.sections': 'Sections',
@@ -279,9 +280,6 @@ const coreEn = {
   'plan.trialY': '{n} years free',
   'plan.trialY1': '1 year free',
 
-  'settings.title': 'Settings',
-  'settings.yourAccount': 'Your account',
-  'settings.signInText': "Sign in to keep your subscription on every device and manage your account.",
   'settings.account': 'Account',
   'settings.email': 'Email',
   'settings.googleAccount': '{email} · Google or Apple sign-in',
@@ -543,6 +541,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'me.page': 'Ma page publique',
   'me.follow': 'Suivre Ghost Hands',
   'me.noHandle': 'Pas encore de @pseudo',
+  'me.prefsHint': 'Langue, métronome, tempo, style de chaque instrument',
 
   'song.preview': "Aperçu : les {s} premières secondes. Abonnez-vous pour le morceau entier.",
   'song.sections': 'Parties',
@@ -762,9 +761,6 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'plan.trialY': '{n} ans offerts',
   'plan.trialY1': '1 an offert',
 
-  'settings.title': 'Réglages',
-  'settings.yourAccount': 'Votre compte',
-  'settings.signInText': "Connectez-vous pour garder votre abonnement sur tous vos appareils et gérer votre compte.",
   'settings.account': 'Compte',
   'settings.email': 'E-mail',
   'settings.googleAccount': '{email} · connexion Google ou Apple',

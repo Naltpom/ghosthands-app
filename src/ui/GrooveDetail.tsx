@@ -76,7 +76,7 @@ export function GrooveDetail({ groove, kicker, by, practice, game, from, cover, 
           <Button label={t('compose.practice')} style={{ flex: 1 }} onPress={practice} />
         </View>
         <Button label={entitlement.pro ? t('share.remix') : t('share.remixPro')} kind="ghost" disabled={busy}
-          icon={<Icon name="copy" size={18} color={colors.text} />} onPress={() => void makeRemix()} />
+          icon={<Icon name="copy" size={18} color={colors.text} />} onPress={() => makeRemix()} />
       </View>
     </SafeAreaView>
   )
