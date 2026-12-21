@@ -46,21 +46,22 @@ function generatedSource(seed: number): { uri: string } | null {
   return source
 }
 
-/** Fond plein écran d'un morceau : sa photo de fond, sinon son image carrée floutée, sinon un fond généré. Un voile
- * garde le texte et la scène lisibles par-dessus. */
+/** Fond plein écran d'un morceau : sa photo de fond ou le fond dessiné par l'API, sinon son image carrée floutée,
+ * sinon un fond généré. Un voile garde le texte et la scène lisibles par-dessus, plus léger sur un fond déjà sombre. */
 export const SongBackdrop = memo(function SongBackdrop({ seed, background, image, sharp }: {
   seed: number; background?: string | null; image?: string | null; sharp?: boolean
 }) {
   const photo = absolute(background)
   const cover = photo ? null : absolute(image)
   const source = photo || cover ? { uri: (photo ?? cover) as string } : generatedSource(seed)
+  const light = photo ? photo.includes('/backdrops/') : !cover
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {source && (
         <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0}
           blurRadius={photo ? (sharp ? 0 : 2) : cover ? 24 : 6} accessibilityIgnoresInvertColors />
       )}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: photo || cover ? 'rgba(13, 18, 32, 0.55)' : 'rgba(13, 18, 32, 0.25)' }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: light ? 'rgba(13, 18, 32, 0.25)' : 'rgba(13, 18, 32, 0.55)' }]} />
     </View>
   )
 })
