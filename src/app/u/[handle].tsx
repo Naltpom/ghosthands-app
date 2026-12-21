@@ -61,6 +61,12 @@ export default function UserPage() {
           <View style={{ gap: 10, marginBottom: 8 }}>
             <Text style={styles.h1} accessibilityRole="header">{p.display_name}</Text>
             <Text style={styles.handle}>@{p.handle} · {t('profile.songs', { n: p.posts })}</Text>
+            {p.creator && (
+              <View style={styles.badge}>
+                <Icon name="note" size={14} color={colors.pro} />
+                <Text style={styles.badgeText}>{t('social.creator')}</Text>
+              </View>
+            )}
             {p.season_badge && (
               <Pressable accessibilityRole="link" onPress={() => router.push('/game/season')} style={styles.badge}>
                 <Icon name="star" size={14} color={colors.pro} />

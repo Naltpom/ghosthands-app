@@ -9,6 +9,7 @@ import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
+import { SwitchRow } from '../../ui/SwitchRow'
 import { colors } from '../../ui/theme'
 import { levelKey } from '../../listen/Difficulty'
 import { ImageField } from '../../listen/ImageField'
@@ -29,6 +30,7 @@ export default function Submit() {
   const [credit, setCredit] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [level, setLevel] = useState<number | null>(null)
+  const [friendsOnly, setFriendsOnly] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -37,6 +39,7 @@ export default function Submit() {
       setComp(c)
       setCredit(c.submission?.credit_name ?? user?.name ?? '')
       setLevel(c.submission?.level ?? c.level_auto)
+      setFriendsOnly(!!c.submission?.friends_only)
     }, () => setMessage(t('common.songError')))
   }, [id, user?.name, t])
 
@@ -52,7 +55,7 @@ export default function Submit() {
   }
 
   const submit = () => run(async () => {
-    const submission = await submitComposition(Number(id), credit.trim(), level ?? undefined)
+    const submission = await submitComposition(Number(id), credit.trim(), level ?? undefined, friendsOnly)
     setComp(c => (c ? { ...c, submission } : c))
     setAgreed(false)
   })
@@ -107,6 +110,7 @@ export default function Submit() {
                   <TextInput value={credit} onChangeText={setCredit} maxLength={80} placeholder={t('submit.creditHint')} placeholderTextColor={colors.mute}
                     accessibilityLabelledBy="credit-label" style={styles.input} />
                 </View>
+                <SwitchRow label={t('submit.friendsOnly')} hint={t('submit.friendsOnlyHint')} value={friendsOnly} onChange={setFriendsOnly} />
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={styles.consent}>
                   <View style={[styles.box, agreed && styles.boxOn]}>{agreed && <Text style={styles.tick}>✓</Text>}</View>
                   <Text style={styles.consentText}>{t('submit.consent')}</Text>

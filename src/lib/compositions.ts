@@ -17,8 +17,9 @@ export const createComposition = (draft: Draft) => call<Composition>(BASE, json(
 export const saveComposition = (id: number, draft: Draft, version: number) =>
   call<Composition>(`${BASE}/${id}`, json('PUT', { ...draft, instrument: draft.instrument ?? 'batterie', version }))
 export const deleteComposition = (id: number) => call<void>(`${BASE}/${id}`, { method: 'DELETE' })
-export const submitComposition = (id: number, creditName: string, level?: number) =>
-  call<{ submission: Submission }>(`${BASE}/${id}/submission`, json('PUT', { credit_name: creditName, consent: true, terms: CONSENT_TERMS, level }))
+export const submitComposition = (id: number, creditName: string, level?: number, friendsOnly = false) =>
+  call<{ submission: Submission }>(`${BASE}/${id}/submission`,
+    json('PUT', { credit_name: creditName, consent: true, terms: CONSENT_TERMS, level, friends_only: friendsOnly }))
     .then(d => d.submission)
 
 export type ImageSlot = 'image' | 'background'

@@ -24,7 +24,10 @@ export interface Draft {
 }
 
 export type SubmissionStatus = 'pending' | 'selected' | 'declined'
-export interface Submission { status: SubmissionStatus; credit_name: string; version: number; created_at: string; reviewed_at: string | null; level: number | null }
+export interface Submission {
+  status: SubmissionStatus; credit_name: string; version: number; created_at: string; reviewed_at: string | null; level: number | null
+  friends_only?: boolean
+}
 
 /** Ce que l'auteur voit : en ligne dès l'envoi, vérifiée sous 24 h (acceptée ou retirée), puis peut-être élue. */
 export type ReviewState = 'review' | 'accepted' | 'removed' | 'selected'

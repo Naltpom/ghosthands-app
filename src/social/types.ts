@@ -15,6 +15,7 @@ export interface Post extends CommunityGroove {
   elected: { day: string; videos: Video[] } | null
   playable: boolean
   mine: boolean
+  friends_only?: boolean
   image?: string | null
 }
 
@@ -29,7 +30,10 @@ export interface Profile extends Author {
 export type Relation = 'self' | 'none' | 'friends' | 'incoming' | 'outgoing'
 export interface SeasonBadge { month: string; rank: number; level: Level }
 export interface PublicProfile extends Author {
-  bio: string; posts: number; relation: Relation | null; can_message?: boolean; latest: Post[]; season_badge?: SeasonBadge | null
+  bio: string; posts: number; relation: Relation | null; can_message?: boolean; latest: Post[]; season_badge?: SeasonBadge | null; creator?: boolean
+}
+export interface PostStats {
+  views: number; likes: number; full: boolean; completes?: number; players?: number; curve?: { day: string; views: number }[]
 }
 
 export interface Comment { id: number; body: string; author: Author; created_at: string; mine: boolean; can_delete: boolean }
