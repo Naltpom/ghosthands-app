@@ -8,6 +8,7 @@ import { getPost } from '../../social/api'
 import type { Post } from '../../social/types'
 import { Comments } from '../../social/ui/Comments'
 import { openMoreMenu } from '../../social/ui/more'
+import { PostStats } from '../../social/ui/PostStats'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { GrooveDetail } from '../../ui/GrooveDetail'
@@ -95,6 +96,7 @@ export default function CommunitySong() {
         <Button label={t('social.sendToFriend')} kind="chip" icon={<Icon name="send" size={16} color={colors.text} />}
           onPress={() => router.push({ pathname: '/send/[id]', params: { id: String(post.id) } })} />
       </View>
+      {post.mine && <PostStats id={post.id} />}
       <Comments postId={post.id} onCount={d => setPost(p => (p ? { ...p, comments: p.comments + d } : p))} />
     </GrooveDetail>
   )
