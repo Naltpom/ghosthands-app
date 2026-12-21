@@ -148,6 +148,7 @@ export const adminStyles = StyleSheet.create({
   strong: { color: colors.strong, fontSize: 16, fontWeight: '700' },
   tag: { color: colors.bg, backgroundColor: colors.danger, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2,
     borderRadius: 999, overflow: 'hidden', alignSelf: 'flex-start' },
+  tagOk: { backgroundColor: colors.free },
   image: { width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: colors.line },
 })
 

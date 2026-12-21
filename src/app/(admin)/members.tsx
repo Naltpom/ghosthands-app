@@ -43,7 +43,7 @@ function MemberCard({ m, update }: { m: Member; update: (m: Member) => void }) {
           {m.gift ? ` · ${planLabel(m.gift.plan)} ${m.gift.ends_at ? t('admin.giftUntil', { day: day(m.gift.ends_at) }) : t('admin.giftForever')}` : ''}
         </Text>
         <View style={styles.tags}>
-          <Text style={[adminStyles.tag, mobile ? styles.yes : styles.no]}>{t(mobile ? 'admin.mobileYes' : 'admin.mobileNo')}</Text>
+          <Text style={[adminStyles.tag, mobile ? adminStyles.tagOk : styles.no]}>{t(mobile ? 'admin.mobileYes' : 'admin.mobileNo')}</Text>
           {blocked && <Text style={adminStyles.tag}>{t('admin.blocked')}</Text>}
         </View>
         <ActivityLines activity={m.activity} />
@@ -89,6 +89,5 @@ export default function Members() {
 
 const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  yes: { backgroundColor: colors.free },
   no: { backgroundColor: colors.border, color: colors.text },
 })

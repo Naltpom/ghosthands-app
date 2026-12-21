@@ -3,10 +3,10 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Tap } from './Tap'
 import { colors } from './theme'
 
-export function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
-      <Text style={listStyles.groupTitle} accessibilityRole="header">{title}</Text>
+      {!!title && <Text style={listStyles.groupTitle} accessibilityRole="header">{title}</Text>}
       <View style={listStyles.group}>{children}</View>
     </View>
   )

@@ -279,9 +279,6 @@ const coreEn = {
   'plan.trialY': '{n} years free',
   'plan.trialY1': '1 year free',
 
-  'settings.title': 'Settings',
-  'settings.yourAccount': 'Your account',
-  'settings.signInText': "Sign in to keep your subscription on every device and manage your account.",
   'settings.account': 'Account',
   'settings.email': 'Email',
   'settings.googleAccount': '{email} · Google or Apple sign-in',
@@ -763,9 +760,6 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'plan.trialY': '{n} ans offerts',
   'plan.trialY1': '1 an offert',
 
-  'settings.title': 'Réglages',
-  'settings.yourAccount': 'Votre compte',
-  'settings.signInText': "Connectez-vous pour garder votre abonnement sur tous vos appareils et gérer votre compte.",
   'settings.account': 'Compte',
   'settings.email': 'E-mail',
   'settings.googleAccount': '{email} · connexion Google ou Apple',

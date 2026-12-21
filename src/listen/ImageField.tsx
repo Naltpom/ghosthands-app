@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native'
+import { Tap } from '../ui/Tap'
 import { ApiError } from '../lib/api'
 import type { Key } from '../lib/i18n'
 import { removeCompositionImage, setCompositionImage, type ImageSlot } from '../lib/compositions'
@@ -46,11 +47,11 @@ export function ImageField({ id, image, onChange, slot = 'image' }: Props) {
     <View style={{ gap: 10 }}>
       <Text style={styles.label}>{t(keys.label)}</Text>
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t(uri ? 'image.change' : keys.add)} disabled={busy}
+        <Tap accessibilityRole="button" accessibilityLabel={t(uri ? 'image.change' : keys.add)} disabled={busy}
           onPress={() => pick()} style={[styles.frame, { width: frame.w }]}>
           {uri ? <Image source={{ uri }} style={{ width: frame.w, height: SIZE }} /> : <Icon name="image" size={28} color={colors.mute} />}
           {busy && <View style={styles.busy}><ActivityIndicator color={colors.accent} /></View>}
-        </Pressable>
+        </Tap>
         <View style={{ flex: 1, gap: 8 }}>
           <Text style={styles.hint}>{t(keys.hint)}</Text>
           <View style={styles.actions}>

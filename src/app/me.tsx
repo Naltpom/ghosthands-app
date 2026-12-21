@@ -115,7 +115,7 @@ export default function Me() {
         )}
 
         {admin && (
-          <Group title={t('admin.mode')}>
+          <Group>
             <Row label={t('admin.mode')} value={t('admin.modeHint')} onPress={() => router.push('/(admin)/reports')} last />
           </Group>
         )}
@@ -135,7 +135,7 @@ export default function Me() {
           })} />
         </Group>
 
-        <Group title={t('settings.preferences')}>
+        <Group>
           <Row label={t('settings.preferences')} value={t('me.prefsHint')} onPress={() => router.push('/settings/preferences')} last />
         </Group>
 

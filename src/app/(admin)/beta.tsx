@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { useCallback, useEffect, useState } from 'react'
 import { Text, TextInput, View, StyleSheet } from 'react-native'
 import { getBeta, getBetaEmail, getPlayEmails, patchBeta, sendBetaEmail, type BetaEmail, type BetaPlatform, type BetaSignup, type BetaStatus } from '../../admin/api'
+import { PLATFORM_NAMES } from '../../admin/activity'
 import { useTodo } from '../../admin/AdminGate'
 import { Actions, AdminList, AdminScreen, adminStyles, Card, Failed, Segments, useAct, useAdminList, useDay } from '../../admin/ui'
 import { useT } from '../../lib/usePrefs'
@@ -42,11 +43,11 @@ function SignupCard({ b, update, reload }: { b: BetaSignup; update: (b: BetaSign
   return (
     <Card>
       <Text style={adminStyles.strong} numberOfLines={1}>{b.name || b.email}</Text>
-      <Text style={adminStyles.meta} numberOfLines={1}>{b.platform === 'android' ? 'Android' : 'iPhone'} · {b.play_email || b.email}</Text>
+      <Text style={adminStyles.meta} numberOfLines={1}>{PLATFORM_NAMES[b.platform]} · {b.play_email || b.email}</Text>
       <Text style={adminStyles.meta}>
         {t(b.status === 'invited' ? 'admin.invited' : 'admin.pending')} · {t('admin.joined', { day: day(b.created_at) })} · {b.lang.toUpperCase()}
       </Text>
-      {b.connected && <Text style={[adminStyles.tag, styles.ok]}>{t('admin.connected')}</Text>}
+      {b.connected && <Text style={[adminStyles.tag, adminStyles.tagOk]}>{t('admin.connected')}</Text>}
       {!!b.notified_at && <Text style={adminStyles.meta}>{t('admin.emailSent', { day: day(b.notified_at) })}</Text>}
       {b.reminded_at ? <Text style={adminStyles.meta}>{t('admin.remindedOn', { day: day(b.reminded_at) })}</Text>
         : remindOn && !b.connected && <Text style={adminStyles.meta}>{t('admin.remindOn', { day: day(remindOn) })}</Text>}
@@ -113,7 +114,6 @@ export default function Beta() {
 }
 
 const styles = StyleSheet.create({
-  ok: { backgroundColor: colors.free },
   text: { minHeight: 180, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg, color: colors.strong,
     padding: 14, fontSize: 15, textAlignVertical: 'top' },
 })

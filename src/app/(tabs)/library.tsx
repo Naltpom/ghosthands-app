@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
 import { fetchCatalog, rememberCovers } from '../../lib/catalog'
@@ -113,25 +114,25 @@ export default function Library() {
                 <TextInput value={text} onChangeText={setText} placeholder={t('catalog.searchHint')} placeholderTextColor={colors.mute}
                   accessibilityLabel={t('catalog.search')} style={styles.searchInput} autoCorrect={false} returnKeyType="search" />
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={count ? t('library.filtersN', { n: count }) : t('library.filters')}
+              <Tap accessibilityRole="button" accessibilityLabel={count ? t('library.filtersN', { n: count }) : t('library.filters')}
                 onPress={() => setSheet(true)} style={({ pressed }) => [styles.filterButton, pressed && { opacity: 0.8 }]}>
                 <Icon name="sliders" size={20} color={colors.text} />
                 {count > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{count}</Text></View>}
-              </Pressable>
+              </Tap>
             </View>
             {chips.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
                 {chips.map(c => (
-                  <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={t('library.remove', { name: c.label })}
+                  <Tap key={c.key} accessibilityRole="button" accessibilityLabel={t('library.remove', { name: c.label })}
                     onPress={() => change({ ...filters, ...c.patch })} style={styles.chip}>
                     <Text style={styles.chipText}>{c.label}</Text>
                     <Icon name="close" size={14} color={colors.mute} />
-                  </Pressable>
+                  </Tap>
                 ))}
                 {chips.length > 1 && (
-                  <Pressable accessibilityRole="button" onPress={() => change(NO_FILTERS)} style={styles.chip}>
+                  <Tap accessibilityRole="button" onPress={() => change(NO_FILTERS)} style={styles.chip}>
                     <Text style={styles.chipText}>{t('library.clearAll')}</Text>
-                  </Pressable>
+                  </Tap>
                 )}
               </ScrollView>
             )}
@@ -142,9 +143,9 @@ export default function Library() {
           : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
         ListFooterComponent={next !== null && items?.length ? <ActivityIndicator color={colors.accent} style={{ marginVertical: 16 }} />
           : !user ? (
-            <Pressable accessibilityRole="button" onPress={() => signIn()} style={styles.signIn}>
+            <Tap accessibilityRole="button" onPress={() => signIn()} style={styles.signIn}>
               <Text style={styles.signInText}>{t('catalog.signIn')}</Text>
-            </Pressable>
+            </Tap>
           ) : undefined}
         renderItem={({ item }) => (item.kind === 'sheet'
           ? <SongRow sheet={item} />

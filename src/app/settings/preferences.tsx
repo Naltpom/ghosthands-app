@@ -23,7 +23,7 @@ export default function Preferences() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <TopBar title={t('settings.preferences')} />
       <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 40 }}>
-        <Group title={t('settings.preferences')}>
+        <Group>
           <View style={[s.row, s.rowLine, s.stack]}>
             <Text style={s.rowLabel}>{t('settings.language')}</Text>
             <View style={s.chips} accessibilityRole="radiogroup">

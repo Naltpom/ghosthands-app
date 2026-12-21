@@ -1,5 +1,5 @@
 import { PaintStyle, Skia, StrokeCap } from '@shopify/react-native-skia'
-import { Image, PixelRatio } from 'react-native'
+import { Image, PixelRatio, View } from 'react-native'
 import { colors } from './theme'
 
 const PATHS = {
@@ -67,34 +67,36 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-const rendered = new Map<string, string>()
+const rendered = new Map<string, { uri: string } | null>()
 
-/** Rendu une fois en PNG sur une surface CPU, puis affiché par une simple Image : une Canvas Skia par icône épuise les
+/** Rendu une fois en blanc dans un PNG sur une surface CPU, teint à l'affichage : une Canvas Skia par icône épuise les
  * surfaces GPU d'Android dans les longues listes, et des icônes disparaissent au hasard. */
-function iconUri(name: IconName, px: number, color: string): string {
-  const key = `${name}|${px}|${color}`
-  const hit = rendered.get(key)
-  if (hit) return hit
+function iconSource(name: IconName, px: number): { uri: string } | null {
+  const key = `${name}|${px}`
+  if (rendered.has(key)) return rendered.get(key) ?? null
   const { d, stroke } = PATHS[name]
   const surface = Skia.Surface.Make(px, px)
   const path = Skia.Path.MakeFromSVGString(d)
-  if (!surface || !path) return ''
-  const paint = Skia.Paint()
-  paint.setAntiAlias(true)
-  paint.setColor(Skia.Color(color))
-  paint.setStyle(stroke ? PaintStyle.Stroke : PaintStyle.Fill)
-  paint.setStrokeWidth(2)
-  paint.setStrokeCap(StrokeCap.Round)
-  const canvas = surface.getCanvas()
-  canvas.scale(px / 24, px / 24)
-  canvas.drawPath(path, paint)
-  surface.flush()
-  const uri = `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}`
-  rendered.set(key, uri)
-  return uri
+  let source: { uri: string } | null = null
+  if (surface && path) {
+    const paint = Skia.Paint()
+    paint.setAntiAlias(true)
+    paint.setColor(Skia.Color('#FFFFFF'))
+    paint.setStyle(stroke ? PaintStyle.Stroke : PaintStyle.Fill)
+    paint.setStrokeWidth(2)
+    paint.setStrokeCap(StrokeCap.Round)
+    const canvas = surface.getCanvas()
+    canvas.scale(px / 24, px / 24)
+    canvas.drawPath(path, paint)
+    surface.flush()
+    source = { uri: `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}` }
+  }
+  rendered.set(key, source)
+  return source
 }
 
 export function Icon({ name, size = 24, color = colors.text }: { name: IconName; size?: number; color?: string }) {
-  const uri = iconUri(name, PixelRatio.getPixelSizeForLayoutSize(size), color)
-  return <Image source={{ uri }} style={{ width: size, height: size }} pointerEvents="none" fadeDuration={0} />
+  const source = iconSource(name, PixelRatio.getPixelSizeForLayoutSize(size))
+  if (!source) return <View style={{ width: size, height: size }} />
+  return <Image source={source} style={{ width: size, height: size, tintColor: color }} pointerEvents="none" fadeDuration={0} />
 }
