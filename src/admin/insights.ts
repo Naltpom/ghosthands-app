@@ -1,5 +1,5 @@
 import type { Level } from '../game/model.ts'
-import { usesMobileApp, type Activity } from './activity.ts'
+import { appActivity, type Activity } from './activity.ts'
 
 export type Scope = 'beta' | 'all'
 export type Step = 'joined' | 'opened' | 'onboarding' | 'played' | 'game' | 'returned'
@@ -54,15 +54,16 @@ const WEEK = 7 * 86_400_000
 
 interface Filterable { beta: boolean; status: 'active' | 'blocked'; activity: Activity[] }
 
-const lastApp = (a: Activity[]) => Math.max(0, ...a.filter(x => x.app === 'ghosthands').map(x => Date.parse(x.last_seen_at)))
-
 export function matches(m: Filterable, f: MemberFilter, now: number): boolean {
   switch (f) {
     case 'all': return true
     case 'beta': return m.beta
     case 'blocked': return m.status === 'blocked'
-    case 'active': return now - lastApp(m.activity) < WEEK
-    case 'idle': return usesMobileApp(m.activity) && now - lastApp(m.activity) >= WEEK
+    case 'active':
+    case 'idle': {
+      const app = appActivity(m.activity)
+      return !!app && (now - Date.parse(app.last_seen_at) < WEEK) === (f === 'active')
+    }
   }
 }
 

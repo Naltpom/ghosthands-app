@@ -3,6 +3,7 @@ import { useT } from '../lib/usePrefs'
 import { Icon } from '../ui/Icon'
 import { colors } from '../ui/theme'
 import { avatarColor } from './insights'
+import { adminStyles } from './ui'
 
 export function Avatar({ id, name, size = 38, online }: { id: number; name: string; size?: number; online?: boolean }) {
   return (
@@ -13,9 +14,15 @@ export function Avatar({ id, name, size = 38, online }: { id: number; name: stri
   )
 }
 
+export interface TagSpec { label: string; bg: string; fg: string }
+
+export function Tag({ tag }: { tag: TagSpec }) {
+  return <Text style={[adminStyles.tag, { backgroundColor: tag.bg, color: tag.fg }]}>{tag.label}</Text>
+}
+
 /** Une ligne de compte : avatar, nom, une ligne d'infos, une étiquette à droite ; ouvre la fiche. */
 export function MemberRow({ id, name, meta, online, tag, first, card, onPress }: {
-  id: number; name: string; meta: string; online?: boolean; tag?: { label: string; bg: string; fg: string }; first?: boolean; card?: boolean
+  id: number; name: string; meta: string; online?: boolean; tag?: TagSpec; first?: boolean; card?: boolean
   onPress: () => void
 }) {
   const { t } = useT()
@@ -27,7 +34,7 @@ export function MemberRow({ id, name, meta, online, tag, first, card, onPress }:
         <Text style={styles.name} numberOfLines={1}>{name}</Text>
         <Text style={styles.meta} numberOfLines={1}>{meta}</Text>
       </View>
-      {tag && <Text style={[styles.tag, { backgroundColor: tag.bg, color: tag.fg }]}>{tag.label}</Text>}
+      {tag && <Tag tag={tag} />}
       <View style={styles.chevron}><Icon name="chevron" size={16} color={colors.mute} /></View>
     </Pressable>
   )
@@ -43,6 +50,5 @@ const styles = StyleSheet.create({
   body: { flex: 1, minWidth: 0, gap: 2 },
   name: { color: colors.strong, fontSize: 15, fontWeight: '700' },
   meta: { color: colors.mute, fontSize: 12 },
-  tag: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },
   chevron: { transform: [{ rotate: '90deg' }] },
 })

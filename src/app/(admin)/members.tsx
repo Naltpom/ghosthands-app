@@ -1,8 +1,8 @@
 import { router } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSeenLabel } from '../../admin/ActivityLines'
-import { PLATFORM_NAMES, seen } from '../../admin/activity'
+import { appActivity, displayName, isOnline, PLATFORM_NAMES, seen } from '../../admin/activity'
 import { getMembers, type Member } from '../../admin/api'
 import { matches, type MemberFilter } from '../../admin/insights'
 import { usePlanLabel } from '../../admin/MemberActions'
@@ -25,7 +25,7 @@ function useRow() {
   const label = useSeenLabel()
   const planLabel = usePlanLabel()
   return (m: Member, now: number) => {
-    const app = m.activity.find(a => a.app === 'ghosthands' && a.platform !== 'web')
+    const app = appActivity(m.activity)
     const last = app ?? m.activity[0]
     const meta = [
       m.role === 'admin' ? t('admin.admin') : m.beta && t('admin.beta'),
@@ -35,7 +35,7 @@ function useRow() {
     const tag = m.status === 'blocked' ? { label: t('admin.blocked'), bg: colors.danger, fg: colors.bg }
       : m.gift ? { label: planLabel(m.gift.plan), bg: m.gift.plan === 'creator' ? colors.pro : colors.accent, fg: colors.bg }
       : { label: t('admin.free'), bg: colors.line, fg: colors.mute }
-    return { meta, tag, online: !!app && seen(app.last_seen_at, now).kind === 'online' }
+    return { meta, tag, online: isOnline(app, now) }
   }
 }
 
@@ -54,7 +54,7 @@ export default function Members() {
   }, [query])
   const list = useAdminList(load)
   const now = Date.now()
-  const shown = list.items?.filter(m => matches(m, filter, now)) ?? null
+  const shown = useMemo(() => list.items?.filter(m => matches(m, filter, Date.now())) ?? null, [list.items, filter])
   return (
     <AdminScreen title={total === null ? t('admin.members') : `${t('admin.members')} · ${total}`}>
       <AdminList dense list={{ ...list, items: shown }} header={
@@ -67,7 +67,7 @@ export default function Members() {
         </View>
       } render={m => {
         const r = row(m, now)
-        return <MemberRow id={m.id} name={m.handle ? `@${m.handle}` : m.name || m.email} meta={r.meta} online={r.online} tag={r.tag}
+        return <MemberRow id={m.id} name={displayName(m)} meta={r.meta} online={r.online} tag={r.tag}
           card onPress={() => router.push(`/(admin)/member/${m.id}`)} />
       }} />
     </AdminScreen>

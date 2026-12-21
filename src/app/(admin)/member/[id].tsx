@@ -1,14 +1,15 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { APP_NAMES, PLATFORM_NAMES, seen } from '../../../admin/activity'
+import { APP_NAMES, appActivity, displayName, isOnline, PLATFORM_NAMES } from '../../../admin/activity'
 import { getMember, getMemberInsights, getMemberModeration, type Member, type MemberModeration } from '../../../admin/api'
 import { byDay, duration, level, type Did, type MemberInsights, type TimelineItem } from '../../../admin/insights'
 import { ActivityLines } from '../../../admin/ActivityLines'
 import { MemberActions, usePlanLabel } from '../../../admin/MemberActions'
-import { Avatar } from '../../../admin/MemberRow'
+import { Avatar, Tag, type TagSpec } from '../../../admin/MemberRow'
 import { AdminScreen, adminStyles, Section, useDay } from '../../../admin/ui'
 import { useT } from '../../../lib/usePrefs'
+import { localDay as phoneDay } from '../../../progress/meter'
 import { BackButton } from '../../../ui/BackButton'
 import { colors, fonts } from '../../../ui/theme'
 
@@ -16,7 +17,7 @@ const DID: Did[] = ['opened', 'onboarding', 'played', 'game', 'offers', 'shared'
 const HEAT = [colors.line, '#1E4A63', '#2B7FA6', colors.accent]
 
 const pad = (n: number) => String(n).padStart(2, '0')
-const localDay = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
+const localDay = (iso: string) => phoneDay(new Date(iso))
 const clock = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
 
 function useLine() {
@@ -38,15 +39,14 @@ function Header({ m, info }: { m: Member; info: MemberInsights }) {
   const { t } = useT()
   const day = useDay()
   const planLabel = usePlanLabel()
-  const last = m.activity.find(a => a.app === 'ghosthands')
-  const online = !!last && seen(last.last_seen_at, Date.now()).kind === 'online'
+  const online = isOnline(appActivity(m.activity), Date.now())
   const tags = [
     online && { label: t('admin.online.tag'), bg: colors.free, fg: colors.bg },
     info.beta && { label: `${t('admin.beta')} ${PLATFORM_NAMES[info.beta.platform]}`, bg: colors.raised, fg: colors.text },
     m.gift && { label: planLabel(m.gift.plan), bg: colors.pro, fg: colors.bg },
     info.app && { label: t('admin.appVersion', { v: info.app.version }), bg: colors.raised, fg: colors.text },
     m.status === 'blocked' && { label: t('admin.blocked'), bg: colors.danger, fg: colors.bg },
-  ].filter(Boolean) as { label: string; bg: string; fg: string }[]
+  ].filter(Boolean) as TagSpec[]
   const facts = [
     m.signup_app ? t('admin.joinedVia', { day: day(m.created_at), app: APP_NAMES[m.signup_app] ?? m.signup_app })
       : t('admin.joined', { day: day(m.created_at) }),
@@ -56,14 +56,14 @@ function Header({ m, info }: { m: Member; info: MemberInsights }) {
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.who}>
-        <Avatar id={m.id} name={m.handle ?? m.name ?? m.email} size={60} />
+        <Avatar id={m.id} name={displayName(m)} size={60} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.name} numberOfLines={1}>{m.name || m.email}</Text>
           <Text style={adminStyles.meta} numberOfLines={1}>{m.handle ? `@${m.handle} · ` : ''}{m.email}</Text>
         </View>
       </View>
       <View style={styles.tags}>
-        {tags.map(x => <Text key={x.label} style={[styles.tag, { backgroundColor: x.bg, color: x.fg }]}>{x.label}</Text>)}
+        {tags.map(x => <Tag key={x.label} tag={x} />)}
       </View>
       <Text style={adminStyles.meta}>{facts}</Text>
       <ActivityLines activity={m.activity} />
@@ -75,6 +75,7 @@ export default function MemberSheet() {
   const { t } = useT()
   const day = useDay()
   const line = useLine()
+  const planLabel = usePlanLabel()
   const id = Number(useLocalSearchParams<{ id: string }>().id)
   const [m, setM] = useState<Member | null>(null)
   const [info, setInfo] = useState<MemberInsights | null>(null)
@@ -90,8 +91,8 @@ export default function MemberSheet() {
   useEffect(() => { void load() }, [load])
   const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false) }
 
-  const today = localDay(new Date().toISOString())
-  const yesterday = localDay(new Date(Date.now() - 86_400_000).toISOString())
+  const today = phoneDay()
+  const yesterday = phoneDay(new Date(Date.now() - 86_400_000))
   const dayLabel = (d: string) => (d === today ? t('admin.today') : d === yesterday ? t('admin.yesterday') : day(`${d}T12:00:00`))
   return (
     <AdminScreen title={t('admin.member')} left={<BackButton />}>
@@ -167,7 +168,7 @@ export default function MemberSheet() {
             <Section title={t('admin.social')}>
               <Text style={adminStyles.meta}>{t('admin.socialLine', { posts: info.totals.posts, comments: info.totals.comments,
                 favorites: info.totals.favorites, reports: mod?.counts.reports_open ?? 0 })}</Text>
-              {mod?.entitlement?.plan && <Text style={adminStyles.meta}>{t('admin.plan', { plan: t(mod.entitlement.plan === 'player' ? 'admin.player' : 'admin.creator') })}{mod.entitlement.source ? ` (${mod.entitlement.source})` : ''}</Text>}
+              {mod?.entitlement?.plan && <Text style={adminStyles.meta}>{t('admin.plan', { plan: planLabel(mod.entitlement.plan) })}{mod.entitlement.source ? ` (${mod.entitlement.source})` : ''}</Text>}
             </Section>
             <MemberActions m={m} update={setM} />
           </>
@@ -183,7 +184,6 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   name: { color: colors.strong, fontSize: 24, fontFamily: fonts.title },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tag: { fontSize: 12, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, overflow: 'hidden' },
   kpis: { flexDirection: 'row', gap: 8 },
   kpi: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14, backgroundColor: colors.card,
     borderWidth: 1, borderColor: colors.line },

@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSeenLabel } from '../../admin/ActivityLines'
-import { PLATFORM_NAMES, seen } from '../../admin/activity'
+import { displayName, PLATFORM_NAMES, seen } from '../../admin/activity'
 import { getOverview } from '../../admin/api'
 import { duration, percent, type Overview, type Scope } from '../../admin/insights'
 import { MemberRow } from '../../admin/MemberRow'
@@ -109,10 +109,9 @@ export default function Activity() {
                 <Text style={styles.h2} accessibilityRole="header">{t('admin.idle')} <Text style={adminStyles.meta}>· {t('admin.idleHint')}</Text></Text>
                 <View style={styles.rows}>
                   {data.idle.map((p, i) => {
-                    const name = p.handle ? `@${p.handle}` : p.name
                     const when = p.last_seen_at ? label(seen(p.last_seen_at, now)) : t('admin.never')
                     const meta = [p.platform && PLATFORM_NAMES[p.platform], t('admin.lastStep', { step: t(`admin.step.${p.stage}`) })].filter(Boolean).join(' · ')
-                    return <MemberRow key={p.id} id={p.id} name={name} meta={meta} first={i === 0}
+                    return <MemberRow key={p.id} id={p.id} name={displayName(p)} meta={meta} first={i === 0}
                       tag={{ label: when, bg: colors.raised, fg: colors.danger }} onPress={() => router.push(`/(admin)/member/${p.id}`)} />
                   })}
                 </View>
