@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { FlatList } from 'react-native-gesture-handler'
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -33,6 +33,7 @@ import { Icon } from '../../ui/Icon'
 import { SwitchRow } from '../../ui/SwitchRow'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
+import { confirm, notify } from '../../ui/dialog'
 
 type SaveState = 'saved' | 'saving' | 'dirty' | 'offline' | 'pro'
 const SAVE_LABEL: Record<SaveState, Key> = {
@@ -389,15 +390,13 @@ export default function Compose() {
     to()
   }
 
-  const confirmDelete = () => Alert.alert(t('compose.deleteTitle'), t('compose.deleteText'), [
-    { text: t('compose.cancel'), style: 'cancel' },
-    { text: t('compose.deleteOk'), style: 'destructive', onPress: async () => {
-      stop()
-      dirty.current = false
-      await deleteComposition(compId).catch(() => {})
-      router.back()
-    } },
-  ])
+  const confirmDelete = async () => {
+    if (!(await confirm({ title: t('compose.deleteTitle'), text: t('compose.deleteText'), label: t('compose.deleteOk'), danger: true }))) return
+    stop()
+    dirty.current = false
+    await deleteComposition(compId).catch(() => {})
+    router.back()
+  }
 
   const lanes: GridLane[] = laneList
   if (error) return <SafeAreaView style={styles.center}><BackButton /><Text style={styles.sub}>{t('common.songError')}</Text></SafeAreaView>
@@ -422,13 +421,12 @@ export default function Compose() {
     change(addTrack(doc, instrument))
     pickTrack(tracks.length)
   }
-  const dropTrack = () => Alert.alert(t('orchestra.removeTitle', { name: t(INSTRUMENTS[instrument].label) }), t('orchestra.removeText'), [
-    { text: t('compose.cancel'), style: 'cancel' },
-    { text: t('compose.deleteOk'), style: 'destructive', onPress: () => {
-      change(removeTrack(doc, at))
-      pickTrack(Math.max(0, at - 1))
-    } },
-  ])
+  const dropTrack = async () => {
+    const title = t('orchestra.removeTitle', { name: t(INSTRUMENTS[instrument].label) })
+    if (!(await confirm({ title, text: t('orchestra.removeText'), label: t('compose.deleteOk'), danger: true }))) return
+    change(removeTrack(doc, at))
+    pickTrack(Math.max(0, at - 1))
+  }
   const canAdd = !readOnly && entitlement.pro && tracks.length < MAX_TRACKS
   const hasNotes = tracks.some(x => x.notes.length > 0)
   const setBpm = (bpm: number) => change({ ...doc, bpm: Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, bpm))) }, false)
@@ -616,7 +614,7 @@ export default function Compose() {
           </ActionRow>
           <ActionRow icon={creator ? 'note' : 'lock'} label={t('compose.exportMidi')} detail={creator ? undefined : t('compose.exportMidiPro')}
             disabled={!doc.notes.length} last
-            onPress={() => (creator ? void exportMidi(doc).catch(() => Alert.alert(t('common.error'))) : router.push('/pro?why=midi'))} />
+            onPress={() => (creator ? void exportMidi(doc).catch(() => notify(t('common.error'))) : router.push('/pro?why=midi'))} />
         </View>
         <View style={styles.list}>
           {!readOnly && entitlement.pro && tracks.length > 1 && <ActionRow icon="trash" label={t('orchestra.remove')} danger onPress={dropTrack} />}

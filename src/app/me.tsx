@@ -15,7 +15,9 @@ import { useProgress } from '../progress/store'
 import { listSanctions, myProfile } from '../social/api'
 import type { Profile } from '../social/types'
 import { Button } from '../ui/Button'
+import { confirm } from '../ui/dialog'
 import { FollowLinks } from '../ui/FollowLinks'
+import { Icon } from '../ui/Icon'
 import { Group, Row } from '../ui/SettingsList'
 import { colors, fonts } from '../ui/theme'
 import { TopBar } from '../ui/TopBar'
@@ -48,6 +50,10 @@ export default function Me() {
   const run = async (task: () => Promise<string | null | void>) => {
     setNote(null)
     try { setNote((await task()) ?? null) } catch (e) { setNote(e instanceof Error ? e.message : t('common.error')) }
+  }
+  const leave = async () => {
+    const ok = await confirm({ title: t('settings.signOutTitle'), text: t('settings.signOutText'), label: t('settings.signOut'), danger: true, icon: 'logout' })
+    if (ok) await run(async () => { await signOut(); router.dismissTo('/') })
   }
   const manage = () => (entitlement.source === 'web' ? open(`${SITE_URL}/account`)
     : Linking.openURL(entitlement.source === 'apple' ? APPLE_SUBSCRIPTIONS_URL : playSubscriptionsUrl(entitlement.product_id)))
@@ -109,10 +115,11 @@ export default function Me() {
             )}
             <Row label={t('security.title')} value={t('security.rowHint')} onPress={() => router.push('/settings/security')} />
             <Row label={t('mod.title')} value={t('mod.row')} onPress={() => router.push('/settings/moderation')}
-              right={removed > 0 ? <Text style={styles.badge}>{t('mod.rowNew', { n: removed })}</Text> : undefined} />
-            <Row label={t('settings.signOut')} onPress={() => run(signOut)} last />
+              right={removed > 0 ? <Text style={styles.badge}>{t('mod.rowNew', { n: removed })}</Text> : undefined} last />
           </Group>
         )}
+
+        {user && <Button kind="danger" label={t('settings.signOut')} icon={<Icon name="logout" size={20} color={colors.danger} />} onPress={leave} />}
 
         {admin && (
           <Group>

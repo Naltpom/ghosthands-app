@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ActionSheetIOS, Alert, AppState } from 'react-native'
+import { AppState } from 'react-native'
 import { ApiError, call, hasSession, onPlanRefused, signOut as apiSignOut, type Entitlement, type User } from './api'
 import { appleAvailable, signInWithApple } from './apple'
 import { signIn as browserSignIn } from './auth'
@@ -11,6 +11,7 @@ import type { Offer } from './offer'
 import { currentLang } from './usePrefs'
 import { clearMisses } from '../progress/misses'
 import { track } from '../telemetry'
+import { ask, notify } from '../ui/dialog'
 
 export type SignInMethod = 'apple' | 'google' | 'email'
 
@@ -34,20 +35,16 @@ const REFUSED_GAP_MS = 10 * 1000
 
 /** Apple (iPhone), Google et e-mail, tous dans l'app. */
 async function pickMethod(): Promise<SignInMethod | null> {
+  const apple = await appleAvailable()
+  const methods = (['apple', 'google', 'email'] as const).filter(m => (m === 'apple' ? apple : m === 'google' ? googleAvailable : true))
+  if (methods.length === 1) return 'email'
   const t = translator(currentLang())
-  if (await appleAvailable()) {
-    const methods: SignInMethod[] = googleAvailable ? ['apple', 'google', 'email'] : ['apple', 'email']
-    const labels = methods.map(m => t(`auth.${m}`))
-    return new Promise(resolve => ActionSheetIOS.showActionSheetWithOptions(
-      { options: [...labels, t('common.cancel')], cancelButtonIndex: labels.length },
-      i => resolve(methods[i] ?? null)))
-  }
-  if (!googleAvailable) return 'email'
-  return new Promise(resolve => Alert.alert(t('common.signIn'), undefined, [
-    { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(null) },
-    { text: t('auth.email'), onPress: () => resolve('email') },
-    { text: t('auth.google'), onPress: () => resolve('google') },
-  ], { cancelable: true, onDismiss: () => resolve(null) }))
+  const i = await ask({
+    title: t('common.signIn'),
+    text: t('auth.pickText'),
+    actions: methods.map(m => ({ label: t(`auth.${m}`), icon: m, tone: m === 'apple' ? 'primary' : 'outline' })),
+  })
+  return i === null ? null : methods[i]
 }
 
 async function signInBy(method: SignInMethod): Promise<User | null> {
@@ -56,13 +53,13 @@ async function signInBy(method: SignInMethod): Promise<User | null> {
     result = await (method === 'email' ? askEmail() : method === 'google' ? signInWithGoogle() : signInWithApple())
   } catch (e) {
     if (e instanceof ApiError && e.message === 'account_blocked') {
-      Alert.alert(translator(currentLang())('email.blocked'))
+      void notify(translator(currentLang())('email.blocked'))
       return null
     }
     if (method !== 'google') throw e
     // Sans message, un refus de Google (client OAuth Android absent, Play Services) ressemblerait à un bouton mort.
     const t = translator(currentLang())
-    Alert.alert(t('auth.googleFailed'), (e as Error).message)
+    void notify(t('auth.googleFailed'), (e as Error).message)
     return null
   }
   // Compte protégé seulement par clé d'accès : seule la page de connexion du site sait la vérifier.

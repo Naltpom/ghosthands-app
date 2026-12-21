@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native'
+import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { Tap } from '../../ui/Tap'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
@@ -11,6 +11,7 @@ import { addSheetComment, listSheetComments } from '../../feed/api'
 import { addComment, deleteComment, listComments } from '../api'
 import type { Comment } from '../types'
 import { openMoreMenu } from './more'
+import { notify } from '../../ui/dialog'
 
 interface Props { postId?: number; sheetId?: number; title?: boolean; onCount?: (delta: number) => void }
 
@@ -44,7 +45,7 @@ export function Comments({ postId, sheetId, title = true, onCount }: Props) {
       setText('')
       onCount?.(1)
     } catch (e) {
-      if (!handleSocialError(e)) Alert.alert(t('common.error'))
+      if (!handleSocialError(e)) void notify(t('common.error'))
     } finally { setBusy(false) }
   }
 

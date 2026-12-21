@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
@@ -14,6 +14,7 @@ import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors } from '../../ui/theme'
+import { notify } from '../../ui/dialog'
 
 /** Conversation avec un compte ; une demande reçue s'accepte ou se refuse avant de répondre. */
 export default function Chat() {
@@ -52,7 +53,7 @@ export default function Chat() {
     } finally { setBusy(false) }
   }
 
-  const answer = (yes: boolean) => answerRequest(handle, yes).then(() => (yes ? load() : router.back()), () => Alert.alert(t('common.error')))
+  const answer = (yes: boolean) => answerRequest(handle, yes).then(() => (yes ? load() : router.back()), () => notify(t('common.error')))
 
   const bubble = ({ item }: { item: Message }) => (
     <Tap onLongPress={() => !item.mine && !item.hidden && openMoreMenu({ kind: 'message', id: item.id, handle }, () => router.back())}

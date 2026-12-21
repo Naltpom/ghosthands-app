@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Alert, ScrollView, StyleSheet, Text } from 'react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { deleteAccount, type DeletionProof } from '../../lib/account'
 import { ApiError } from '../../lib/api'
@@ -13,6 +13,7 @@ import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
 import { colors } from '../../ui/theme'
 import { TopBar } from '../../ui/TopBar'
+import { confirm } from '../../ui/dialog'
 
 const REFUSALS: Record<string, Key> = {
   reauth_failed: 'delete.wrong',
@@ -41,11 +42,9 @@ export default function DeleteAccount() {
   const [days, setDays] = useState<number | null>(null)
   useEffect(() => { void appleAvailable().then(setApple) }, [])
 
-  const confirm = (prove: () => Promise<DeletionProof | null>) =>
-    Alert.alert(t('delete.confirmTitle'), t('delete.confirmText'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('delete.submit'), style: 'destructive', onPress: () => void remove(prove) },
-    ])
+  const confirmDelete = async (prove: () => Promise<DeletionProof | null>) => {
+    if (await confirm({ title: t('delete.confirmTitle'), text: t('delete.confirmText'), label: t('delete.submit'), danger: true })) await remove(prove)
+  }
 
   const remove = async (prove: () => Promise<DeletionProof | null>) => {
     setBusy(true)
@@ -85,13 +84,13 @@ export default function DeleteAccount() {
             <Field label={t('password.current')} value={password} onChangeText={setPassword} secureTextEntry
               autoComplete="current-password" textContentType="password" />
             <Button label={t(busy ? 'common.wait' : 'delete.submit')} disabled={busy || !password}
-              onPress={() => confirm(async () => ({ password }))} />
+              onPress={() => confirmDelete(async () => ({ password }))} />
           </> : <>
             <Text style={styles.small}>{t('delete.sso')}</Text>
             {googleAvailable && <Button label={t(busy ? 'common.wait' : 'delete.google')} disabled={busy}
-              onPress={() => confirm(withGoogle)} />}
+              onPress={() => confirmDelete(withGoogle)} />}
             {apple && <Button label={t(busy ? 'common.wait' : 'delete.apple')} disabled={busy}
-              onPress={() => confirm(withApple)} />}
+              onPress={() => confirmDelete(withApple)} />}
           </>}
           {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
         </>}

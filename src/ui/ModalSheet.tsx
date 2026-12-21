@@ -6,6 +6,8 @@ import { SheetPanel } from './SheetPanel'
 interface Props {
   open: boolean
   onClose: () => void
+  /** Fin de l'animation de fermeture (iOS). */
+  onDismiss?: () => void
   children: ReactNode
   head?: ReactNode
   style?: StyleProp<ViewStyle>
@@ -13,10 +15,10 @@ interface Props {
 }
 
 /** Feuille du bas posée sur l'écran courant, qui reste visible au-dessus ; le retour Android la ferme aussi. */
-export function ModalSheet({ open, onClose, children, style, ...rest }: Props) {
+export function ModalSheet({ open, onClose, onDismiss, children, style, ...rest }: Props) {
   const insets = useSafeAreaInsets()
   return (
-    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose} onDismiss={onDismiss}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         {open && (
           <SheetPanel onClosed={onClose} style={[styles.sheet, { paddingBottom: insets.bottom + 16 }, style]} {...rest}>

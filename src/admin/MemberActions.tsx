@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Alert, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useT } from '../lib/usePrefs'
 import { Button } from '../ui/Button'
 import { putMember, type GiftPlan, type Member } from './api'
 import { Actions, adminStyles, Failed, Section, useAct, useDay } from './ui'
+import { confirm } from '../ui/dialog'
 
 const PLANS: (GiftPlan | null)[] = [null, 'player', 'creator']
 const DAYS = [30, 90, 365, 0]
@@ -26,10 +27,8 @@ export function MemberActions({ m, update }: { m: Member; update: (m: Member) =>
   const blocked = m.status === 'blocked'
   const toggleBlock = () => {
     if (blocked) { void save({ status: 'active' }); return }
-    Alert.alert(t('admin.block'), t('admin.blockConfirm', { name: m.name || m.email }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('admin.block'), style: 'destructive', onPress: () => void save({ status: 'blocked' }) },
-    ])
+    void confirm({ title: t('admin.block'), text: t('admin.blockConfirm', { name: m.name || m.email }), label: t('admin.block'), danger: true })
+      .then(ok => { if (ok) void save({ status: 'blocked' }) })
   }
   return (
     <Section title={t('admin.gift')}>

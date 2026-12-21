@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput } from 'react-native'
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput } from 'react-native'
 import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { fetchCatalog, type SheetSummary } from '../../lib/catalog'
@@ -8,6 +8,7 @@ import { useT } from '../../lib/usePrefs'
 import { setPiece } from '../../social/api'
 import { BackButton } from '../../ui/BackButton'
 import { colors } from '../../ui/theme'
+import { notify } from '../../ui/dialog'
 
 /** Morceau d'origine d'une publication : un morceau du catalogue, ou aucun pour une composition originale. */
 export default function PickPiece() {
@@ -25,7 +26,7 @@ export default function PickPiece() {
     return [...seen.values()]
   }, [sheets, query])
 
-  const choose = (slug: string | null) => setPiece(Number(id), slug).then(() => router.back(), () => Alert.alert(t('common.error')))
+  const choose = (slug: string | null) => setPiece(Number(id), slug).then(() => router.back(), () => notify(t('common.error')))
 
   return (
     <SafeAreaView style={styles.screen}>
