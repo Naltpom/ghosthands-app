@@ -15,6 +15,7 @@ export interface SheetNotes {
   full_duration?: number
   /** Morceau offert du jour : entier pour tous aujourd'hui. */
   free_today?: boolean
+  ad_until?: string | null
   bpm: number | null
   time_signature?: string
   sections?: [number, string][]

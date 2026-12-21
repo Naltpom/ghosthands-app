@@ -1,9 +1,10 @@
 import * as Application from 'expo-application'
 import { router, useFocusEffect } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { privacyChoicesNeeded, showPrivacyChoices } from '../ads/sdk'
 import { canPlayAll } from '../lib/access'
 import { restore } from '../lib/billing'
 import { APPLE_SUBSCRIPTIONS_URL, CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL } from '../lib/config'
@@ -37,6 +38,8 @@ export default function Me() {
   const { user, entitlement, admin, signIn, signOut, reload } = useSession()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [removed, setRemoved] = useState(0)
+  const [adPrivacy, setAdPrivacy] = useState(false)
+  useEffect(() => { privacyChoicesNeeded().then(setAdPrivacy, () => {}) }, [])
   const [note, setNote] = useState<string | null>(null)
   const ring = useProgress()?.ring
   const subscribed = canPlayAll(entitlement)
@@ -148,6 +151,7 @@ export default function Me() {
 
         <Group title={t('settings.about')}>
           {LEGAL.map(l => <Row key={l} label={t(`settings.${l}`)} onPress={() => open(`${SITE_URL}/legal/${l}`)} />)}
+          {adPrivacy && <Row label={t('ads.privacy')} value={t('ads.privacyHint')} onPress={() => void showPrivacyChoices()} />}
           <Row label={t('settings.contact')} value={CONTACT_EMAIL} onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`)} />
           <Row label={t('settings.version')} value={version || null} last />
         </Group>

@@ -65,6 +65,12 @@ export function cachedCatalog(): Promise<SheetSummary[]> {
 }
 
 /** Notes d'un morceau ; la clé suit le droit Pro pour ne pas garder l'aperçu après l'abonnement. */
+/** Relit les notes du morceau sans le cache : après une pub, l'API rend le morceau entier. */
+export async function refetchNotes(id: number, pro: boolean): Promise<SheetNotes> {
+  notesCache.delete(`${id}:${pro}`)
+  return fetchNotes(id, pro)
+}
+
 export async function fetchNotes(id: number, pro: boolean): Promise<SheetNotes> {
   const key = `${id}:${pro}`
   const cached = notesCache.get(key)
@@ -72,7 +78,7 @@ export async function fetchNotes(id: number, pro: boolean): Promise<SheetNotes> 
   let data: SheetNotes
   try {
     data = await call<SheetNotes>(`/api/music/app/sheets/${id}/notes`)
-    if (isFavorite('sheet', id)) saveSong(data)
+    if (isFavorite('sheet', id) && !data.ad_until) saveSong(data)
   } catch (e) {
     const saved = await readSong(id)
     if (!saved) throw e

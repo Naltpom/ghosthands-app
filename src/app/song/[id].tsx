@@ -4,7 +4,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { FavoriteButton } from '../../favorites/FavoriteButton'
 import { BoardLink, GameButton, openGame } from '../../game/Promote'
-import { fetchNotes } from '../../lib/catalog'
+import { AdOffer } from '../../ads/AdOffer'
+import { fetchNotes, refetchNotes } from '../../lib/catalog'
 import { notesCover } from '../../lib/cover'
 import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
@@ -142,6 +143,10 @@ export default function Song() {
             {!!data.piece_slug && <Versions piece={data.piece_slug} />}
           </ScrollView>
           <View style={{ gap: 10 }}>
+            {!data.full && (
+              <AdOffer reward={{ kind: 'song', sheetId: data.id }} label={t('ads.song')} onGranted={setData}
+                granted={() => refetchNotes(data.id, playAll).then(d => (d.full ? d : null))} />
+            )}
             {!data.full && <Button label={t('song.unlock')} kind="ghost" onPress={() => router.push('/pro?why=song')} />}
             <View style={styles.actions}>
               <GameButton onPress={() => openGame(song)} />

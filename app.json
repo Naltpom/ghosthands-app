@@ -11,7 +11,7 @@
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 29,
+      "versionCode": 30,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
@@ -40,6 +40,14 @@
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-9475470822149471~2276615758",
+          "iosAppId": "ca-app-pub-9475470822149471~9806168710",
+          "delayAppMeasurementInit": true
+        }
+      ],
       "expo-apple-authentication",
       [
         "@react-native-google-signin/google-signin",

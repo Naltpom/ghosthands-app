@@ -1,0 +1,68 @@
+import { Platform, TurboModuleRegistry } from 'react-native'
+import { customData, type Reward } from './reward'
+
+type Lib = typeof import('react-native-google-mobile-ads')
+
+const UNITS: Record<'android' | 'ios', Record<Reward['kind'], string>> = {
+  android: { song: 'ca-app-pub-9475470822149471/4543756256', run: 'ca-app-pub-9475470822149471/9478865656' },
+  ios: { song: 'ca-app-pub-9475470822149471/3039102896', run: 'ca-app-pub-9475470822149471/2739719998' },
+}
+// iOS attend l'acceptation de la version en revue, qui a été décrite à Apple sans publicité.
+const PLATFORMS = new Set(['android'])
+
+let lib: Lib | null | undefined
+let ready: Promise<boolean> | null = null
+
+/** Le module natif n'existe que dans les builds qui l'embarquent : une mise à jour à distance arrive aussi sur les
+ * builds plus anciens, où l'importer planterait l'app. */
+function load(): Lib | null {
+  if (lib === undefined) {
+    lib = PLATFORMS.has(Platform.OS) && TurboModuleRegistry.get('RNGoogleMobileAdsModule')
+      ? (require('react-native-google-mobile-ads') as Lib) : null
+  }
+  return lib
+}
+
+export const adsAvailable = (): boolean => load() !== null
+
+/** Demande le consentement (message RGPD de Google, montré une fois si la loi l'exige) puis démarre le SDK. */
+function prepare(ads: Lib): Promise<boolean> {
+  ready ??= ads.AdsConsent.gatherConsent()
+    .then(info => info.canRequestAds && ads.default().initialize().then(() => true))
+    .catch(() => false)
+    .then(ok => { if (!ok) ready = null; return ok })
+  return ready
+}
+
+/** Montre une pub récompensée ; vrai si elle a été vue jusqu'au bout. */
+export async function showRewarded(reward: Reward, userId: number, test: boolean): Promise<boolean> {
+  const ads = load()
+  if (!ads || !(await prepare(ads))) return false
+  const unit = test || __DEV__ ? ads.TestIds.REWARDED : UNITS[Platform.OS as 'android' | 'ios'][reward.kind]
+  const ad = ads.RewardedAd.createForAdRequest(unit, {
+    serverSideVerificationOptions: { userId: String(userId), customData: customData(reward) },
+  })
+  return new Promise(resolve => {
+    let earned = false
+    const off = [
+      ad.addAdEventListener(ads.RewardedAdEventType.LOADED, () => { void ad.show().catch(() => done()) }),
+      ad.addAdEventListener(ads.RewardedAdEventType.EARNED_REWARD, () => { earned = true }),
+      ad.addAdEventListener(ads.AdEventType.CLOSED, () => done()),
+      ad.addAdEventListener(ads.AdEventType.ERROR, () => done()),
+    ]
+    function done() { off.forEach(f => f()); resolve(earned) }
+    ad.load()
+  })
+}
+
+/** Le bouton « Choix de confidentialité » n'est dû qu'aux comptes que le message RGPD concerne. */
+export async function privacyChoicesNeeded(): Promise<boolean> {
+  const ads = load()
+  if (!ads) return false
+  const info = await ads.AdsConsent.requestInfoUpdate().catch(() => null)
+  return info?.privacyOptionsRequirementStatus === ads.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED
+}
+
+export async function showPrivacyChoices(): Promise<void> {
+  await load()?.AdsConsent.showPrivacyOptionsForm().catch(() => {})
+}
