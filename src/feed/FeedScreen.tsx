@@ -150,7 +150,7 @@ export function FeedScreen() {
     if (current.error) return (
       <View style={styles.center}>
         <Text style={styles.emptyText}>{t('feed.error')}</Text>
-        <Button label={t('feed.retry')} kind="ghost" onPress={() => void load(tab, true)} />
+        <Button label={t('feed.retry')} kind="ghost" onPress={() => load(tab, true)} />
       </View>
     )
     if (tab === 'friends') return (

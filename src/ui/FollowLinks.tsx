@@ -35,6 +35,6 @@ export function FollowLinks() {
 
 const styles = StyleSheet.create({
   h2: { color: colors.strong, fontSize: 20, fontFamily: fonts.title },
-  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  link: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  link: { flex: 1, maxWidth: 56, aspectRatio: 1, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
 })

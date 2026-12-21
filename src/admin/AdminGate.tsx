@@ -61,7 +61,7 @@ function Unlock({ state, onDone }: { state: 'locked' | 'setup' | 'error'; onDone
       <Field label={t('admin.code')} value={code} onChangeText={setCode} autoFocus textContentType="oneTimeCode"
         keyboardType={kind === 'totp' ? 'number-pad' : 'default'} maxLength={40} onSubmitEditing={() => void submit()} />
       {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
-      <Button label={t(busy ? 'common.wait' : 'admin.unlock')} disabled={busy || code.trim().length < 6} onPress={() => void submit()} />
+      <Button label={t(busy ? 'common.wait' : 'admin.unlock')} disabled={busy || code.trim().length < 6} onPress={() => submit()} />
       <Button kind="ghost" label={t(kind === 'totp' ? 'admin.recovery' : 'admin.useTotp')}
         onPress={() => { setKind(k => (k === 'totp' ? 'recovery' : 'totp')); setCode('') }} />
     </KeyboardAvoidingView>

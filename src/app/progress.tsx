@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Tap } from '../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../lib/api'
 import { useT } from '../lib/usePrefs'
@@ -58,15 +59,15 @@ export default function ProgressScreen() {
                 <Text style={styles.sub}>{t('rewards.freezeOwned', { n: p.freezes, max: p.max_freezes })}</Text>
               </View>
               <Button label={t('home.points', { n: p.costs.freeze })} kind="chip" disabled={busy || p.freezes >= p.max_freezes}
-                onPress={() => void freeze()} />
+                onPress={() => freeze()} />
             </View>
             <View style={[styles.card, { flexDirection: 'column', alignItems: 'stretch' }]}>
               <Text style={styles.title}>{t('rewards.rings')}</Text>
               <Text style={styles.sub}>{t('rewards.ringsHint')}</Text>
               <View style={styles.rings} accessibilityRole="radiogroup">
-                <RingChoice label={t('rewards.ringNone')} on={!p.ring} onPress={() => void ring(null)} />
+                <RingChoice label={t('rewards.ringNone')} on={!p.ring} onPress={() => ring(null)} />
                 {p.all_rings.map(r => (
-                  <RingChoice key={r} color={RING_COLORS[r]} on={p.ring === r} onPress={() => void ring(r)}
+                  <RingChoice key={r} color={RING_COLORS[r]} on={p.ring === r} onPress={() => ring(r)}
                     label={p.rings.includes(r) ? t(`rewards.ring.${r}`) : `${t(`rewards.ring.${r}`)} · ${t('home.points', { n: p.costs.ring })}`} />
                 ))}
               </View>
@@ -80,11 +81,11 @@ export default function ProgressScreen() {
 
 function RingChoice({ label, color, on, onPress }: { label: string; color?: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress}
+    <Tap accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => [styles.ring, on && styles.ringOn, pressed && { opacity: 0.8 }]}>
       <View style={[styles.swatch, { borderColor: color ?? colors.border }]} />
       <Text style={styles.ringText} numberOfLines={1}>{label}</Text>
-    </Pressable>
+    </Tap>
   )
 }
 

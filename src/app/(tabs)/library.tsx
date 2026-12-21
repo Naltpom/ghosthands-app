@@ -142,7 +142,7 @@ export default function Library() {
           : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}
         ListFooterComponent={next !== null && items?.length ? <ActivityIndicator color={colors.accent} style={{ marginVertical: 16 }} />
           : !user ? (
-            <Pressable accessibilityRole="button" onPress={() => void signIn()} style={styles.signIn}>
+            <Pressable accessibilityRole="button" onPress={() => signIn()} style={styles.signIn}>
               <Text style={styles.signInText}>{t('catalog.signIn')}</Text>
             </Pressable>
           ) : undefined}

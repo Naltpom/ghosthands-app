@@ -86,7 +86,7 @@ export default function LatencySettings() {
       </View>
       <View style={styles.actions}>
         <Button label={t(phase === 'idle' ? 'latency.start' : 'latency.again')} kind={phase === 'done' ? 'ghost' : 'primary'}
-          disabled={phase === 'running'} onPress={() => void start()} />
+          disabled={phase === 'running'} onPress={() => start()} />
         {(phase === 'done' || value !== (prefs.latencyMs ?? 0)) && <Button label={t('latency.save')} onPress={save} />}
       </View>
     </SafeAreaView>

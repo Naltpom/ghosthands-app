@@ -26,7 +26,7 @@ export function UpdateBanner() {
 
   if (!isUpdatePending) return null
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('update.ready')} onPress={() => void Updates.reloadAsync()}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('update.ready')} onPress={() => Updates.reloadAsync()}
       style={({ pressed }) => [styles.banner, { bottom: insets.bottom + 72 }, pressed && { opacity: 0.85 }]}>
       <Icon name="retry" size={16} color={colors.bg} />
       <Text style={styles.text}>{t('update.ready')}</Text>

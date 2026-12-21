@@ -1,4 +1,5 @@
-import { Canvas, Path } from '@shopify/react-native-skia'
+import { PaintStyle, Skia, StrokeCap } from '@shopify/react-native-skia'
+import { Image, PixelRatio } from 'react-native'
 import { colors } from './theme'
 
 const PATHS = {
@@ -66,12 +67,34 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-export function Icon({ name, size = 24, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+const rendered = new Map<string, string>()
+
+/** Rendu une fois en PNG sur une surface CPU, puis affiché par une simple Image : une Canvas Skia par icône épuise les
+ * surfaces GPU d'Android dans les longues listes, et des icônes disparaissent au hasard. */
+function iconUri(name: IconName, px: number, color: string): string {
+  const key = `${name}|${px}|${color}`
+  const hit = rendered.get(key)
+  if (hit) return hit
   const { d, stroke } = PATHS[name]
-  return (
-    <Canvas style={{ width: size, height: size }} pointerEvents="none">
-      <Path path={d} color={color} style={stroke ? 'stroke' : 'fill'} strokeWidth={2} strokeCap="round"
-        transform={[{ scale: size / 24 }]} />
-    </Canvas>
-  )
+  const surface = Skia.Surface.Make(px, px)
+  const path = Skia.Path.MakeFromSVGString(d)
+  if (!surface || !path) return ''
+  const paint = Skia.Paint()
+  paint.setAntiAlias(true)
+  paint.setColor(Skia.Color(color))
+  paint.setStyle(stroke ? PaintStyle.Stroke : PaintStyle.Fill)
+  paint.setStrokeWidth(2)
+  paint.setStrokeCap(StrokeCap.Round)
+  const canvas = surface.getCanvas()
+  canvas.scale(px / 24, px / 24)
+  canvas.drawPath(path, paint)
+  surface.flush()
+  const uri = `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}`
+  rendered.set(key, uri)
+  return uri
+}
+
+export function Icon({ name, size = 24, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  const uri = iconUri(name, PixelRatio.getPixelSizeForLayoutSize(size), color)
+  return <Image source={{ uri }} style={{ width: size, height: size }} pointerEvents="none" fadeDuration={0} />
 }

@@ -15,7 +15,7 @@ export function VideoLinks({ videos }: { videos: Video[] | undefined }) {
     <View style={styles.row}>
       {shown.map(v => (
         <Pressable key={v.platform} accessibilityRole="link" accessibilityLabel={t('video.watch', { platform: BRANDS[v.platform] })}
-          onPress={() => void Linking.openURL(v.url)} style={({ pressed }) => [styles.icon, pressed && { opacity: 0.7 }]}>
+          onPress={() => Linking.openURL(v.url)} style={({ pressed }) => [styles.icon, pressed && { opacity: 0.7 }]}>
           <Icon name={v.platform} size={22} color={colors.text} />
         </Pressable>
       ))}

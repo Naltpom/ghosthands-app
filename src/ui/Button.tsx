@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
 import { colors } from './theme'
+import { useOnce } from './useOnce'
 
 interface Props {
   label: string
-  onPress: () => void
+  /** Une promesse rendue bloque le bouton jusqu'à sa fin. */
+  onPress: () => unknown
   kind?: 'primary' | 'chip' | 'chipOn' | 'ghost'
   disabled?: boolean
   style?: StyleProp<ViewStyle>
@@ -12,10 +14,12 @@ interface Props {
   accessibilityLabel?: string
 }
 
-export function Button({ label, onPress, kind = 'primary', disabled, style, icon, accessibilityLabel }: Props) {
+export function Button({ label, onPress, kind = 'primary', disabled: off, style, icon, accessibilityLabel }: Props) {
+  const { busy, once } = useOnce()
+  const disabled = off || busy
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled, selected: kind === 'chipOn' }}
-      disabled={disabled} onPress={onPress}
+      disabled={disabled} onPress={once(onPress)}
       style={({ pressed }) => [styles.base, styles[kind], disabled && styles.disabled, pressed && styles.pressed, style]}>
       {icon}
       <Text style={[styles.text, styles[`${kind}Text`]]}>{label}</Text>

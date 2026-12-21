@@ -100,11 +100,11 @@ export default function ImportScore() {
         <View style={styles.group}>
           <View style={styles.row}>
             <Button label={t('import.camera')} icon={<Icon name="camera" size={18} color={colors.bg} />} style={{ flex: 1 }}
-              disabled={isPdf ? false : pages.length >= MAX_PAGES} onPress={() => void camera()} />
+              disabled={isPdf ? false : pages.length >= MAX_PAGES} onPress={() => camera()} />
           </View>
           <View style={styles.row}>
-            <Button label={t('import.gallery')} kind="chip" style={{ flex: 1 }} onPress={() => void gallery()} />
-            <Button label={t('import.pdf')} kind="chip" style={{ flex: 1 }} onPress={() => void pdf()} />
+            <Button label={t('import.gallery')} kind="chip" style={{ flex: 1 }} onPress={() => gallery()} />
+            <Button label={t('import.pdf')} kind="chip" style={{ flex: 1 }} onPress={() => pdf()} />
           </View>
           <Text style={styles.hint}>{t('import.tips')}</Text>
         </View>
@@ -126,7 +126,7 @@ export default function ImportScore() {
         <Text style={styles.hint}>{t('import.privacy')}</Text>
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
       </SheetScroll>
-      <Button label={t(sending ? 'import.sending' : 'import.go')} disabled={sending || !pages.length} onPress={() => void send()}
+      <Button label={t(sending ? 'import.sending' : 'import.go')} disabled={sending || !pages.length} onPress={() => send()}
         icon={sending ? <ActivityIndicator color={colors.bg} /> : undefined} />
     </SheetScreen>
   )

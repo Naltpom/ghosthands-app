@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { memo, useEffect, useRef, useState } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image, StyleSheet, Text, View } from 'react-native'
+import { Tap } from '../ui/Tap'
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import type { Clock } from '../instruments/common/useSongNow'
@@ -35,14 +36,14 @@ function RailButton({ icon, label, count, on, onPress, onCount }: { icon: IconNa
   onPress: () => void; onCount?: () => void }) {
   return (
     <View style={styles.railItem}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
+      <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
         hitSlop={6} onPress={onPress} style={({ pressed }) => [styles.railButton, pressed && styles.pressed]}>
         <Icon name={icon} size={26} color={on ? colors.danger : colors.strong} />
-      </Pressable>
+      </Tap>
       {count !== undefined && (
-        <Pressable accessibilityRole="button" disabled={!onCount} onPress={onCount} hitSlop={6}>
+        <Tap accessibilityRole="button" disabled={!onCount} onPress={onCount} hitSlop={6}>
           <Text style={styles.count}>{compactCount(count)}</Text>
-        </Pressable>
+        </Tap>
       )}
     </View>
   )
@@ -100,7 +101,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
           blurRadius={card.background ? (clean ? 0 : 2) : 24} accessibilityIgnoresInvertColors />
       )}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: background ? 'rgba(13, 18, 32, 0.55)' : colors.bg }]} />
-      <Pressable style={StyleSheet.absoluteFill} onPress={onPress} delayLongPress={280} onLongPress={() => setClean(true)}
+      <Tap style={StyleSheet.absoluteFill} onPress={onPress} delayLongPress={280} onLongPress={() => setClean(true)}
         onPressOut={() => setClean(false)} accessibilityRole="button" accessibilityLabel={t(paused ? 'play.play' : 'play.pause')}
         accessibilityHint={t('feed.holdHint')}>
         <View style={[styles.stage, { top: topInset + 56, height: stageH }]} pointerEvents="none">
@@ -115,14 +116,14 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
         <Animated.View style={[styles.burst, heart]} pointerEvents="none">
           <Icon name="heartFill" size={110} color={colors.danger} />
         </Animated.View>
-      </Pressable>
+      </Tap>
 
       <Animated.View style={[styles.shade, overlay]} pointerEvents="none" />
       <Animated.View style={[styles.caption, overlay]} pointerEvents={clean ? 'none' : 'box-none'}>
-        <Pressable accessibilityRole="link" disabled={!author || author.official} hitSlop={4}
+        <Tap accessibilityRole="link" disabled={!author || author.official} hitSlop={4}
           onPress={() => author && router.push(`/u/${author.handle}`)}>
           <Text style={styles.handle}>@{author?.handle ?? 'ghosthands'}{author?.official ? '  ✓' : ''}</Text>
-        </Pressable>
+        </Tap>
         <Text style={styles.title} numberOfLines={2}>{card.title}</Text>
         {card.composer && <Text style={styles.sub} numberOfLines={1}>{t('feed.original', { name: card.composer })}</Text>}
         <View style={styles.metaRow}>
@@ -140,17 +141,17 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
         <View style={styles.railItem}><FavoriteButton kind={card.kind} id={card.id} /></View>
         <RailButton icon="share" label={t('feed.share')} onPress={() => actions.share(card)} />
         <RailButton icon="more" label={t('feed.more')} onPress={() => actions.more(card)} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('feed.learn')} onPress={() => actions.learn(card)}
+        <Tap accessibilityRole="button" accessibilityLabel={t('feed.learn')} onPress={() => actions.learn(card)}
           style={({ pressed }) => [styles.cta, pressed && styles.pressed]}>
           <Icon name="note" size={20} color={colors.bg} />
           <Text style={styles.ctaText}>{t('feed.learn')}</Text>
-        </Pressable>
+        </Tap>
         {card.kind === 'sheet' && (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('feed.battle')} onPress={() => actions.battle(card)}
+          <Tap accessibilityRole="button" accessibilityLabel={t('feed.battle')} onPress={() => actions.battle(card)}
             style={({ pressed }) => [styles.cta, styles.battle, pressed && styles.pressed]}>
             <Icon name="gamepad" size={20} color={colors.bg} />
             <Text style={styles.ctaText}>{t('feed.battle')}</Text>
-          </Pressable>
+          </Tap>
         )}
       </Animated.View>
       <Animated.View style={[styles.progress, overlay]} pointerEvents="none">

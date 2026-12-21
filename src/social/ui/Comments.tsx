@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Tap } from '../../ui/Tap'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { Icon } from '../../ui/Icon'
@@ -55,31 +56,31 @@ export function Comments({ postId, sheetId, title = true, onCount }: Props) {
       <View style={styles.compose}>
         <TextInput value={text} onChangeText={setText} placeholder={t('social.commentHint')} placeholderTextColor={colors.mute}
           style={styles.input} maxLength={500} multiline accessibilityLabel={t('social.commentHint')} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('social.commentSend')} disabled={busy || !text.trim()}
-          onPress={() => void send()} style={[styles.send, (busy || !text.trim()) && { opacity: 0.4 }]} hitSlop={6}>
+        <Tap accessibilityRole="button" accessibilityLabel={t('social.commentSend')} disabled={busy || !text.trim()}
+          onPress={() => send()} style={[styles.send, (busy || !text.trim()) && { opacity: 0.4 }]} hitSlop={6}>
           <Icon name="send" size={18} color={colors.bg} />
-        </Pressable>
+        </Tap>
       </View>
       {items.length === 0 && <Text style={styles.mute}>{t('social.noComments')}</Text>}
       {items.map(c => (
         <View key={c.id} style={styles.comment}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Pressable accessibilityRole="link" onPress={() => router.push(`/u/${c.author.handle}`)}>
+            <Tap accessibilityRole="link" onPress={() => router.push(`/u/${c.author.handle}`)}>
               <Text style={styles.author}>@{c.author.handle}</Text>
-            </Pressable>
+            </Tap>
             <Text style={styles.body}>{c.body}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={c.mine ? t('social.delete') : t('social.more')} hitSlop={10}
+          <Tap accessibilityRole="button" accessibilityLabel={c.mine ? t('social.delete') : t('social.more')} hitSlop={10}
             onPress={() => openMoreMenu({ kind: 'comment', id: c.id, handle: c.author.handle, mine: c.mine },
               () => setItems(prev => prev.filter(x => x.author.handle !== c.author.handle)), c.can_delete ? () => remove(c) : undefined)}>
             <Icon name={c.mine ? 'trash' : 'more'} size={18} color={colors.mute} />
-          </Pressable>
+          </Tap>
         </View>
       ))}
       {next !== null && (
-        <Pressable accessibilityRole="button" onPress={() => void load(next)} style={{ paddingVertical: 8 }}>
+        <Tap accessibilityRole="button" onPress={() => load(next)} style={{ paddingVertical: 8 }}>
           <Text style={styles.more}>{t('social.more')}</Text>
-        </Pressable>
+        </Tap>
       )}
     </View>
   )

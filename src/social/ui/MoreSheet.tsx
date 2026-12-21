@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { Tap } from '../../ui/Tap'
 import { SheetScroll } from '../../ui/SheetPanel'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
@@ -17,19 +18,19 @@ const KIND_LABEL = { post: 'social.morePost', image: 'social.moreImage', comment
 function Row({ icon, label, danger, onPress }: { icon: IconName; label: string; danger?: boolean; onPress: () => void }) {
   const color = danger ? colors.danger : colors.text
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Tap accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.rowIcon}><Icon name={icon} size={20} color={color} /></View>
       <Text style={[styles.rowText, { color }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   )
 }
 
 function DangerButton({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    <Tap accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.danger, disabled && styles.disabled, pressed && styles.pressed]}>
       <Text style={styles.dangerText}>{label}</Text>
-    </Pressable>
+    </Tap>
   )
 }
 
@@ -85,7 +86,7 @@ export function MoreSheetHost() {
     body = (
       <>
         <Text style={styles.title}>{t('social.deleteConfirm')}</Text>
-        <DangerButton label={t('social.delete')} disabled={busy} onPress={() => void doDelete()} />
+        <DangerButton label={t('social.delete')} disabled={busy} onPress={() => doDelete()} />
         <Button kind="ghost" label={t('social.cancel')} onPress={close} />
       </>
     )
@@ -98,11 +99,11 @@ export function MoreSheetHost() {
           {MOTIVES_BY_KIND[kind].map(m => {
             const on = motive === m
             return (
-              <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setMotive(m)}
+              <Tap key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setMotive(m)}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
                 <Text style={[styles.rowText, { flex: 1 }]}>{t(kind === 'post' && m === 'sexual' ? 'social.motive.drawing' : `social.motive.${m}`)}</Text>
                 <View style={[styles.radio, on && styles.radioOn]}>{on && <Icon name="check" size={14} color={colors.bg} />}</View>
-              </Pressable>
+              </Tap>
             )
           })}
         </View>
@@ -110,7 +111,7 @@ export function MoreSheetHost() {
           <TextInput value={other} onChangeText={setOther} placeholder={t('social.reportOther')} placeholderTextColor={colors.mute}
             accessibilityLabel={t('social.reportOther')} style={styles.input} maxLength={300} multiline autoFocus />
         )}
-        <Button label={t('social.reportSend')} disabled={!ready || busy} onPress={() => void sendReport()} />
+        <Button label={t('social.reportSend')} disabled={!ready || busy} onPress={() => sendReport()} />
         <Button kind="ghost" label={t('social.cancel')} onPress={close} />
       </>
     )
@@ -129,7 +130,7 @@ export function MoreSheetHost() {
       <>
         <Text style={styles.title}>{t('social.blockTitle', { handle })}</Text>
         <Text style={styles.text}>{t('social.blockText')}</Text>
-        <DangerButton label={t('social.block', { handle })} disabled={busy} onPress={() => void doBlock()} />
+        <DangerButton label={t('social.block', { handle })} disabled={busy} onPress={() => doBlock()} />
         <Button kind="ghost" label={t('social.cancel')} onPress={close} />
       </>
     )

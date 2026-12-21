@@ -83,7 +83,7 @@ export default function Submit() {
                 <Text style={styles.stateText}>{t(STATUS[state][1])}</Text>
                 {changed && <Text style={styles.stateText}>{t('submit.changed')}</Text>}
                 {state === 'removed' && <Button label={t('submit.why')} kind="chip" onPress={() => router.push('/settings/moderation')} />}
-                {(state === 'review' || state === 'accepted') && <Button label={t('submit.withdraw')} kind="chip" disabled={busy} onPress={() => void withdraw()} />}
+                {(state === 'review' || state === 'accepted') && <Button label={t('submit.withdraw')} kind="chip" disabled={busy} onPress={() => withdraw()} />}
               </View>
             )}
 
@@ -116,7 +116,7 @@ export default function Submit() {
             {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
           </SheetScroll>
           {canSend
-            ? <Button label={t(busy ? 'submit.sending' : sub ? 'submit.again' : 'submit.send')} disabled={busy || !agreed || !credit.trim()} onPress={() => void submit()} />
+            ? <Button label={t(busy ? 'submit.sending' : sub ? 'submit.again' : 'submit.send')} disabled={busy || !agreed || !credit.trim()} onPress={() => submit()} />
             : <Button label={t('submit.back')} kind="ghost" onPress={() => router.back()} />}
         </>
       )}

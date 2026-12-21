@@ -21,11 +21,11 @@ export default function NotificationSettings() {
     Notifications.getPermissionsAsync().then(p => setBlocked(p.status !== 'granted'), () => {})
   }, []))
 
+  // Une bascule ne touche que son type : deux réponses croisées ne s'écrasent pas.
   const toggle = (kind: Kind, on: boolean) => {
-    if (!kinds) return
-    const before = kinds
-    setKinds({ ...kinds, [kind]: on })
-    setKind(kind, on).then(setKinds, () => setKinds(before))
+    const only = (value: boolean) => setKinds(k => k && { ...k, [kind]: value })
+    only(on)
+    setKind(kind, on).then(out => only(out[kind]), () => only(!on))
   }
 
   return (
@@ -36,7 +36,7 @@ export default function NotificationSettings() {
         {blocked && (
           <View style={styles.card}>
             <Text style={styles.label}>{t('push.off')}</Text>
-            <Button label={t('push.openSettings')} kind="chip" onPress={() => void Linking.openSettings()} />
+            <Button label={t('push.openSettings')} kind="chip" onPress={() => Linking.openSettings()} />
           </View>
         )}
         {error && <Text style={styles.hint}>{t('common.error')}</Text>}

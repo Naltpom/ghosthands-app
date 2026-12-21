@@ -1,6 +1,7 @@
 import { call, type Entitlement } from '../lib/api'
 import type { Draft } from '../lib/compose'
 import type { Motive, ReportKind } from '../social/types'
+import type { Activity } from './activity'
 
 const S = '/api/admin/music/social'
 const A = '/api/admin/music'
@@ -47,6 +48,7 @@ export interface Member {
   id: number; email: string; name: string; handle: string | null; created_at: string | null; last_login: string | null
   status: 'active' | 'blocked'; role: 'member' | 'admin'; owner: boolean; orders: number
   gift: { plan: GiftPlan; ends_at: string | null } | null
+  signup_app: string | null; activity: Activity[]
 }
 export const getMembers = (q: string) =>
   call<{ total: number; items: Member[] }>(`/api/music/admin/members${q ? `?q=${encodeURIComponent(q)}` : ''}`)
@@ -62,7 +64,8 @@ export const getMemberModeration = (id: number) => call<MemberModeration>(`${S}/
 export type BetaStatus = 'pending' | 'invited'
 export interface BetaSignup {
   id: number; email: string; name: string; platform: 'android' | 'ios'; play_email: string | null; status: BetaStatus
-  created_at: string | null; notified_at?: string | null; can_notify?: boolean
+  lang: string; created_at: string | null; notified_at: string | null; reminded_at: string | null; connected: boolean
+  can_notify: boolean
 }
 export type BetaPlatform = BetaSignup['platform']
 export const getBeta = (o: { status: BetaStatus; platform?: BetaPlatform; q?: string }, offset: number) => {

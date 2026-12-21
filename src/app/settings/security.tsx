@@ -76,16 +76,16 @@ export default function Security() {
     body = (
       <>
         <Text style={styles.text}>{t('security.setupText')}</Text>
-        <Button label={t('security.openApp')} onPress={() => void Linking.openURL(step.uri).catch(() => setNote(t('security.noApp')))} />
+        <Button label={t('security.openApp')} onPress={() => Linking.openURL(step.uri).catch(() => setNote(t('security.noApp')))} />
         <View style={styles.card}>
           <Text style={styles.label}>{t('security.key')}</Text>
           <Text style={styles.secret} selectable>{groupedSecret(step.secret)}</Text>
-          <Button label={t('security.copyKey')} kind="chip" onPress={() => void copy(step.secret)} />
+          <Button label={t('security.copyKey')} kind="chip" onPress={() => copy(step.secret)} />
         </View>
         <Text style={styles.text}>{t('security.confirmText')}</Text>
         {codeField}
         {feedback}
-        <Button label={t(busy ? 'common.wait' : 'security.enable')} disabled={busy || !code} onPress={() => void run(async () => {
+        <Button label={t(busy ? 'common.wait' : 'security.enable')} disabled={busy || !code} onPress={() => run(async () => {
           const out = await enableTotp(code!)
           await load()
           go({ name: 'codes', codes: out.recovery_codes })
@@ -101,7 +101,7 @@ export default function Security() {
           {step.codes.map(c => <Text key={c} style={styles.secret} selectable>{c}</Text>)}
         </View>
         {feedback}
-        <Button label={t('security.copyCodes')} kind="chip" onPress={() => void copy(step.codes.join('\n'))} />
+        <Button label={t('security.copyCodes')} kind="chip" onPress={() => copy(step.codes.join('\n'))} />
         <Button label={t('security.saved')} onPress={() => go({ name: 'status' })} />
       </>
     )
@@ -116,7 +116,7 @@ export default function Security() {
           : codeField}
         {feedback}
         <Button label={t(busy ? 'common.wait' : disable ? 'security.disable' : 'security.newCodes')}
-          disabled={busy || (disable ? !disableCode : !code)} onPress={() => void run(async () => {
+          disabled={busy || (disable ? !disableCode : !code)} onPress={() => run(async () => {
             if (disable) {
               await disableTotp(disableCode!)
               await load()
@@ -146,7 +146,7 @@ export default function Security() {
       <>
         <Text style={styles.text}>{t(status.enabled ? 'security.passkeyText' : 'security.offText')}</Text>
         {feedback}
-        <Button label={t(busy ? 'common.wait' : 'security.start')} disabled={busy} onPress={() => void run(async () => {
+        <Button label={t(busy ? 'common.wait' : 'security.start')} disabled={busy} onPress={() => run(async () => {
           const out = await setupTotp()
           go({ name: 'setup', secret: out.secret, uri: out.otpauth_uri })
         })} />

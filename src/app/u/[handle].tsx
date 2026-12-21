@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useSession } from '../../lib/session'
@@ -25,7 +25,7 @@ export default function UserPage() {
   useStopOnBlur()
 
   const load = useCallback(() => getUser(handle).then(setP, () => setGone(true)), [handle])
-  useEffect(() => { void load() }, [load, user])
+  useFocusEffect(useCallback(() => { void load() }, [load, user]))
 
   const friend = async () => {
     if (!user && !(await signIn())) return
@@ -74,7 +74,7 @@ export default function UserPage() {
               : (
                 <View style={styles.actions}>
                   <Button label={t(friendLabel[p.relation ?? 'none'])} kind={p.relation === 'none' || p.relation === null ? 'primary' : 'chip'}
-                    onPress={() => void friend()} />
+                    onPress={() => friend()} />
                   {(p.can_message || !user) && (
                     <Button label={t('profile.message')} kind="ghost" icon={<Icon name="chat" size={16} color={colors.text} />}
                       onPress={() => router.push(`/inbox/${p.handle}`)} />

@@ -121,7 +121,7 @@ export default function Pro() {
           <View style={styles.currentCard}>
             <Text style={styles.planName}>{t('pro.current')}</Text>
             <Text style={styles.sub}>{t(SOURCE[entitlement.source ?? 'google'])}</Text>
-            {entitlement.source !== 'gift' && <Button label={t('pro.manage')} kind="ghost" onPress={() => void manage()} />}
+            {entitlement.source !== 'gift' && <Button label={t('pro.manage')} kind="ghost" onPress={() => manage()} />}
           </View>
         ) : buyable && (
           <View style={{ gap: 10 }}>
@@ -156,17 +156,17 @@ export default function Pro() {
       <View style={{ gap: 8 }}>
         {!!plan && (
           <>
-            <Button label={t(busy ? 'common.wait' : cta)} disabled={busy} onPress={() => void subscribe()} />
+            <Button label={t(busy ? 'common.wait' : cta)} disabled={busy} onPress={() => subscribe()} />
             {offerShown && <Button label={t('offer.noThanks')} kind="ghost" style={styles.noThanks} disabled={busy}
               onPress={() => { void dismissOffer(); router.back() }} />}
             <Text style={styles.terms}>{terms}</Text>
           </>
         )}
         <View style={styles.links}>
-          <Text style={styles.link} onPress={() => void restorePurchases()}>{t('pro.restore')}</Text>
-          {user && <Text style={styles.link} onPress={() => router.push('/settings')}>{t('pro.accountSettings')}</Text>}
-          <Text style={styles.link} onPress={() => void Linking.openURL(`${SITE_URL}/legal/terms`)}>{t('pro.terms')}</Text>
-          <Text style={styles.link} onPress={() => void Linking.openURL(`${SITE_URL}/legal/privacy`)}>{t('pro.privacy')}</Text>
+          <Text style={styles.link} onPress={() => restorePurchases()}>{t('pro.restore')}</Text>
+          {user && <Text style={styles.link} onPress={() => router.push('/me')}>{t('pro.accountSettings')}</Text>}
+          <Text style={styles.link} onPress={() => Linking.openURL(`${SITE_URL}/legal/terms`)}>{t('pro.terms')}</Text>
+          <Text style={styles.link} onPress={() => Linking.openURL(`${SITE_URL}/legal/privacy`)}>{t('pro.privacy')}</Text>
         </View>
       </View>
     </SheetScreen>

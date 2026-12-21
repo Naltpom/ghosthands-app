@@ -69,7 +69,7 @@ export default function ModerationSettings() {
                 <View style={{ gap: 10 }}>
                   <TextInput value={text} onChangeText={setText} placeholder={t('mod.appealHint')} placeholderTextColor={colors.mute}
                     accessibilityLabel={t('mod.appealHint')} style={styles.input} maxLength={500} multiline autoFocus />
-                  <Button label={t('mod.appealSend')} disabled={busy || text.trim().length < 3} onPress={() => void send(s)} />
+                  <Button label={t('mod.appealSend')} disabled={busy || text.trim().length < 3} onPress={() => send(s)} />
                   <Button kind="ghost" label={t('social.cancel')} onPress={() => { setOpen(null); setText('') }} />
                 </View>
               ) : (

@@ -15,7 +15,7 @@ export function TodayCard({ p }: { p: Progress | null }) {
   const { user, signIn } = useSession()
   if (user && !p) return <View style={[styles.card, styles.empty]} />
   if (!p) return (
-    <Pressable accessibilityRole="button" onPress={() => void signIn()} style={styles.card}>
+    <Pressable accessibilityRole="button" onPress={() => signIn()} style={styles.card}>
       <Text style={styles.sub}>{t('home.signedOut')}</Text>
     </Pressable>
   )

@@ -57,7 +57,7 @@ export default function TwoFactor() {
           keyboardType={kind === 'totp' ? 'number-pad' : 'default'} textContentType="oneTimeCode" autoComplete="one-time-code"
           maxLength={kind === 'totp' ? 7 : 12} onSubmitEditing={() => void submit()} />
         {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
-        <Button label={t(busy ? 'common.wait' : 'twofa.submit')} disabled={busy || !code} onPress={() => void submit()} />
+        <Button label={t(busy ? 'common.wait' : 'twofa.submit')} disabled={busy || !code} onPress={() => submit()} />
         <Pressable accessibilityRole="button" onPress={switchKind} hitSlop={8}>
           <Text style={styles.link}>{t(kind === 'totp' ? 'twofa.useRecovery' : 'twofa.useTotp')}</Text>
         </Pressable>

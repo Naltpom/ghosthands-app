@@ -47,16 +47,16 @@ export function ImageField({ id, image, onChange, slot = 'image' }: Props) {
       <Text style={styles.label}>{t(keys.label)}</Text>
       <View style={styles.row}>
         <Pressable accessibilityRole="button" accessibilityLabel={t(uri ? 'image.change' : keys.add)} disabled={busy}
-          onPress={() => void pick()} style={[styles.frame, { width: frame.w }]}>
+          onPress={() => pick()} style={[styles.frame, { width: frame.w }]}>
           {uri ? <Image source={{ uri }} style={{ width: frame.w, height: SIZE }} /> : <Icon name="image" size={28} color={colors.mute} />}
           {busy && <View style={styles.busy}><ActivityIndicator color={colors.accent} /></View>}
         </Pressable>
         <View style={{ flex: 1, gap: 8 }}>
           <Text style={styles.hint}>{t(keys.hint)}</Text>
           <View style={styles.actions}>
-            <Button label={t(uri ? 'image.change' : keys.add)} kind="chip" disabled={busy} onPress={() => void pick()} />
+            <Button label={t(uri ? 'image.change' : keys.add)} kind="chip" disabled={busy} onPress={() => pick()} />
             {uri && <Button label={t('image.remove')} kind="chip" disabled={busy}
-              onPress={() => void act(() => removeCompositionImage(id, slot).then(() => null))} />}
+              onPress={() => act(() => removeCompositionImage(id, slot).then(() => null))} />}
           </View>
         </View>
       </View>

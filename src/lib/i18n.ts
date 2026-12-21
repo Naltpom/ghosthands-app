@@ -59,6 +59,7 @@ const coreEn = {
   'me.page': 'My public page',
   'me.follow': 'Follow Ghost Hands',
   'me.noHandle': 'No @username yet',
+  'me.prefsHint': 'Language, metronome, tempo, look of each instrument',
 
   'song.preview': "Preview: the first {s} s. Subscribe for the whole song.",
   'song.sections': 'Sections',
@@ -542,6 +543,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'me.page': 'Ma page publique',
   'me.follow': 'Suivre Ghost Hands',
   'me.noHandle': 'Pas encore de @pseudo',
+  'me.prefsHint': 'Langue, métronome, tempo, style de chaque instrument',
 
   'song.preview': "Aperçu : les {s} premières secondes. Abonnez-vous pour le morceau entier.",
   'song.sections': 'Parties',

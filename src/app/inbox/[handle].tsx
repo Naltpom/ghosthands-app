@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../../lib/api'
 import { useSession } from '../../lib/session'
@@ -54,20 +55,20 @@ export default function Chat() {
   const answer = (yes: boolean) => answerRequest(handle, yes).then(() => (yes ? load() : router.back()), () => Alert.alert(t('common.error')))
 
   const bubble = ({ item }: { item: Message }) => (
-    <Pressable onLongPress={() => !item.mine && !item.hidden && openMoreMenu({ kind: 'message', id: item.id, handle }, () => router.back())}
+    <Tap onLongPress={() => !item.mine && !item.hidden && openMoreMenu({ kind: 'message', id: item.id, handle }, () => router.back())}
       style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>
       {item.hidden ? <Text style={styles.hidden}>{t('inbox.hidden')}</Text> : (
         <>
           {!!item.body && <Text style={[styles.body, item.mine && { color: colors.bg }]}>{item.body}</Text>}
           {item.submission_id !== null && (
-            <Pressable accessibilityRole="link" onPress={() => router.push(`/community/${item.submission_id}`)} style={styles.song}>
+            <Tap accessibilityRole="link" onPress={() => router.push(`/community/${item.submission_id}`)} style={styles.song}>
               <Icon name="play" size={14} color={item.mine ? colors.bg : colors.accent} />
               <Text style={[styles.songText, item.mine && { color: colors.bg }]}>{t('inbox.openSong')}</Text>
-            </Pressable>
+            </Tap>
           )}
         </>
       )}
-    </Pressable>
+    </Tap>
   )
 
   if (!conv) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
@@ -77,14 +78,14 @@ export default function Chat() {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, gap: 12 }}>
         <View style={styles.top}>
           <BackButton />
-          <Pressable accessibilityRole="link" onPress={() => router.push(`/u/${handle}`)} style={{ flex: 1 }}>
+          <Tap accessibilityRole="link" onPress={() => router.push(`/u/${handle}`)} style={{ flex: 1 }}>
             <Text style={styles.h1}>@{conv.with.handle}</Text>
             <Text style={styles.sub}>{conv.with.display_name}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
+          </Tap>
+          <Tap accessibilityRole="button" accessibilityLabel={t('social.more')} hitSlop={10}
             onPress={() => openMoreMenu({ kind: 'profile', handle }, () => router.back())}>
             <Icon name="more" size={24} color={colors.mute} />
-          </Pressable>
+          </Tap>
         </View>
         <FlatList inverted data={conv.messages} keyExtractor={m => String(m.id)} renderItem={bubble}
           contentContainerStyle={{ gap: 6, paddingVertical: 8 }} onEndReached={() => void older()} onEndReachedThreshold={0.3} />
@@ -92,8 +93,8 @@ export default function Chat() {
           <View style={styles.request}>
             <Text style={styles.text}>{t('inbox.requestText', { handle })}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label={t('inbox.accept')} onPress={() => void answer(true)} />
-              <Button label={t('inbox.decline')} kind="ghost" onPress={() => void answer(false)} />
+              <Button label={t('inbox.accept')} onPress={() => answer(true)} />
+              <Button label={t('inbox.decline')} kind="ghost" onPress={() => answer(false)} />
             </View>
           </View>
         )}
@@ -104,10 +105,10 @@ export default function Chat() {
           <View style={styles.compose}>
             <TextInput value={text} onChangeText={setText} placeholder={t('inbox.hint')} placeholderTextColor={colors.mute}
               multiline maxLength={1000} style={styles.input} accessibilityLabel={t('inbox.hint')} />
-            <Pressable accessibilityRole="button" accessibilityLabel={t('social.commentSend')} disabled={busy || !text.trim()}
-              onPress={() => void send()} style={[styles.send, (busy || !text.trim()) && { opacity: 0.4 }]}>
+            <Tap accessibilityRole="button" accessibilityLabel={t('social.commentSend')} disabled={busy || !text.trim()}
+              onPress={() => send()} style={[styles.send, (busy || !text.trim()) && { opacity: 0.4 }]}>
               <Icon name="send" size={18} color={colors.bg} />
-            </Pressable>
+            </Tap>
           </View>
         )}
       </KeyboardAvoidingView>

@@ -36,10 +36,10 @@ export default function Welcome() {
       </View>
       <View style={{ gap: 10 }}>
         {apple && (
-          <AppleAuthenticationButton onPress={() => void go('apple')} />
+          <AppleAuthenticationButton onPress={() => go('apple')} />
         )}
-        {googleAvailable && <Button label={t('auth.google')} onPress={() => void go('google')} />}
-        <Button label={t('welcome.go')} kind={apple || googleAvailable ? 'ghost' : undefined} onPress={() => void go('email')} />
+        {googleAvailable && <Button label={t('auth.google')} onPress={() => go('google')} />}
+        <Button label={t('welcome.go')} kind={apple || googleAvailable ? 'ghost' : undefined} onPress={() => go('email')} />
         <Button label={t('welcome.later')} kind="ghost" onPress={() => router.back()} />
       </View>
     </SheetScreen>

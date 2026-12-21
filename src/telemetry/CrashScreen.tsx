@@ -13,7 +13,7 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
     <View style={styles.wrap}>
       <Text style={styles.title}>{t('crash.title')}</Text>
       <Text style={styles.body}>{t('crash.body')}</Text>
-      <Button label={t('crash.retry')} onPress={() => void retry()} />
+      <Button label={t('crash.retry')} onPress={() => retry()} />
     </View>
   )
 }

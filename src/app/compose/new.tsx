@@ -120,7 +120,7 @@ export default function NewSong() {
         </View>}
         {message && <Text style={styles.error} accessibilityRole="alert">{message}</Text>}
       </SheetScroll>
-      <Button label={t(busy ? 'compose.creating' : 'compose.create')} disabled={busy} onPress={() => void create()}
+      <Button label={t(busy ? 'compose.creating' : 'compose.create')} disabled={busy} onPress={() => create()}
         icon={busy ? <ActivityIndicator color={colors.bg} /> : undefined} />
     </SheetScreen>
   )

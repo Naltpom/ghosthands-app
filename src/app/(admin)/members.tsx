@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Pressable, Text, View } from 'react-native'
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityLines } from '../../admin/ActivityLines'
+import { APP_NAMES, usesMobileApp } from '../../admin/activity'
 import { getMemberModeration, getMembers, putMember, type GiftPlan, type Member, type MemberModeration } from '../../admin/api'
 import { Actions, AdminList, AdminScreen, adminStyles, Card, Failed, useAct, useAdminList, useDay } from '../../admin/ui'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
+import { colors } from '../../ui/theme'
 
 const PLANS: (GiftPlan | null)[] = [null, 'player', 'creator']
 const DAYS = [30, 90, 365, 0]
@@ -22,6 +25,7 @@ function MemberCard({ m, update }: { m: Member; update: (m: Member) => void }) {
   const save = (body: Parameters<typeof putMember>[1]) => run(async () => update(await putMember(m.id, body)))
   const planLabel = (p: GiftPlan | null) => t(p === 'player' ? 'admin.player' : p === 'creator' ? 'admin.creator' : 'admin.giftNone')
   const blocked = m.status === 'blocked'
+  const mobile = usesMobileApp(m.activity)
   const toggleBlock = () => {
     if (blocked) { void save({ status: 'active' }); return }
     Alert.alert(t('admin.block'), t('admin.blockConfirm', { name: m.name || m.email }), [
@@ -35,10 +39,14 @@ function MemberCard({ m, update }: { m: Member; update: (m: Member) => void }) {
         <Text style={adminStyles.strong} numberOfLines={1}>{m.name || m.email}{m.handle ? `  @${m.handle}` : ''}</Text>
         <Text style={adminStyles.meta} numberOfLines={1}>{m.email}</Text>
         <Text style={adminStyles.meta}>
-          {m.last_login ? t('admin.lastSeen', { day: day(m.last_login) }) : day(m.created_at)}
+          {m.signup_app ? t('admin.joinedVia', { day: day(m.created_at), app: APP_NAMES[m.signup_app] ?? m.signup_app }) : t('admin.joined', { day: day(m.created_at) })}
           {m.gift ? ` · ${planLabel(m.gift.plan)} ${m.gift.ends_at ? t('admin.giftUntil', { day: day(m.gift.ends_at) }) : t('admin.giftForever')}` : ''}
         </Text>
-        {blocked && <Text style={adminStyles.tag}>{t('admin.blocked')}</Text>}
+        <View style={styles.tags}>
+          <Text style={[adminStyles.tag, mobile ? styles.yes : styles.no]}>{t(mobile ? 'admin.mobileYes' : 'admin.mobileNo')}</Text>
+          {blocked && <Text style={adminStyles.tag}>{t('admin.blocked')}</Text>}
+        </View>
+        <ActivityLines activity={m.activity} />
       </Pressable>
       {open && (
         <View style={{ gap: 10 }}>
@@ -54,7 +62,7 @@ function MemberCard({ m, update }: { m: Member; update: (m: Member) => void }) {
           </Actions>
           <Actions>
             {PLANS.map(p => <Button key={p ?? 'none'} kind={(m.gift?.plan ?? null) === p ? 'chipOn' : 'chip'} label={planLabel(p)} disabled={busy}
-              onPress={() => void save({ gift: p ? { plan: p, ends_at: endsIn(days) } : { plan: null } })} />)}
+              onPress={() => save({ gift: p ? { plan: p, ends_at: endsIn(days) } : { plan: null } })} />)}
           </Actions>
           {!m.owner && <Button kind="ghost" label={t(blocked ? 'admin.unblock' : 'admin.block')} disabled={busy} onPress={toggleBlock} />}
           <Failed show={failed} />
@@ -78,3 +86,9 @@ export default function Members() {
     </AdminScreen>
   )
 }
+
+const styles = StyleSheet.create({
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  yes: { backgroundColor: colors.free },
+  no: { backgroundColor: colors.border, color: colors.text },
+})
