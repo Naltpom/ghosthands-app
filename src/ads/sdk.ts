@@ -34,23 +34,26 @@ function prepare(ads: Lib): Promise<boolean> {
   return ready
 }
 
-/** Montre une pub récompensée ; vrai si elle a été vue jusqu'au bout. */
-export async function showRewarded(reward: Reward, userId: number, test: boolean): Promise<boolean> {
+export type Watched = 'earned' | 'closed' | 'unavailable'
+
+/** Montre une pub récompensée. Après un refus du consentement, Google n'a parfois aucune pub à donner. */
+export async function showRewarded(reward: Reward, userId: number, test: boolean): Promise<Watched> {
   const ads = load()
-  if (!ads || !(await prepare(ads))) return false
+  if (!ads || !(await prepare(ads))) return 'unavailable'
   const unit = test || __DEV__ ? ads.TestIds.REWARDED : UNITS[Platform.OS as 'android' | 'ios'][reward.kind]
   const ad = ads.RewardedAd.createForAdRequest(unit, {
     serverSideVerificationOptions: { userId: String(userId), customData: customData(reward) },
   })
   return new Promise(resolve => {
     let earned = false
+    let shown = false
     const off = [
-      ad.addAdEventListener(ads.RewardedAdEventType.LOADED, () => { void ad.show().catch(() => done()) }),
+      ad.addAdEventListener(ads.RewardedAdEventType.LOADED, () => { shown = true; void ad.show().catch(() => done()) }),
       ad.addAdEventListener(ads.RewardedAdEventType.EARNED_REWARD, () => { earned = true }),
       ad.addAdEventListener(ads.AdEventType.CLOSED, () => done()),
       ad.addAdEventListener(ads.AdEventType.ERROR, () => done()),
     ]
-    function done() { off.forEach(f => f()); resolve(earned) }
+    function done() { off.forEach(f => f()); resolve(earned ? 'earned' : shown ? 'closed' : 'unavailable') }
     ad.load()
   })
 }

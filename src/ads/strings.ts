@@ -8,6 +8,7 @@ export const adsEn = {
   'ads.privacy': 'Ad privacy choices',
   'ads.privacyHint': 'Change your consent for ads',
   'ads.sponsored': 'Sponsored',
+  'ads.unavailable': 'No ad available right now. Try again later.',
 }
 
 export const adsFr: Record<keyof typeof adsEn, string> = {
@@ -20,4 +21,5 @@ export const adsFr: Record<keyof typeof adsEn, string> = {
   'ads.privacy': 'Choix de confidentialité des pubs',
   'ads.privacyHint': 'Modifier votre consentement aux pubs',
   'ads.sponsored': 'Sponsorisé',
+  'ads.unavailable': 'Aucune pub disponible pour l’instant. Réessayez plus tard.',
 }
