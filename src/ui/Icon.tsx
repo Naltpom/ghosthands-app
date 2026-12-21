@@ -61,6 +61,9 @@ const PATHS = {
   home: { d: 'M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5', stroke: true },
   flame: { d: 'M12 3c1 3 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2.2 1-3.5 2.2-4.5 0 2 1 3.2 2.3 3.2 0-3.5-1-5.5 0-8.2z', stroke: true },
   snow: { d: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5', stroke: true },
+  speaker: { d: 'M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11', stroke: true },
+  speakerOff: { d: 'M4 9h4l5-4v14l-5-4H4zM16 9.5l5 5M21 9.5l-5 5', stroke: true },
+  columns: { d: 'M4 5h4v14H4zM10 5h4v14h-4zM16 5h4v14h-4z', stroke: true },
   retry: { d: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4', stroke: true },
   starFill: { d: 'M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z', stroke: false },
 } as const

@@ -19,6 +19,8 @@ export interface Draft {
   steps_per_beat: 3 | 4
   bars: number
   notes: Cell[]
+  /** Pistes en plus de la principale (mode orchestre, Créateur) : chacune son instrument, son son, sa grille. */
+  tracks?: { instrument: string; sound: string | null; notes: Cell[] }[]
 }
 
 export type SubmissionStatus = 'pending' | 'selected' | 'declined'
