@@ -25,15 +25,6 @@ function Row({ icon, label, danger, onPress }: { icon: IconName; label: string; 
   )
 }
 
-function DangerButton({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
-  return (
-    <Tap accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.danger, disabled && styles.disabled, pressed && styles.pressed]}>
-      <Text style={styles.dangerText}>{label}</Text>
-    </Tap>
-  )
-}
-
 /** Feuille « Plus » d'un contenu (supprimer, signaler avec un motif, bloquer), au style de l'app plutôt que l'alerte du système. */
 export function MoreSheetHost() {
   const { t } = useT()
@@ -86,7 +77,7 @@ export function MoreSheetHost() {
     body = (
       <>
         <Text style={styles.title}>{t('social.deleteConfirm')}</Text>
-        <DangerButton label={t('social.delete')} disabled={busy} onPress={() => doDelete()} />
+        <Button kind="danger" label={t('social.delete')} disabled={busy} onPress={() => doDelete()} />
         <Button kind="ghost" label={t('social.cancel')} onPress={close} />
       </>
     )
@@ -121,7 +112,7 @@ export function MoreSheetHost() {
         <View style={styles.done}><Icon name="check" size={28} color={colors.free} /></View>
         <Text style={[styles.title, styles.center]}>{t('social.reported')}</Text>
         {canBlock && <Text style={[styles.text, styles.center]}>{t('social.reportedText')}</Text>}
-        {canBlock && <DangerButton label={t('social.block', { handle: handle! })} onPress={() => go('block')} />}
+        {canBlock && <Button kind="danger" label={t('social.block', { handle: handle! })} onPress={() => go('block')} />}
         <Button kind="ghost" label={t('social.close')} onPress={close} />
       </>
     )
@@ -130,7 +121,7 @@ export function MoreSheetHost() {
       <>
         <Text style={styles.title}>{t('social.blockTitle', { handle })}</Text>
         <Text style={styles.text}>{t('social.blockText')}</Text>
-        <DangerButton label={t('social.block', { handle })} disabled={busy} onPress={() => doBlock()} />
+        <Button kind="danger" label={t('social.block', { handle })} disabled={busy} onPress={() => doBlock()} />
         <Button kind="ghost" label={t('social.cancel')} onPress={close} />
       </>
     )
@@ -158,13 +149,10 @@ const styles = StyleSheet.create({
   rowIcon: { width: 24, alignItems: 'center' },
   rowText: { color: colors.text, fontSize: 16, fontWeight: '500' },
   pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.4 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   radioOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   input: { minHeight: 80, maxHeight: 140, backgroundColor: colors.raised, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
     color: colors.text, fontSize: 15, padding: 12, textAlignVertical: 'top' },
-  danger: { minHeight: 52, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.danger },
-  dangerText: { color: colors.danger, fontSize: 16, fontWeight: '600' },
   done: { alignSelf: 'center', width: 56, height: 56, borderRadius: 28, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
   error: { color: colors.danger, fontSize: 14 },
 })

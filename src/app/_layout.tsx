@@ -8,6 +8,7 @@ import { AdminResume } from '../admin/resume'
 import { SessionProvider, useSession } from '../lib/session'
 import { PushBridge } from '../push/PushBridge'
 import { MoreSheetHost } from '../social/ui/MoreSheet'
+import { DialogHost } from '../ui/DialogHost'
 import { colors } from '../ui/theme'
 import { StoreUpdate } from '../updates/StoreUpdate'
 import { UpdateBanner } from '../updates/UpdateBanner'
@@ -63,6 +64,7 @@ export default function RootLayout() {
           <AdminResume />
           <Gates />
           <MoreSheetHost />
+          <DialogHost />
           <UpdateBanner />
           <StoreUpdate />
         </SessionProvider>

@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors } from '../../ui/theme'
 import { useStopOnBlur } from '../../listen/store'
+import { notify } from '../../ui/dialog'
 
 /** Profil public : morceaux publiés, amitié, message, signaler ou bloquer. */
 export default function UserPage() {
@@ -34,7 +35,7 @@ export default function UserPage() {
       if (p.relation === 'friends' || p.relation === 'outgoing') await removeFriend(p.handle)
       else await addFriend(p.handle)
       await load()
-    } catch (e) { if (!handleSocialError(e)) Alert.alert(t('common.error')) }
+    } catch (e) { if (!handleSocialError(e)) void notify(t('common.error')) }
   }
 
   if (!p) return (

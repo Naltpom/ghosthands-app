@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text } from 'react-native'
+import { ActivityIndicator, FlatList, StyleSheet, Text } from 'react-native'
 import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useSession } from '../../lib/session'
@@ -10,6 +10,7 @@ import { listFriends, sendMessage } from '../../social/api'
 import type { Author } from '../../social/types'
 import { BackButton } from '../../ui/BackButton'
 import { colors } from '../../ui/theme'
+import { notify } from '../../ui/dialog'
 
 /** Envoie une publication à un ami, dans votre conversation. */
 export default function SendToFriend() {
@@ -26,8 +27,8 @@ export default function SendToFriend() {
   }, [user, signIn])
 
   const send = (handle: string) => sendMessage(handle, '', Number(id)).then(
-    () => { Alert.alert(t('social.sent', { handle })); router.back() },
-    e => { if (!handleSocialError(e)) Alert.alert(t('common.error')) })
+    () => { void notify(t('social.sent', { handle })); router.back() },
+    e => { if (!handleSocialError(e)) void notify(t('common.error')) })
 
   return (
     <SafeAreaView style={styles.screen}>

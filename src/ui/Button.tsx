@@ -7,7 +7,7 @@ interface Props {
   label: string
   /** Une promesse rendue bloque le bouton jusqu'à sa fin. */
   onPress: () => unknown
-  kind?: 'primary' | 'chip' | 'chipOn' | 'ghost'
+  kind?: 'primary' | 'outline' | 'danger' | 'chip' | 'chipOn' | 'ghost'
   disabled?: boolean
   style?: StyleProp<ViewStyle>
   icon?: ReactNode
@@ -30,6 +30,8 @@ export function Button({ label, onPress, kind = 'primary', disabled: off, style,
 const styles = StyleSheet.create({
   base: { minHeight: 44, borderRadius: 999, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   primary: { backgroundColor: colors.primary, borderRadius: 28, minHeight: 56 },
+  outline: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.border, borderRadius: 28, minHeight: 56 },
+  danger: { borderWidth: 1, borderColor: colors.danger, borderRadius: 28, minHeight: 52 },
   chip: { borderWidth: 1, borderColor: colors.border, minHeight: 40 },
   chipOn: { backgroundColor: colors.text, minHeight: 40 },
   ghost: { backgroundColor: colors.card, borderRadius: 14 },
@@ -37,6 +39,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   text: { fontSize: 15, fontWeight: '600' },
   primaryText: { color: colors.bg, fontSize: 17, fontWeight: '600' },
+  outlineText: { color: colors.text, fontSize: 16 },
+  dangerText: { color: colors.danger, fontSize: 16 },
   chipText: { color: '#C9D2E5' },
   chipOnText: { color: colors.bg },
   ghostText: { color: colors.text },
