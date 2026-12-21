@@ -6,6 +6,7 @@ import { displayName, PLATFORM_NAMES, seen } from '../../admin/activity'
 import { getOverview } from '../../admin/api'
 import { duration, percent, type Overview, type Scope } from '../../admin/insights'
 import { MemberRow } from '../../admin/MemberRow'
+import { useScreenLabel } from '../../admin/useScreenLabel'
 import { AdminScreen, adminStyles, Kpis, Section, Segments } from '../../admin/ui'
 import { useT } from '../../lib/usePrefs'
 import { colors } from '../../ui/theme'
@@ -31,6 +32,7 @@ function Bars({ days }: { days: Overview['by_day'] }) {
 export default function Activity() {
   const { t } = useT()
   const label = useSeenLabel()
+  const screen = useScreenLabel()
   const [scope, setScope] = useState<Scope>('beta')
   const [days, setDays] = useState(7)
   const [data, setData] = useState<Overview | null>(null)
@@ -104,6 +106,16 @@ export default function Activity() {
                 </View>
               )) : <Text style={adminStyles.meta}>{t('admin.noSongs')}</Text>}
             </Section>
+            {data.screens.length > 0 && (
+              <Section title={t('admin.topScreens')} hint={t('admin.daysShort', { n: data.days })}>
+                {data.screens.map(s => (
+                  <View key={s.name} style={styles.song}>
+                    <Text style={[styles.text, { flex: 1 }]} numberOfLines={1}>{screen(s.name)}</Text>
+                    <Text style={adminStyles.meta}>{t('admin.screenUsers', { n: s.users, v: s.views })}</Text>
+                  </View>
+                ))}
+              </Section>
+            )}
             {data.idle.length > 0 && (
               <View style={{ gap: 8 }}>
                 <Text style={styles.h2} accessibilityRole="header">{t('admin.idle')} <Text style={adminStyles.meta}>· {t('admin.idleHint')}</Text></Text>

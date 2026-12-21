@@ -8,6 +8,9 @@ import { ActivityLines } from '../../../admin/ActivityLines'
 import { MemberActions, usePlanLabel } from '../../../admin/MemberActions'
 import { Avatar, Tag, type TagSpec } from '../../../admin/MemberRow'
 import { AdminScreen, adminStyles, Section, useDay } from '../../../admin/ui'
+import { useScreenLabel } from '../../../admin/useScreenLabel'
+import { formatScore } from '../../../game/board'
+import { LEVELS, type Level } from '../../../game/model'
 import { useT } from '../../../lib/usePrefs'
 import { localDay as phoneDay } from '../../../progress/meter'
 import { BackButton } from '../../../ui/BackButton'
@@ -16,14 +19,27 @@ import { colors, fonts } from '../../../ui/theme'
 const DID: Did[] = ['opened', 'onboarding', 'played', 'game', 'offers', 'shared']
 const HEAT = [colors.line, '#1E4A63', '#2B7FA6', colors.accent]
 
+const isLevel = (s: string): s is Level => (LEVELS as readonly string[]).includes(s)
 const pad = (n: number) => String(n).padStart(2, '0')
 const localDay = (iso: string) => phoneDay(new Date(iso))
 const clock = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
 
 function useLine() {
   const { t } = useT()
+  const screen = useScreenLabel()
   return (e: TimelineItem) => {
+    const level = 'detail' in e && e.detail && isLevel(e.detail) ? e.detail : null
+    const song = 'title' in e ? e.title || t('admin.privateSong') : ''
+    const mode = level ? t(`game.level.${level}`) : ''
     switch (e.kind) {
+      case 'play_start': return t('admin.ev.play_start', { title: song })
+      case 'play_end': return t('admin.ev.play_end', { title: song, t: duration(e.value ?? 0), tempo: e.detail ?? '100' })
+      case 'game_start': return t('admin.ev.game_start', { title: song, level: mode })
+      case 'game_end': return t('admin.ev.game_end', { title: song, level: mode, score: level ? formatScore(level, e.value ?? 0) : e.value ?? 0 })
+      case 'share': return e.song ? t('admin.ev.shareOf', { title: song, level: mode }) : t('admin.ev.share')
+      case 'challenge_sent': return e.song ? t('admin.ev.challengeOf', { title: song, level: mode }) : t('admin.ev.challenge_sent')
+      case 'offer_view': return e.detail ? t('admin.ev.offersFrom', { why: e.detail }) : t('admin.ev.offer_view')
+      case 'screens': return t('admin.ev.screens', { list: e.screens.map(s => `${screen(s.name)} ×${s.count}`).join(', ') })
       case 'practice': return t('admin.ev.practice', { title: e.title, t: duration(e.seconds) })
       case 'score': return t('admin.ev.score', { title: e.title ?? t('admin.aPost'), level: t(`game.level.${e.level}`), stars: e.stars })
       case 'favorite': return e.title ? t('admin.ev.favorite', { title: e.title }) : t('admin.ev.favoritePost')

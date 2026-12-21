@@ -21,10 +21,11 @@ test('percent : groupe vide à 0', () => {
   assert.equal(percent(15, 24), 63)
 })
 
-test('matches : bêta, actifs sur 7 jours, inactifs de l’app, bloqués', () => {
+test('matches : bêta, déjà venus sur l’app, inactifs de l’app, bloqués', () => {
   assert.ok(matches(member({ beta: true }), 'beta', now))
-  assert.ok(matches(member({ days: 2 }), 'active', now))
-  assert.ok(!matches(member({ days: 9 }), 'active', now))
+  assert.ok(matches(member({ days: 30 }), 'app', now))
+  assert.ok(!matches(member({ days: null }), 'app', now))
+  assert.ok(!matches(member({ days: 2 }), 'idle', now))
   assert.ok(matches(member({ days: 9 }), 'idle', now))
   assert.ok(!matches(member({ days: null }), 'idle', now))
   assert.ok(matches(member({ status: 'blocked' }), 'blocked', now))

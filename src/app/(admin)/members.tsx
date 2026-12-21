@@ -15,27 +15,26 @@ import { Field } from '../../ui/Field'
 import { colors } from '../../ui/theme'
 
 const FILTERS: { key: MemberFilter; label: Key }[] = [
-  { key: 'all', label: 'admin.all' }, { key: 'beta', label: 'admin.beta' }, { key: 'active', label: 'admin.filter.active' },
+  { key: 'all', label: 'admin.all' }, { key: 'app', label: 'admin.filter.app' }, { key: 'beta', label: 'admin.beta' },
   { key: 'idle', label: 'admin.filter.idle' }, { key: 'blocked', label: 'admin.blocked' },
 ]
 
-/** Une ligne : rôle ou bêta, plateforme de l'app (ou web), dernière visite ; l'étiquette dit le forfait. */
+/** Seule l'app mobile compte : pastille plateforme et dernière visite (plus vive si récente), sinon « jamais sur l'app ». */
 function useRow() {
   const { t } = useT()
   const label = useSeenLabel()
   const planLabel = usePlanLabel()
   return (m: Member, now: number) => {
     const app = appActivity(m.activity)
-    const last = app ?? m.activity[0]
-    const meta = [
-      m.role === 'admin' ? t('admin.admin') : m.beta && t('admin.beta'),
-      app ? PLATFORM_NAMES[app.platform] ?? app.platform : m.activity.length ? t('admin.webOnly') : null,
-      last ? label(seen(last.last_seen_at, now)) : t('admin.never'),
-    ].filter(Boolean).join(' · ')
+    const s = app && seen(app.last_seen_at, now)
+    const badge = !app || !s ? { label: t('admin.neverApp'), bg: colors.line, fg: colors.mute }
+      : { label: `${PLATFORM_NAMES[app.platform] ?? app.platform} · ${label(s)}`,
+        ...(s.kind === 'online' ? { bg: colors.free, fg: colors.bg }
+          : s.kind === 'minutes' || s.kind === 'hours' ? { bg: colors.accent, fg: colors.bg } : { bg: '#1E3A52', fg: '#BAE6FD' }) }
     const tag = m.status === 'blocked' ? { label: t('admin.blocked'), bg: colors.danger, fg: colors.bg }
       : m.gift ? { label: planLabel(m.gift.plan), bg: m.gift.plan === 'creator' ? colors.pro : colors.accent, fg: colors.bg }
       : { label: t('admin.free'), bg: colors.line, fg: colors.mute }
-    return { meta, tag, online: isOnline(app, now) }
+    return { badge, tag, online: isOnline(app, now) }
   }
 }
 
@@ -67,7 +66,7 @@ export default function Members() {
         </View>
       } render={m => {
         const r = row(m, now)
-        return <MemberRow id={m.id} name={displayName(m)} meta={r.meta} online={r.online} tag={r.tag}
+        return <MemberRow id={m.id} name={displayName(m)} badge={r.badge} online={r.online} tag={r.tag}
           card onPress={() => router.push(`/(admin)/member/${m.id}`)} />
       }} />
     </AdminScreen>

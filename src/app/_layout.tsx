@@ -14,6 +14,7 @@ import { StoreUpdate } from '../updates/StoreUpdate'
 import { UpdateBanner } from '../updates/UpdateBanner'
 import { Gates } from '../onboarding/Gates'
 import { startTelemetry } from '../telemetry'
+import { ScreenTracker } from '../telemetry/ScreenTracker'
 import { CrashScreen } from '../telemetry/CrashScreen'
 import { lockDefault } from '../lib/orientation'
 import { usePrefs } from '../lib/usePrefs'
@@ -62,6 +63,7 @@ export default function RootLayout() {
           <PushBridge />
           <RootStack />
           <AdminResume />
+          <ScreenTracker />
           <Gates />
           <MoreSheetHost />
           <DialogHost />
