@@ -16,7 +16,7 @@ import { track } from '../telemetry'
 
 const TIERS: Tier[] = ['player', 'creator']
 const PERKS: Record<Tier, Key[]> = {
-  player: ['pro.perk1', 'pro.perk2', 'pro.perk3', 'pro.perk4'],
+  player: ['pro.perk1', 'pro.perk2', 'pro.perk3', 'pro.perk5', 'pro.perk4'],
   creator: ['tier.creatorPerk1', 'tier.creatorPerk2', 'tier.creatorPerk3', 'tier.creatorPerk4'],
 }
 const SOURCE = { google: 'pro.manageGoogle', apple: 'pro.manageApple', web: 'pro.fromWeb', gift: 'pro.gift' } as const
