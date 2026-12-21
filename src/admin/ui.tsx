@@ -6,7 +6,7 @@ import { LOCALES } from '../lib/i18n'
 import { useT } from '../lib/usePrefs'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
-import { colors } from '../ui/theme'
+import { colors, fonts } from '../ui/theme'
 import { MOTIVES_BY_KIND, type Motive, type ReportKind } from '../social/types'
 import type { Page } from './api'
 import { rememberAdminMode } from './resume'
@@ -23,10 +23,11 @@ export function ExitAdmin() {
 }
 
 /** Écran d'un onglet admin : titre, sortie du mode admin, puis la liste ou le contenu. */
-export function AdminScreen({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+export function AdminScreen({ title, children, left, right }: { title: string; children: ReactNode; left?: ReactNode; right?: ReactNode }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.head}>
+        {left}
         <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>{title}</Text>
         {right}
         <ExitAdmin />
@@ -68,13 +69,13 @@ export function useAdminList<T extends { id: number }>(load: (offset: number) =>
   return { items, error, refreshing, refresh, drop, replace, more: next === null || loading ? null : () => void fetchFrom(next) }
 }
 
-export function AdminList<T extends { id: number }>({ list, render, header }: {
-  list: ReturnType<typeof useAdminList<T>>; render: (item: T) => ReactNode; header?: ReactNode
+export function AdminList<T extends { id: number }>({ list, render, header, dense }: {
+  list: ReturnType<typeof useAdminList<T>>; render: (item: T) => ReactNode; header?: ReactNode; dense?: boolean
 }) {
   const { t } = useT()
   return (
     <FlatList data={list.items ?? []} keyExtractor={x => String(x.id)} renderItem={({ item }) => <>{render(item)}</>}
-      contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.list, dense && { gap: 6 }]} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.refresh()} tintColor={colors.mute} />}
       ListHeaderComponent={<>{header}{list.error && <Text style={styles.error} accessibilityLiveRegion="polite">{t('common.error')}</Text>}</>}
       ListEmptyComponent={list.items ? <Text style={styles.empty}>{t('admin.empty')}</Text> : list.error ? undefined : <ActivityIndicator color={colors.mute} />}
@@ -84,6 +85,32 @@ export function AdminList<T extends { id: number }>({ list, render, header }: {
 
 export function Card({ children }: { children: ReactNode }) {
   return <View style={styles.card}>{children}</View>
+}
+
+export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.sectionHead}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
+        {hint ? <Text style={adminStyles.meta}>{hint}</Text> : null}
+      </View>
+      {children}
+    </View>
+  )
+}
+
+export function Kpis({ items }: { items: { label: string; value: string; hint?: string; ok?: boolean }[] }) {
+  return (
+    <View style={styles.kpis}>
+      {items.map(k => (
+        <View key={k.label} style={styles.kpi} accessible accessibilityLabel={`${k.label} ${k.value} ${k.hint ?? ''}`}>
+          <Text style={styles.kpiLabel}>{k.label}</Text>
+          <Text style={styles.kpiValue}>{k.value}</Text>
+          {k.hint ? <Text style={[styles.kpiLabel, k.ok && { color: colors.free }]}>{k.hint}</Text> : null}
+        </View>
+      ))}
+    </View>
+  )
 }
 
 export function Actions({ children }: { children: ReactNode }) {
@@ -162,6 +189,12 @@ const styles = StyleSheet.create({
   list: { gap: 12, paddingBottom: 40 },
   card: { gap: 10, padding: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  sectionTitle: { color: colors.strong, fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  kpi: { flexGrow: 1, flexBasis: '45%', gap: 4, padding: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  kpiLabel: { color: colors.mute, fontSize: 12 },
+  kpiValue: { color: colors.strong, fontSize: 24, fontFamily: fonts.title },
   error: { color: colors.danger, fontSize: 14, paddingBottom: 8 },
   empty: { color: colors.mute, fontSize: 15, textAlign: 'center', paddingTop: 40 },
 })

@@ -19,5 +19,12 @@ export function seen(iso: string, now: number): Seen {
   return { kind: 'date', iso }
 }
 
-export const usesMobileApp = (activity: Activity[]) =>
-  activity.some(a => a.app === 'ghosthands' && a.platform !== 'web')
+/** Dernière activité dans l'app mobile (liste triée du plus récent au plus ancien par l'API). */
+export const appActivity = (activity: Activity[]) => activity.find(a => a.app === 'ghosthands' && a.platform !== 'web')
+
+export const usesMobileApp = (activity: Activity[]) => !!appActivity(activity)
+
+export const isOnline = (a: Activity | undefined, now: number) => !!a && seen(a.last_seen_at, now).kind === 'online'
+
+export const displayName = (p: { handle: string | null; name: string; email?: string }) =>
+  p.handle ? `@${p.handle}` : p.name || p.email || ''
