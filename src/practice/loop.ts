@@ -1,6 +1,7 @@
 /** Boucle A-B choisie par l'élève : un appui pose A, le suivant pose B (au moins `MIN_LOOP` plus loin), le troisième
  * l'efface. */
 export interface AB { a: number; b: number | null }
+export interface Span { start: number; end: number; loop: boolean }
 
 export const MIN_LOOP = 0.5
 export const AUTO_STEP = 5
@@ -17,6 +18,6 @@ export const wrapped = (before: number, now: number, start: number): boolean => 
 
 /** Tempo auto : chaque tour de boucle joué sans arrêt du mode attente monte le tempo, un tour avec arrêts le baisse. */
 export function nextTempo(pct: number, stops: number): number {
-  const next = stops === 0 ? pct + AUTO_STEP : stops > 2 ? pct - AUTO_STEP : pct
-  return Math.max(10, Math.min(AUTO_MAX, next))
+  if (stops === 0) return pct >= AUTO_MAX ? pct : Math.min(AUTO_MAX, pct + AUTO_STEP)
+  return stops > 2 ? Math.max(10, pct - AUTO_STEP) : pct
 }

@@ -19,9 +19,11 @@ export default function SeasonScreen() {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    let alive = true
     setSeason(null)
     setFailed(false)
-    getSeason(level).then(setSeason, () => setFailed(true))
+    getSeason(level).then(s => { if (alive) setSeason(s) }, () => { if (alive) setFailed(true) })
+    return () => { alive = false }
   }, [level, user])
 
   const month = season && new Date(`${season.month}-01T12:00:00`).toLocaleDateString(lang, { month: 'long', year: 'numeric' })

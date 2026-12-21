@@ -23,4 +23,6 @@ test('auto tempo goes up on a clean pass, down after many stops, within bounds',
   assert.equal(nextTempo(60, 3), 55)
   assert.equal(nextTempo(100, 0), 100)
   assert.equal(nextTempo(10, 5), 10)
+  assert.equal(nextTempo(130, 0), 130)
+  assert.equal(nextTempo(130, 3), 125)
 })

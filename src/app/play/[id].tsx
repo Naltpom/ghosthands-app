@@ -36,7 +36,7 @@ import { recordMiss } from '../../progress/misses'
 import { barAt } from '../../progress/passages'
 import { useMeter } from '../../progress/useMeter'
 import { useWaitMode } from '../../hear/useWaitMode'
-import { abStep, nextTempo, wrapped, type AB } from '../../practice/loop'
+import { abStep, nextTempo, wrapped, type AB, type Span } from '../../practice/loop'
 import { FREE_TAKE_SECONDS, useTake } from '../../practice/useTake'
 import { noteName, targetsOf } from '../../hear/wait'
 
@@ -103,10 +103,13 @@ export default function Play() {
   const beats = useMemo(() => (data ? beatTimes(data) : []), [data])
   const barLength = beatsPerBar(data?.time_signature)
   const base = data ? baseBpm(data) : 120
-  const range = ab?.b != null ? { start: ab.a, end: ab.b }
-    : sectionIdx !== null && sections[sectionIdx] ? sections[sectionIdx] : { start: 0, end: data?.duration ?? 0 }
-  const looping = ab?.b != null || sectionIdx !== null
-  const canAuto = playAll || !!data?.free_today
+  const duration = data?.duration ?? 0
+  const spanOf = useCallback((loop: AB | null, idx: number | null): Span => loop?.b != null ? { start: loop.a, end: loop.b, loop: true }
+    : idx !== null && sections[idx] ? { start: sections[idx].start, end: sections[idx].end, loop: true }
+    : { start: 0, end: duration, loop: false }, [sections, duration])
+  const range = useMemo(() => spanOf(ab, sectionIdx), [spanOf, ab, sectionIdx])
+  const looping = range.loop
+  const canLoop = playAll || !!data?.free_today
   const active = useMemo(() => modes.find(m => m.id === mode)?.parts ?? modes[0].parts, [modes, mode])
   const targets = useMemo(() => targetsOf(pitched
     ? notes.filter(n => !n.backing && (active as string[]).includes(n.part)).map(n => ({ t: n.t, pitch: n.pitch }))
@@ -134,17 +137,19 @@ export default function Play() {
     if (player.current) void changeSound(player.current, pitched, next)
   }
 
-  const start = useCallback(async (from: number, nextPct = pct, lead = false) => {
+  /** `span` remplace la boucle en cours quand elle vient de changer dans ce même rendu ; `record` à faux pour réécouter
+   * sa prise sans en enregistrer une nouvelle. */
+  const start = useCallback(async (from: number, nextPct = pct, lead = false, span: Span = range, record = true) => {
     const p = player.current
     if (!p) return
     waitSeek(from)
-    await p.play({ from, loopStart: range.start, to: range.end, rate: nextPct / 100, muted: muteMine || waitOn ? active : [],
-      metronome, loop: looping, countIn: lead ? countInFor(beats, from, data?.time_signature) : undefined })
-    meter.start(from, nextPct / 100, looping)
+    await p.play({ from, loopStart: span.start, to: span.end, rate: nextPct / 100, muted: muteMine || waitOn ? active : [],
+      metronome, loop: span.loop, countIn: lead ? countInFor(beats, from, data?.time_signature) : undefined })
+    meter.start(from, nextPct / 100, span.loop)
     setPlaying(true)
     setClock(p.clock())
-    void take.onPlay(from, nextPct / 100)
-  }, [pct, range.start, range.end, muteMine, waitOn, active, metronome, looping, meter, waitSeek, beats, data?.time_signature, take])
+    if (record) void take.onPlay(from, nextPct / 100)
+  }, [pct, range, muteMine, waitOn, active, metronome, meter, waitSeek, beats, data?.time_signature, take])
 
   const stop = useCallback(() => {
     const p = player.current
@@ -164,7 +169,7 @@ export default function Play() {
     const watch = setInterval(() => {
       if (p && !p.playing) { meter.stop(p.songTime()); setPlaying(false); setClock(p.clock()); return }
       const now = p?.songTime() ?? 0
-      if (autoTempo && canAuto && looping && wrapped(last, now, range.start)) {
+      if (autoTempo && canLoop && looping && wrapped(last, now, range.start)) {
         const next = nextTempo(pct, stops.current)
         stops.current = 0
         if (next !== pct) { setPct(next); void start(range.start, next) }
@@ -172,21 +177,26 @@ export default function Play() {
       last = now
     }, 250)
     return () => clearInterval(watch)
-  }, [playing, meter, autoTempo, canAuto, looping, range.start, pct, start])
+  }, [playing, meter, autoTempo, canLoop, looping, range.start, pct, start])
 
   const markAb = () => {
-    if (!playAll) { router.push('/pro?why=practice'); return }
-    const next = abStep(ab, player.current?.songTime() ?? 0)
-    if (next?.b != null) setSectionIdx(null)
+    if (!canLoop) { router.push('/pro?why=practice'); return }
+    const now = player.current?.songTime() ?? 0
+    const next = abStep(ab, now)
+    const idx = next?.b != null ? null : sectionIdx
+    setSectionIdx(idx)
     setAb(next)
-    if (next?.b != null && playing) void start(next.a)
+    if (!playing) return
+    if (next?.b != null) void start(next.a, pct, false, spanOf(next, null))
+    else if (!next) void start(now, pct, false, spanOf(null, idx))
   }
 
-  const listenTake = () => {
+  const listenTake = async () => {
     stop()
     take.setArmed(false)
+    await take.onStop()
     const tk = take.listen()
-    if (tk) void start(tk.from, Math.round(tk.rate * 100))
+    if (tk) void start(tk.from, Math.round(tk.rate * 100), false, range, false)
   }
 
   const restartIfPlaying = (nextPct?: number) => {
@@ -204,7 +214,7 @@ export default function Play() {
   useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome])
 
   const pickSection = (i: number | null) => {
-    if (i !== null && !playAll) { router.push('/pro?why=practice'); return }
+    if (i !== null && !canLoop) { router.push('/pro?why=practice'); return }
     stop()
     setAb(null)
     setSectionIdx(i)
@@ -466,15 +476,15 @@ export default function Play() {
           <View style={styles.divider} />
           <SwitchRow label={t('play.metronome')} value={metronome} onChange={setMetronome} />
           <View style={styles.divider} />
-          <SwitchRow label={t('play.autoTempo')} hint={t('play.autoTempoHint')} value={autoTempo && canAuto}
-            onChange={on => (on && !canAuto ? router.push('/pro?why=practice') : setAutoTempo(on))} />
+          <SwitchRow label={t('play.autoTempo')} hint={t('play.autoTempoHint')} value={autoTempo && canLoop}
+            onChange={on => (on && !canLoop ? router.push('/pro?why=practice') : setAutoTempo(on))} />
           {!!user && (
             <>
               <View style={styles.divider} />
               <SwitchRow label={t(take.recording ? 'take.recording' : 'take.record')}
                 hint={t(take.denied ? 'audio.micDenied' : playAll ? 'take.hint' : 'take.hintFree', { s: FREE_TAKE_SECONDS })}
                 value={take.armed} onChange={on => { if (on) setWaitOn(false); take.setArmed(on) }} />
-              {!!take.take && <Button label={t('take.listen')} kind="chip" onPress={listenTake} />}
+              {!!take.take && <Button label={t('take.listen')} kind="chip" onPress={() => void listenTake()} />}
             </>
           )}
         </View>
