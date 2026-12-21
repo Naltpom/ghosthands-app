@@ -2,6 +2,7 @@ import { call, type Entitlement } from '../lib/api'
 import type { Draft } from '../lib/compose'
 import type { Motive, ReportKind } from '../social/types'
 import type { Activity } from './activity'
+import type { MemberInsights, Overview, Scope } from './insights'
 
 const S = '/api/admin/music/social'
 const A = '/api/admin/music'
@@ -48,10 +49,11 @@ export interface Member {
   id: number; email: string; name: string; handle: string | null; created_at: string | null; last_login: string | null
   status: 'active' | 'blocked'; role: 'member' | 'admin'; owner: boolean; orders: number
   gift: { plan: GiftPlan; ends_at: string | null } | null
-  signup_app: string | null; activity: Activity[]
+  signup_app: string | null; activity: Activity[]; beta: boolean
 }
 export const getMembers = (q: string) =>
   call<{ total: number; items: Member[] }>(`/api/music/admin/members${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+export const getMember = (id: number) => call<Member>(`/api/music/admin/members/${id}`)
 export const putMember = (id: number, body: { status?: Member['status']; gift?: { plan: GiftPlan | null; ends_at?: string | null } }) =>
   send<Member>('PUT', `/api/music/admin/members/${id}`, body)
 
@@ -80,3 +82,6 @@ export interface BetaEmail { to: string; subject: string; text: string }
 export const getBetaEmail = (id: number) => call<BetaEmail>(`${A}/beta/${id}/email`)
 export const sendBetaEmail = (id: number, subject: string, text: string) =>
   send<{ notified_at: string }>('POST', `${A}/beta/${id}/email`, { subject, text })
+
+export const getOverview = (scope: Scope, days: number) => call<Overview>(`${A}/insights?scope=${scope}&days=${days}`)
+export const getMemberInsights = (id: number) => call<MemberInsights>(`${A}/insights/members/${id}`)

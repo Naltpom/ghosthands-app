@@ -4,7 +4,7 @@ import { colors } from '../ui/theme'
 import { APP_NAMES, PLATFORM_NAMES, seen, type Activity, type Seen } from './activity'
 import { adminStyles, useDay } from './ui'
 
-function useLabel() {
+export function useSeenLabel() {
   const { t } = useT()
   const day = useDay()
   return (s: Seen) => {
@@ -21,7 +21,7 @@ function useLabel() {
 /** Une ligne par app et plateforme, la plus récente d'abord ; « en ligne » en couleur. */
 export function ActivityLines({ activity }: { activity: Activity[] }) {
   const { t } = useT()
-  const label = useLabel()
+  const label = useSeenLabel()
   const now = Date.now()
   if (!activity.length) return <Text style={adminStyles.meta}>{t('admin.noActivity')}</Text>
   return (
