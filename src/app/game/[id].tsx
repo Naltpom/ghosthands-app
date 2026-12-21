@@ -21,6 +21,7 @@ import { createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
 import { refreshProgress, useProgress } from '../../progress/store'
+import { coverUri } from '../../lib/catalog'
 import { loadTracks, type SongSource } from '../../lib/songSource'
 import { TrackPills } from '../../orchestra/TrackPills'
 import { formatTime } from '../../lib/practice'
@@ -33,6 +34,7 @@ import { songUrl } from '../../scoreshare/card'
 import { shareScore } from '../../scoreshare/share'
 import { SITE_URL } from '../../lib/config'
 import { BackButton } from '../../ui/BackButton'
+import { SongBackdrop } from '../../ui/SongBackdrop'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { colors, fonts } from '../../ui/theme'
@@ -365,8 +367,12 @@ export default function Game() {
   const me = board?.me?.rank ? board.me : null
   const leader = board?.top[0]
 
+  const backdrop = <SongBackdrop seed={Number(id) || 0} background={data.background}
+    image={data.image ?? (source === 'community' ? null : coverUri(Number(id)))} />
+
   if (phase === 'menu') return (
     <SafeAreaView style={styles.screen}>
+      {backdrop}
       <View style={styles.top}>
         <BackButton />
         <View style={{ flex: 1 }} />
@@ -456,6 +462,7 @@ export default function Game() {
     const total = r ? r.perfect + r.good + r.miss : 0
     return (
       <SafeAreaView style={styles.screen}>
+        {backdrop}
         <View style={styles.top}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('game.close')} onPress={() => enter('menu')} hitSlop={8} style={styles.round}>
             <Icon name="close" size={18} />

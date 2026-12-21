@@ -22,11 +22,13 @@ import { useSession } from '../../lib/session'
 import type { Key } from '../../lib/i18n'
 import { chosenInstruments, styleOf } from '../../lib/prefs'
 import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
+import { coverUri } from '../../lib/catalog'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
 import { Icon } from '../../ui/Icon'
 import { Scrubber } from '../../ui/Scrubber'
+import { SongBackdrop } from '../../ui/SongBackdrop'
 import { SwitchRow } from '../../ui/SwitchRow'
 import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
@@ -468,6 +470,7 @@ export default function Play() {
 
   return (
     <View style={styles.root}>
+      <SongBackdrop seed={Number(id) || 0} background={data.background} image={data.image ?? (source ? null : coverUri(Number(id)))} />
       <StatusBar hidden={landscape} />
       {landscape ? (
         <SafeAreaView edges={['left', 'right']} style={[styles.screen, styles.wide, { paddingBottom: PEEK_H + insets.bottom + 8 }]}>
@@ -569,7 +572,7 @@ const styles = StyleSheet.create({
   waitBox: { position: 'absolute', top: 12, alignSelf: 'center', alignItems: 'center', gap: 2, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(13,18,32,0.85)' },
   waitText: { color: colors.strong, fontSize: 18, fontWeight: '700' },
   root: { flex: 1, backgroundColor: colors.bg },
-  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingBottom: 12, gap: 14 },
+  screen: { flex: 1, paddingHorizontal: 16, paddingBottom: 12, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { color: colors.strong, fontSize: 17, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 13 },

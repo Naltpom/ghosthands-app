@@ -44,6 +44,7 @@ export function trackDraft(d: Draft, i: number): Draft {
 }
 
 /** Une partition du lecteur par piste, toutes sur la même durée. */
-export function trackSheets(d: Draft & { id?: number }, barsLabel?: (a: number, b: number) => string): SheetNotes[] {
-  return tracksOf(d).map((_, i) => toSheetNotes({ ...trackDraft(d, i), id: d.id }, barsLabel))
+export function trackSheets(d: Draft & { id?: number; image?: string | null; background?: string | null },
+  barsLabel?: (a: number, b: number) => string): SheetNotes[] {
+  return tracksOf(d).map((_, i) => ({ ...toSheetNotes({ ...trackDraft(d, i), id: d.id }, barsLabel), image: d.image, background: d.background }))
 }

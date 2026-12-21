@@ -21,6 +21,9 @@ export interface SheetNotes {
   tempos?: [number, number][]
   notes: NoteRow[]
   full: boolean
+  /** Image carrée et photo de fond d'une composition (chemins de l'API). */
+  image?: string | null
+  background?: string | null
   /** Piano : {RH, LH: [[t, lo, hi]]} ; guitare et violon : [[t, position]]. */
   hands?: Record<string, [number, number, number][]> | [number, number][]
   strings?: number[]

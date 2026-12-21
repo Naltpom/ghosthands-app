@@ -1,16 +1,16 @@
 import { router } from 'expo-router'
 import { memo, useEffect, useRef, useState } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Tap } from '../ui/Tap'
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import type { Clock } from '../instruments/common/useSongNow'
 import { useSongNow } from '../instruments/common/useSongNow'
-import { API_URL } from '../lib/config'
 import type { Key } from '../lib/i18n'
 import { useT } from '../lib/usePrefs'
 import { DifficultyBars } from '../listen/Difficulty'
 import { Icon, type IconName } from '../ui/Icon'
+import { SongBackdrop } from '../ui/SongBackdrop'
 import { colors, fonts } from '../ui/theme'
 import { FeedStage } from './FeedStage'
 import { compactCount } from './logic'
@@ -30,7 +30,6 @@ export interface CardActions {
 interface Props { card: Card; active: boolean; focused: boolean; width: number; height: number; topInset: number; actions: CardActions }
 
 const DOUBLE_TAP_MS = 260
-const uri = (path: string | null) => (path ? (path.startsWith('http') ? path : API_URL + path) : null)
 
 function RailButton({ icon, label, count, on, onPress, onCount }: { icon: IconName; label: string; count?: number; on?: boolean
   onPress: () => void; onCount?: () => void }) {
@@ -88,7 +87,6 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
 
   const heart = useAnimatedStyle(() => ({ opacity: burst.value, transform: [{ scale: 0.6 + burst.value * 0.6 }] }))
   const overlay = useAnimatedStyle(() => ({ opacity: chrome.value }))
-  const background = uri(card.background) ?? uri(card.image)
   const stageH = Math.round(height * 0.62)
   const author = card.author
   const meta = [card.instrument_label ?? t(`instrument.${card.instrument}` as Key), card.style ? t(`style.${card.style}` as Key) : null,
@@ -96,11 +94,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
 
   return (
     <View style={{ width, height, backgroundColor: colors.bg }}>
-      {background && (
-        <Image source={{ uri: background }} style={StyleSheet.absoluteFill} resizeMode="cover"
-          blurRadius={card.background ? (clean ? 0 : 2) : 24} accessibilityIgnoresInvertColors />
-      )}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: background ? 'rgba(13, 18, 32, 0.55)' : colors.bg }]} />
+      <SongBackdrop seed={card.id} background={card.background} image={card.image} sharp={clean} />
       <Tap style={StyleSheet.absoluteFill} onPress={onPress} delayLongPress={280} onLongPress={() => setClean(true)}
         onPressOut={() => setClean(false)} accessibilityRole="button" accessibilityLabel={t(paused ? 'play.play' : 'play.pause')}
         accessibilityHint={t('feed.holdHint')}>
