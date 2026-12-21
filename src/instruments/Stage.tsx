@@ -23,6 +23,8 @@ interface Props {
   width: number
   height: number
   look: VisualStyle
+  /** Opacité du fond des couloirs : moins de 1 laisse voir le fond du morceau. */
+  alpha?: number
 }
 
 /** Vue de jeu d'un instrument à hauteur : clavier pour le piano, manche pour la guitare et le violon. */

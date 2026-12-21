@@ -10,6 +10,7 @@ export interface PianoScene {
   width: number
   height: number
   real: boolean
+  alpha: number
   ts: number[]
   ds: number[]
   pitches: number[]
@@ -80,6 +81,7 @@ export function drawPiano(canvas: SkCanvas, s: PianoScene, font: SkFont): void {
   bg.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, hitY),
     s.real ? [Skia.Color('#0B1120'), Skia.Color('#0E1628'), Skia.Color('#121A2C')] : [Skia.Color(colors.highway), Skia.Color(colors.highway), Skia.Color(colors.highway)],
     [0, 0.7, 1], TileMode.Clamp))
+  bg.setAlphaf(s.alpha)
   canvas.drawRect(Skia.XYWHRect(0, 0, width, hitY), bg)
 
   // Repères d'octave (chaque do) qui prolongent le clavier vers le haut.
@@ -243,5 +245,6 @@ export function drawPiano(canvas: SkCanvas, s: PianoScene, font: SkFont): void {
   const fade = Skia.Paint()
   fade.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, 40),
     [Skia.Color(s.real ? '#0B1120' : colors.highway), Skia.Color('rgba(11,17,32,0)')], null, TileMode.Clamp))
+  fade.setAlphaf(s.alpha)
   canvas.drawRect(Skia.XYWHRect(0, 0, width, 40), fade)
 }

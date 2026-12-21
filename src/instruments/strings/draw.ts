@@ -10,6 +10,7 @@ export interface NeckScene {
   width: number
   height: number
   real: boolean
+  alpha: number
   g: Geometry
   colors: string[]
   ts: number[]
@@ -181,6 +182,7 @@ export function drawStrings(canvas: SkCanvas, s: NeckScene, neck: SkPicture, fon
   bg.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, height),
     s.real ? [Skia.Color('#0B1120'), Skia.Color('#101828'), Skia.Color('#0A0F1A')] : [Skia.Color(colors.highway), Skia.Color(colors.highway), Skia.Color(colors.highway)],
     [0, 0.75, 1], TileMode.Clamp))
+  bg.setAlphaf(s.alpha)
   canvas.drawRect(Skia.XYWHRect(0, 0, width, height), bg)
 
   // Colonnes des cases qui prolongent le manche vers le haut.
@@ -317,5 +319,6 @@ export function drawStrings(canvas: SkCanvas, s: NeckScene, neck: SkPicture, fon
   const fade = Skia.Paint()
   fade.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, 40),
     [Skia.Color(s.real ? '#0B1120' : colors.highway), Skia.Color('rgba(11,17,32,0)')], null, TileMode.Clamp))
+  fade.setAlphaf(s.alpha)
   canvas.drawRect(Skia.XYWHRect(0, 0, width, 40), fade)
 }

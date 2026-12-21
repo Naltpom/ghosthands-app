@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { INSTRUMENT_KEYS, INSTRUMENTS } from '../../instruments'
 import { LANG_NAMES } from '../../lib/i18n'
-import { LANG_PREFS, styleOf, TEMPOS, VISUAL_STYLES } from '../../lib/prefs'
+import { BACKDROPS, LANG_PREFS, styleOf, TEMPOS, VISUAL_STYLES } from '../../lib/prefs'
 import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
 import { Group, listStyles as s, Row } from '../../ui/SettingsList'
@@ -39,6 +39,18 @@ export default function Preferences() {
             right={toggle(prefs.countIn, v => savePrefs({ countIn: v }), t('settings.countIn'))} />
           <Row label={t('settings.colorBlind')} value={t('settings.colorBlindHint')}
             right={toggle(prefs.colorBlind, v => savePrefs({ colorBlind: v }), t('settings.colorBlind'))} />
+          <View style={[s.row, s.rowLine, s.stack]}>
+            <View>
+              <Text style={s.rowLabel}>{t('settings.backdrop')}</Text>
+              <Text style={s.rowValue}>{t('settings.backdropHint')}</Text>
+            </View>
+            <View style={s.chips} accessibilityRole="radiogroup">
+              {BACKDROPS.map(b => (
+                <Button key={b} label={t(`settings.backdrop.${b}`)} kind={prefs.backdrop === b ? 'chipOn' : 'chip'}
+                  style={{ flex: 1, paddingHorizontal: 8 }} onPress={() => savePrefs({ backdrop: b })} />
+              ))}
+            </View>
+          </View>
           {INSTRUMENT_KEYS.map(key => (
             <View key={key} style={[s.row, s.rowLine, s.stack]}>
               <View>

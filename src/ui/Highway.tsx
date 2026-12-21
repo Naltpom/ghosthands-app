@@ -23,6 +23,8 @@ interface Props {
   width: number
   height: number
   look: VisualStyle
+  /** Opacité du fond des couloirs : moins de 1 laisse voir le fond du morceau. */
+  alpha?: number
 }
 
 const LABEL_H = 24
@@ -35,7 +37,7 @@ const LANE_BG = ['#0F1729', '#0C1322']
 const RING = ['#A78BFA', '#E8B931', '#E8B931', '#E2E8F0', '#CBD5E1', '#CBD5E1', '#CBD5E1', '#E8B931', '#F43F5E']
 
 /** Piste qui défile : l'heure du morceau est recalculée à chaque image sur le fil de l'interface. */
-export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRate, width, height, look }: Props) {
+export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRate, width, height, look, alpha = 1 }: Props) {
   const images: (SkImage | null)[] = KIT_LAYERS.map(l => useImage(l.image))
   const { t } = useT()
   const times = useSharedValue<number[]>([])
@@ -94,12 +96,14 @@ export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRat
         const bg = Skia.Paint()
         bg.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, trackH),
           [Skia.Color(colors.highway), Skia.Color('#0B1222'), Skia.Color('#070B14')], [0, 0.55, 1], TileMode.Clamp))
+        bg.setAlphaf(alpha)
         canvas.drawRect(Skia.XYWHRect(0, 0, width, trackH), bg)
         fillP.setColor(Skia.Color('rgba(148,163,184,0.06)'))
         for (let lane = 0; lane < LANES.length; lane++) canvas.drawRect(Skia.XYWHRect(laneX[lane] - 0.5, 0, 1, hitY), fillP)
       } else {
         for (let lane = 0; lane < LANES.length; lane++) {
           fillP.setColor(Skia.Color(LANE_BG[lane % 2]))
+          fillP.setAlphaf(alpha)
           canvas.drawRect(Skia.XYWHRect(lane * laneW, 0, laneW, trackH), fillP)
         }
       }
@@ -161,6 +165,7 @@ export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRat
       const fade = Skia.Paint()
       fade.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, 48),
         [Skia.Color(colors.highway), Skia.Color('rgba(15,23,42,0)')], null, TileMode.Clamp))
+      fade.setAlphaf(alpha)
       canvas.drawRect(Skia.XYWHRect(0, 0, width, 48), fade)
 
       if (kit) {
@@ -252,7 +257,7 @@ export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRat
   })
 
   return (
-    <View style={[styles.box, { width, height }]}>
+    <View style={[styles.box, alpha < 1 && styles.clear, { width, height }]}>
       <Canvas style={{ width, height: trackH }}>
         <Picture picture={picture} />
       </Canvas>
@@ -267,6 +272,7 @@ export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRat
 
 const styles = StyleSheet.create({
   box: { backgroundColor: colors.highway, borderRadius: 20, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  clear: { backgroundColor: 'transparent' },
   labels: { flexDirection: 'row', height: LABEL_H, alignItems: 'flex-start' },
   label: { color: colors.mute, fontSize: 10, fontWeight: '600', textAlign: 'center' },
 })

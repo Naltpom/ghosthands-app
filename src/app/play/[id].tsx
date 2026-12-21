@@ -12,6 +12,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { loadTracks, type SongSource } from '../../lib/songSource'
 import { INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED } from '../../instruments'
 import type { PartMode } from '../../instruments/common/notes'
+import { CLEAR_LANES } from '../../instruments/common/stage'
 import { changeSound, createPlayer, trackPlayer } from '../../instruments/players'
 import { SOUNDS, soundOf } from '../../sounds/registry'
 import { PitchedStage } from '../../instruments/Stage'
@@ -388,6 +389,7 @@ export default function Play() {
   ].filter(Boolean).join(' · ')
   const total = sectionIdx === null ? data.full_duration ?? data.duration : range.end
 
+  const lanes = prefs.backdrop === 'notes' && !full ? CLEAR_LANES : 1
   const stageView = (
     <GestureDetector gesture={stageGesture}>
       <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -401,9 +403,9 @@ export default function Play() {
                 <View key={i} style={i === trackIdx || !orchestra ? null : styles.dim}>
                   {x.pitched
                     ? <PitchedStage instrument={x.pitched} data={x.sheet} notes={x.notes} beats={x.beats} beatsPerBar={barLength} clock={clock} hold={hold}
-                        active={on} viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, x.pitched)} />
+                        active={on} viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, x.pitched)} alpha={lanes} />
                     : <Highway hits={x.hits} beats={x.beats} beatsPerBar={barLength} clock={clock} hold={hold} active={on as Limb[]}
-                        viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, 'batterie')} />}
+                        viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, 'batterie')} alpha={lanes} />}
                 </View>
               )
             })}
@@ -470,7 +472,7 @@ export default function Play() {
 
   return (
     <View style={styles.root}>
-      <SongBackdrop seed={Number(id) || 0} background={data.background} image={data.image ?? (source ? null : coverUri(Number(id)))} />
+      {prefs.backdrop !== 'off' && <SongBackdrop seed={Number(id) || 0} background={data.background} image={data.image ?? (source ? null : coverUri(Number(id)))} />}
       <StatusBar hidden={landscape} />
       {landscape ? (
         <SafeAreaView edges={['left', 'right']} style={[styles.screen, styles.wide, { paddingBottom: PEEK_H + insets.bottom + 8 }]}>
