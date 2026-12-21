@@ -367,7 +367,7 @@ export default function Game() {
   const me = board?.me?.rank ? board.me : null
   const leader = board?.top[0]
 
-  const backdrop = <SongBackdrop seed={Number(id) || 0} background={data.background}
+  const backdrop = prefs.backdrop !== 'off' && <SongBackdrop seed={Number(id) || 0} background={data.background}
     image={data.image ?? (source === 'community' ? null : coverUri(Number(id)))} />
 
   if (phase === 'menu') return (

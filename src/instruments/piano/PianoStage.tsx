@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
 import type { VisualStyle } from '../../lib/prefs'
 import type { Note } from '../common/notes'
-import { stageStyle } from '../common/stage'
+import { stageBox } from '../common/stage'
 import { useSongNow, type Clock, type Hold } from '../common/useSongNow'
 import { drawPiano } from './draw'
 import { handId, handIndex, MAX_HANDS } from './model'
@@ -21,9 +21,11 @@ interface Props {
   width: number
   height: number
   look: VisualStyle
+  /** Opacité du fond des couloirs : moins de 1 laisse voir le fond du morceau. */
+  alpha?: number
 }
 
-export function PianoStage({ notes, camera, beats, beatsPerBar, clock, hold, active, viewRate, width, height, look }: Props) {
+export function PianoStage({ notes, camera, beats, beatsPerBar, clock, hold, active, viewRate, width, height, look, alpha = 1 }: Props) {
   const now = useSongNow(clock, hold)
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontSize: 11, fontWeight: 'bold' }), [])
   const track = useSharedValue({ ts: [] as number[], ds: [] as number[], pitches: [] as number[], parts: [] as number[], fingers: [] as number[], maxD: 1 })
@@ -49,12 +51,12 @@ export function PianoStage({ notes, camera, beats, beatsPerBar, clock, hold, act
   const picture = useDerivedValue(() => {
     'worklet'
     return createPicture(canvas => drawPiano(canvas, {
-      ...track.value, ...cam.value, ...grid.value, now: now.value, viewRate: rate.value, active: mask.value, width, height, real,
+      ...track.value, ...cam.value, ...grid.value, now: now.value, viewRate: rate.value, active: mask.value, width, height, real, alpha,
     }, font), { width, height })
   })
 
   return (
-    <View style={[stageStyle, { width, height }]}>
+    <View style={[stageBox(alpha), { width, height }]}>
       <Canvas style={{ width, height }}>
         <Picture picture={picture} />
       </Canvas>
