@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { challengeSong, gameSong, getBoard, listChallenges, songParams, startRun, submitScore, type Challenge } from '../../game/api'
+import { challengeSong, gameSong, getBoard, listChallenges, songParams, startRun, submitScore, type Challenge, type Pay } from '../../game/api'
+import { AdOffer } from '../../ads/AdOffer'
+import { getAdState } from '../../ads/api'
 import { track } from '../../telemetry'
 import { songKey } from '../../telemetry/queue'
 import { sendPractice } from '../../progress/api'
@@ -181,7 +183,7 @@ export default function Game() {
   }
 
   const opening = useRef(false)
-  const start = async (paid = false) => {
+  const start = async (paid?: Pay) => {
     const p = player.current
     if (!p || !score || !taps.length || opening.current) return
     if (locked && !paid) {
@@ -197,7 +199,7 @@ export default function Game() {
       } catch (e) {
         if (e instanceof ApiError && e.status === 403) {
           if (e.message === 'hard_trial_used') setTrial(false)
-          else if (e.message === 'not_enough_points') void refreshProgress()
+          else if (e.message === 'not_enough_points' || e.message === 'no_ad_run') void refreshProgress()
           else router.push('/pro?why=game')
           return
         }
@@ -206,7 +208,7 @@ export default function Game() {
       } finally {
         opening.current = false
       }
-      if (paid) void refreshProgress()
+      if (paid === 'points') void refreshProgress()
       else if (level === 'hard' && !subscribed) setTrial(false)
     }
     p.cut()
@@ -424,8 +426,10 @@ export default function Game() {
         {canPay && wallet && (
           <View style={{ gap: 6 }}>
             <Button label={t('game.payPoints', { n: wallet.costs.run })} kind="chip" disabled={!ready || wallet.points < wallet.costs.run}
-              onPress={() => void start(true)} />
+              onPress={() => void start('points')} />
             <Text style={styles.sub}>{t('game.payPointsHave', { n: wallet.points })}</Text>
+            <AdOffer reward={{ kind: 'run' }} label={t('ads.run')} onGranted={() => void start('ad')}
+              granted={() => getAdState().then(s => (s.runs > 0 ? true : null))} />
           </View>
         )}
         {challenges.filter(c => !c.beaten && challengeSong(c).kind === song.kind && challengeSong(c).id === song.id).slice(0, 3).map(c => (

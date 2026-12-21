@@ -23,10 +23,14 @@ const trackQuery = (song: GameSong, sep: '?' | '&') => (song.track ? `${sep}trac
 
 export const getBoard = (song: GameSong, level: Level) => call<Board>(`${path(song)}?level=${level}${trackQuery(song, '&')}`)
 
-/** Partie ouverte par l'API : elle compte l'essai Difficile gratuit (ou débite des points avec `points`) et date le
- * départ ; le jeton accompagne le score. */
-export const startRun = (song: GameSong, level: Level, points = false) =>
-  call<{ run: string }>(`${path(song)}/runs${trackQuery(song, '?')}`, { method: 'POST', body: JSON.stringify({ level, points }) }).then(r => r.run)
+export type Pay = 'points' | 'ad'
+
+/** Partie ouverte par l'API : elle compte l'essai Difficile gratuit (ou débite des points, ou prend une partie offerte
+ * par une pub) et date le départ ; le jeton accompagne le score. */
+export const startRun = (song: GameSong, level: Level, pay?: Pay) =>
+  call<{ run: string }>(`${path(song)}/runs${trackQuery(song, '?')}`, {
+    method: 'POST', body: JSON.stringify({ level, points: pay === 'points', ad: pay === 'ad' }),
+  }).then(r => r.run)
 
 export const submitScore = (song: GameSong, level: Level, score: number, stars: number, run: string) =>
   call<Board>(`${path(song)}${trackQuery(song, '?')}`, { method: 'PUT', body: JSON.stringify({ level, score, stars, run }) })
