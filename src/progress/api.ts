@@ -9,7 +9,7 @@ export type Ring = 'amber' | 'sky' | 'violet' | 'rose' | 'mint'
 export interface Moment { id: number; kind: 'milestone' | 'mastered' | 'freeze_used' | 'freeze_won'; points: number; n: number | null; title: string | null }
 export interface Progress {
   streak: number; best_streak: number; streak_seconds: number; today_seconds: number; total_seconds: number
-  week: { day: string; seconds: number }[]; mastered: number; songs: SongProgress[]
+  week: { day: string; seconds: number }[]; history: { day: string; seconds: number }[]; history_full: boolean; mastered: number; songs: SongProgress[]
   points: number; freezes: number; max_freezes: number; frozen: string[]; moment: Moment | null
   ring: Ring | null; rings: Ring[]; all_rings: Ring[]; costs: { freeze: number; run: number; ring: number }
 }

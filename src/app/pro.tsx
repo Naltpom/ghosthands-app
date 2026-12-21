@@ -24,10 +24,10 @@ const SOURCE = { google: 'pro.manageGoogle', apple: 'pro.manageApple', web: 'pro
 /** Ce qui amène à l'abonnement, pour le titre : la fenêtre s'ouvre quand on en a besoin, jamais au lancement. */
 const WHY: Record<string, Key> = {
   song: 'pro.why.song', remix: 'pro.why.remix', game: 'pro.why.game', practice: 'pro.why.practice',
-  share: 'pro.why.share', import: 'pro.why.import',
+  share: 'pro.why.share', import: 'pro.why.import', stats: 'pro.why.stats',
 }
 const TIER_FOR: Record<string, Tier> = {
-  remix: 'creator', import: 'creator', share: 'player', song: 'player', game: 'player', practice: 'player',
+  remix: 'creator', import: 'creator', share: 'player', song: 'player', game: 'player', practice: 'player', stats: 'player',
 }
 
 /** Abonnements Joueur et Créateur : onglets et prix en haut, avantages du niveau affiché dessous, bouton fixé en bas

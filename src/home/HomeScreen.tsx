@@ -6,7 +6,7 @@ import { pickInOrder } from '../favorites/model'
 import { loadFavorites } from '../favorites/store'
 import { ChallengesList } from '../game/ChallengesList'
 import { INSTRUMENTS, isInstrument } from '../instruments'
-import { fetchCatalog, type SheetSummary } from '../lib/catalog'
+import { coverUri, fetchCatalog, type SheetSummary } from '../lib/catalog'
 import { useSession } from '../lib/session'
 import { usePrefs, useT } from '../lib/usePrefs'
 import { imageUri } from '../listen/Cover'
@@ -75,6 +75,7 @@ export function HomeScreen() {
     }
   }, [feed, progress?.songs, posts, instrument, label])
   const day = feed?.day
+  const gift = feed?.catalog.find(s => s.free_today)
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -92,6 +93,17 @@ export function HomeScreen() {
               <Text style={styles.kicker}>{t('home.songOfDay')}</Text>
               <Text style={styles.dayTitle} numberOfLines={1}>{day.title}</Text>
               {!!day.author && <Text style={styles.kicker} numberOfLines={1}>{t('home.songOfDayBy', { handle: day.author.handle })}</Text>}
+            </View>
+          </Pressable>
+        )}
+        {gift && (
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/song/${gift.id}`)}
+            style={({ pressed }) => [styles.day, pressed && { opacity: 0.85 }]}>
+            <SongThumb id={gift.id} instrument={gift.instrument} uri={coverUri(gift.id)} width={56} height={56} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.kicker}>{t('home.freeToday')}</Text>
+              <Text style={styles.dayTitle} numberOfLines={1}>{gift.title}</Text>
+              <Text style={styles.kicker} numberOfLines={1}>{t('home.freeTodaySub')}</Text>
             </View>
           </Pressable>
         )}

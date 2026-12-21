@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -58,6 +58,9 @@ export default function GameBoard() {
         )}
         <BoardList rows={rows} level={level} />
         <BoardHints board={board} signedIn={!!user} full />
+        <Pressable accessibilityRole="link" onPress={() => router.push('/game/season')} style={styles.season}>
+          <Text style={styles.seasonText}>{t('season.open')} ›</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   )
@@ -101,4 +104,6 @@ const styles = StyleSheet.create({
   stepName: { color: colors.strong, fontSize: 13, fontWeight: '700', maxWidth: '100%' },
   block: { alignSelf: 'stretch', borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, alignItems: 'center', paddingTop: 8, marginTop: 4 },
   place: { fontSize: 20, fontFamily: fonts.title },
+  season: { minHeight: 44, justifyContent: 'center' },
+  seasonText: { color: colors.accent, fontSize: 14, fontWeight: '700' },
 })

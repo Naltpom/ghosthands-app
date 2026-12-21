@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../lib/api'
 import { useT } from '../lib/usePrefs'
 import { buyFreeze, chooseRing, type Ring } from '../progress/api'
+import { Insights } from '../progress/Insights'
 import { ProgressCard } from '../progress/ProgressCard'
 import { RING_COLORS } from '../progress/rings'
 import { patchProgress, useProgress } from '../progress/store'
@@ -40,6 +41,7 @@ export default function ProgressScreen() {
       <TopBar title={t('progress.title')} />
       <ScrollView contentContainerStyle={{ gap: 20, paddingBottom: 24 }}>
         <ProgressCard />
+        {p && <Insights p={p} />}
         {p && (
           <View style={{ gap: 12 }}>
             <View style={styles.head}>

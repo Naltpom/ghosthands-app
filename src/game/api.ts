@@ -1,5 +1,5 @@
 import { call } from '../lib/api'
-import type { Board } from './board'
+import type { Board, BoardEntry } from './board'
 import type { Level } from './model'
 import { MAX_TRACKS } from '../orchestra/tracks'
 
@@ -44,3 +44,11 @@ export const sendChallenge = (handle: string, song: GameSong, level: Level) =>
     method: 'POST', body: JSON.stringify({ handle, [song.kind === 'post' ? 'post_id' : 'sheet_id']: song.id, level }),
   })
 export const listChallenges = () => call<{ items: Challenge[] }>('/api/music/app/challenges').then(d => d.items)
+
+interface SeasonEntry { rank: number; handle: string; stars: number; mine: boolean }
+const asEntry = (e: SeasonEntry): BoardEntry => ({ ...e, score: e.stars })
+
+/** Saison du mois d'un mode, rendue comme un classement : le score y est le total d'étoiles. */
+export const getSeason = (level: Level) =>
+  call<{ month: string; level: Level; total: number; top: SeasonEntry[]; me: SeasonEntry | null }>(`/api/music/app/season?level=${level}`)
+    .then(s => ({ month: s.month, board: { level, total: s.total, top: s.top.map(asEntry), around: [], me: s.me && asEntry(s.me) } as Board }))

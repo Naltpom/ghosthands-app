@@ -18,7 +18,7 @@ import { useStopOnBlur } from '../../listen/store'
 /** Profil public : morceaux publiés, amitié, message, signaler ou bloquer. */
 export default function UserPage() {
   const { handle } = useLocalSearchParams<{ handle: string }>()
-  const { t } = useT()
+  const { t, lang } = useT()
   const { user, signIn } = useSession()
   const [p, setP] = useState<PublicProfile | null>(null)
   const [gone, setGone] = useState(false)
@@ -61,6 +61,13 @@ export default function UserPage() {
           <View style={{ gap: 10, marginBottom: 8 }}>
             <Text style={styles.h1} accessibilityRole="header">{p.display_name}</Text>
             <Text style={styles.handle}>@{p.handle} · {t('profile.songs', { n: p.posts })}</Text>
+            {p.season_badge && (
+              <Pressable accessibilityRole="link" onPress={() => router.push('/game/season')} style={styles.badge}>
+                <Icon name="star" size={14} color={colors.pro} />
+                <Text style={styles.badgeText}>{t('season.badge', { rank: p.season_badge.rank, mode: t(`game.level.${p.season_badge.level}`),
+                  month: new Date(`${p.season_badge.month}-01T12:00:00`).toLocaleDateString(lang, { month: 'long' }) })}</Text>
+              </Pressable>
+            )}
             {!!p.bio && <Text style={styles.bio}>{p.bio}</Text>}
             {p.relation === 'self'
               ? <Button label={t('profile.edit')} kind="ghost" onPress={() => router.push('/profile')} />
@@ -88,6 +95,9 @@ const styles = StyleSheet.create({
   h1: { color: colors.strong, fontSize: 28, fontWeight: '700' },
   handle: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   bio: { color: colors.text, fontSize: 15, lineHeight: 21 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32, paddingHorizontal: 12,
+    borderRadius: 16, backgroundColor: colors.card },
+  badgeText: { color: colors.pro, fontSize: 13, fontWeight: '700' },
   sub: { color: colors.mute, fontSize: 14 },
   actions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
 })
