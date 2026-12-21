@@ -41,7 +41,7 @@ export default function ChooseHandle() {
     setBusy(true)
     setError(null)
     try {
-      const p = await saveProfile({ handle: clean, display_name: '', bio: '', allow_requests: true, free_submission_id: null })
+      const p = await saveProfile({ handle: clean, display_name: '', bio: '', allow_requests: true })
       await continueOnboarding(p, true, true)
     } catch (e) {
       setError(t(e instanceof ApiError && e.status === 409 ? 'profile.handleTaken' : e instanceof ApiError && e.status === 422 ? 'profile.handleInvalid' : 'common.error'))

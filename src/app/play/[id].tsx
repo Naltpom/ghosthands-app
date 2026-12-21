@@ -52,7 +52,7 @@ export default function Play() {
   const [waitOn, setWaitOn] = useState(false)
   const [metronome, setMetronome] = useState(true)
   const [sound, setSound] = useState<string | null>(null)
-  const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined ? Number(section) : null)
+  const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined && playAll ? Number(section) : null)
   const [playing, setPlaying] = useState(false)
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
@@ -161,6 +161,7 @@ export default function Play() {
   useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome])
 
   const pickSection = (i: number | null) => {
+    if (i !== null && !playAll) { router.push('/pro?why=practice'); return }
     stop()
     setSectionIdx(i)
     const from = i === null ? 0 : sections[i].start
@@ -413,7 +414,8 @@ export default function Play() {
           </View>
         </View>
         <View style={[styles.toggles, landscape && styles.half]}>
-          <SwitchRow label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine} onChange={setMuteMine} />
+          <SwitchRow label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine}
+            onChange={on => (on && !playAll ? router.push('/pro?why=practice') : setMuteMine(on))} />
           <View style={styles.divider} />
           <SwitchRow label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn} onChange={setWaitOn} />
           <View style={styles.divider} />
