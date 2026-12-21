@@ -52,6 +52,7 @@ export default function Compose() {
   const { t } = useT()
   const [locked, setLocked] = useState(false)
   const readOnly = locked && !entitlement.pro
+  const creator = entitlement.plan === 'creator'
   const insets = useSafeAreaInsets()
   const [doc, setDoc] = useState<Draft | null>(null)
   const [submission, setSubmission] = useState<Submission | null>(null)
@@ -543,9 +544,9 @@ export default function Compose() {
             })}>
             {shareUrl && <Button label={t('share.stop')} kind="chip" onPress={() => void unshareComposition(compId).then(() => setShareUrl(null), () => {})} />}
           </ActionRow>
-          <ActionRow icon={entitlement.pro ? 'note' : 'lock'} label={t('compose.exportMidi')} detail={entitlement.pro ? undefined : t('compose.exportMidiPro')}
+          <ActionRow icon={creator ? 'note' : 'lock'} label={t('compose.exportMidi')} detail={creator ? undefined : t('compose.exportMidiPro')}
             disabled={!doc.notes.length} last
-            onPress={() => (entitlement.pro ? void exportMidi(doc).catch(() => Alert.alert(t('common.error'))) : router.push('/pro?why=midi'))} />
+            onPress={() => (creator ? void exportMidi(doc).catch(() => Alert.alert(t('common.error'))) : router.push('/pro?why=midi'))} />
         </View>
         <View style={styles.list}>
           <ActionRow icon="trash" label={t('compose.delete')} danger last onPress={confirmDelete} />
