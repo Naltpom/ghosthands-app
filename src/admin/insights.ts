@@ -13,17 +13,22 @@ export interface Overview {
   funnel: { step: Step; users: number }[]
   features: { name: Feature; users: number }[]
   songs: { id: number; title: string; users: number; seconds: number }[]
+  screens: { name: string; users: number; views: number }[]
   idle: { id: number; name: string; handle: string | null; stage: Step; last_seen_at: string | null; platform: string | null }[]
 }
 
 export type TimelineItem = { at: string } & (
-  | { kind: 'app_open' | 'signup' | 'onboarding_done' | 'offer_view' | 'purchase' | 'share' | 'challenge_sent' |
-      'referral_sent' | 'calibrated'; platform: string; version: string }
+  | { kind: EventKind; platform: string; version: string; song: string | null; title: string | null; detail: string | null
+      value: number | null }
+  | { kind: 'screens'; screens: { name: string; count: number }[] }
   | { kind: 'practice'; title: string; seconds: number }
   | { kind: 'score'; title: string | null; level: Level; score: number; stars: number }
   | { kind: 'favorite'; title: string | null }
   | { kind: 'post'; title: string }
   | { kind: 'feed'; views: number; likes: number })
+
+export type EventKind = 'app_open' | 'signup' | 'onboarding_done' | 'offer_view' | 'purchase' | 'share' | 'challenge_sent' |
+  'referral_sent' | 'calibrated' | 'play_start' | 'play_end' | 'game_start' | 'game_end'
 
 export type Did = 'opened' | 'onboarding' | 'played' | 'game' | 'offers' | 'shared'
 
@@ -84,6 +89,14 @@ export function byDay<T extends { at: string }>(items: T[], dayOf: (iso: string)
   }
   return out
 }
+
+const SCREENS = ['home', 'library', 'community', 'create', 'play', 'game', 'song', 'compose', 'inbox', 'me', 'profile', 'pro',
+  'progress', 'saved', 'settings', 'onboarding', 'welcome', 'signin', 'u', 'send', 'invite', 'shared'] as const
+export type ScreenBase = typeof SCREENS[number]
+
+/** Écran connu par son premier segment (`play/[id]` → `play`), sinon null : le nom brut est affiché. */
+export const screenBase = (name: string): ScreenBase | null =>
+  (SCREENS as readonly string[]).includes(name.split('/')[0]) ? name.split('/')[0] as ScreenBase : null
 
 const AVATAR = ['#38BDF8', '#FBBF24', '#A78BFA', '#FB7185']
 export const avatarColor = (id: number) => AVATAR[id % AVATAR.length]

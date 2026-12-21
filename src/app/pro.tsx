@@ -50,7 +50,7 @@ export default function Pro() {
   const offerKey = live ? `${live.kind}:${live.tier}` : ''
 
   useEffect(() => holdStore(), [])
-  useEffect(() => track('offer_view'), [])
+  useEffect(() => track('offer_view', why ? { detail: why } : undefined), [])
   useEffect(() => { if (live) { setShown(live.tier); setPicked(null) } }, [offerKey])
   useEffect(() => {
     setPlans(null)

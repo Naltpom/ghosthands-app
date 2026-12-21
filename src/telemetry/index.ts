@@ -3,7 +3,7 @@ import * as Application from 'expo-application'
 import * as Crypto from 'expo-crypto'
 import { AppState, Platform } from 'react-native'
 import { call } from '../lib/api'
-import { crashOf, keepCrashes, MAX_CRASHES, MAX_EVENTS, take, type Crash, type EventName, type TrackedEvent } from './queue'
+import { crashOf, keepCrashes, MAX_CRASHES, MAX_EVENTS, take, type Crash, type EventDetail, type EventName, type TrackedEvent } from './queue'
 
 const INSTALL_KEY = 'gh.install'
 const CRASH_KEY = 'gh.crashes'
@@ -28,8 +28,8 @@ export function install(): Promise<string> {
   return installId
 }
 
-export function track(name: EventName): void {
-  events.push({ name, at: new Date().toISOString() })
+export function track(name: EventName, detail?: EventDetail): void {
+  events.push({ name, at: new Date().toISOString(), ...detail })
   if (events.length >= MAX_EVENTS) void flush()
 }
 

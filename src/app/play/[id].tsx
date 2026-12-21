@@ -35,6 +35,7 @@ import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
 import { track } from '../../telemetry'
+import { playSong } from '../../telemetry/queue'
 import { localDay } from '../../progress/meter'
 import { recordMiss } from '../../progress/misses'
 import { barAt } from '../../progress/passages'
@@ -76,7 +77,7 @@ export default function Play() {
   const [stage, setStage] = useState({ w: 0, h: 0 })
   const [clock, setClock] = useState<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const player = useRef<Ensemble | null>(null)
-  const meter = useMeter(data?.duration ?? 0, source ? undefined : Number(id), () => player.current?.songTime() ?? 0)
+  const meter = useMeter(data?.duration ?? 0, source ? undefined : Number(id), () => player.current?.songTime() ?? 0, playSong(id, source))
   const playingRef = useRef(false)
   playingRef.current = playing
   const scrolling = useRef<{ resume: boolean } | null>(null)
@@ -99,7 +100,7 @@ export default function Play() {
       const first = Math.max(0, all.findIndex(s => mine.includes(s.instrument)))
       setSheets(all)
       setTrackIdx(first)
-      track('play_start')
+      track('play_start', { song: playSong(id, source), detail: all[first].instrument })
       setSound(all[first].sound ?? null)
       setPct(clampPct(prefs.tempo))
       setMetronome(prefs.metronome)

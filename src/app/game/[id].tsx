@@ -5,6 +5,7 @@ import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { challengeSong, gameSong, getBoard, listChallenges, songParams, startRun, submitScore, type Challenge } from '../../game/api'
 import { track } from '../../telemetry'
+import { songKey } from '../../telemetry/queue'
 import { sendPractice } from '../../progress/api'
 import { formatScore, type Board } from '../../game/board'
 import { loadBests, saveBest } from '../../game/bests'
@@ -209,7 +210,7 @@ export default function Game() {
       else if (level === 'hard' && !subscribed) setTrial(false)
     }
     p.cut()
-    track('game_start')
+    track('game_start', { song: songKey(song.kind, song.id), detail: level })
     startedAt.current = Date.now()
     fingers.current.clear()
     setResult(null)
@@ -268,7 +269,7 @@ export default function Game() {
       out = { level, score: g.score, stars: g.stars(), accuracy: g.accuracy(), perfect: g.perfect, good: g.good, miss: g.miss,
         bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
     } else return
-    track('game_end')
+    track('game_end', { song: songKey(song.kind, song.id), detail: level, value: out.score })
     if (user && startedAt.current && song.kind === 'sheet') sendPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
     startedAt.current = 0
     out.newBest = out.score > 0 && await saveBest(bestKey, level, out.score, out.stars)
@@ -528,7 +529,7 @@ export default function Game() {
                   const url = songUrl(SITE_URL, data.piece_slug)
                   const score = formatScore(r.level, r.score)
                   const mode = t(`game.level.${r.level}`)
-                  track('share')
+                  track('share', { song: songKey(song.kind, song.id), detail: r.level })
                   shareScore({ title: data.title, mode, score, stars: r.stars, url, call: t('score.call'),
                     rank: me?.rank ? t('game.rankOf', { rank: me.rank, total: board?.total ?? 0 }) : null },
                   t('score.message', { score, title: data.title, mode, url })).catch(() => {})

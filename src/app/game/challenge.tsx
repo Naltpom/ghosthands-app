@@ -9,6 +9,7 @@ import { useT } from '../../lib/usePrefs'
 import { listFriends } from '../../social/api'
 import type { Author } from '../../social/types'
 import { track } from '../../telemetry'
+import { songKey } from '../../telemetry/queue'
 import { SheetScreen } from '../../ui/SheetScreen'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -27,7 +28,7 @@ export default function ChallengeFriend() {
     setNote(null)
     try {
       await sendChallenge(handle, gameSong(id, source), level)
-      track('challenge_sent')
+      track('challenge_sent', { song: songKey(gameSong(id, source).kind, id), detail: level })
       setSent(s => new Set(s).add(handle))
     } catch (e) {
       setNote(t(e instanceof ApiError && e.status === 409 ? 'challenge.noScore' : 'common.error'))
