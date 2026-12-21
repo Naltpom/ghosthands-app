@@ -23,10 +23,15 @@ export function createPlayer(key: PitchedKey | null, data: SheetNotes, notes: No
   return new NotePlayer(notes, beats, bankOf(key, sound), BACKING, pedals.length ? n => soundingEnd(n, pedals) : undefined)
 }
 
-/** Lecteur vide de l'éditeur, nourri ensuite par `update`. */
-export function editorPlayer(key: PitchedKey | null, sound?: string | null): Player {
-  return key ? new NotePlayer([], [], bankOf(key, sound), BACKING) : new DrumPlayer([], [], soundOf('batterie', sound))
+/** Lecteur d'une piste de composition : pas d'accompagnement à décoder, chaque piste a le sien. */
+export function trackPlayer(key: PitchedKey | null, notes: Note[], hits: Hit[], beats: number[], sound?: string | null): Player {
+  if (!key) return new DrumPlayer(hits, beats, soundOf('batterie', sound))
+  const bank = bankOf(key, sound)
+  return new NotePlayer(notes, beats, bank, bank)
 }
+
+/** Lecteur vide de l'éditeur, nourri ensuite par `update`. */
+export const editorPlayer = (key: PitchedKey | null, sound?: string | null): Player => trackPlayer(key, [], [], [], sound)
 
 /** Change de son sans arrêter la lecture. */
 export function changeSound(player: Player, key: PitchedKey | null, sound: string | null): Promise<void> {

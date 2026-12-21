@@ -19,6 +19,8 @@ export interface PlayOptions {
   gapless?: boolean
   /** Une mesure de clics avant le départ, à ce départ seulement (ni aux boucles, ni après un déplacement). */
   countIn?: CountIn
+  /** Accompagnement d'un autre lecteur : il attend le même décompte sans en jouer les clics. */
+  quiet?: boolean
 }
 
 const CLICK = require('../../../assets/drums/76.wav')
@@ -103,7 +105,7 @@ export class NotePlayer {
     this.opts = { ...opts, countIn: undefined }
     this.startSong = opts.from
     const lead = countInTimes(opts.countIn, this.ctx.currentTime + 0.08, opts.rate)
-    for (const when of lead.clicks) this.clickAt(when, 0.8)
+    if (!opts.quiet) for (const when of lead.clicks) this.clickAt(when, 0.8)
     this.startCtx = this.ctx.currentTime + 0.08 + lead.lead
     this.nextNote = firstAt(this.notes, opts.from)
     this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
