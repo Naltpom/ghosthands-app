@@ -13,6 +13,7 @@ import { Button } from '../ui/Button'
 import { endText, useMinute } from '../ui/OfferPill'
 import { colors, fonts } from '../ui/theme'
 import { track } from '../telemetry'
+import { adsAvailable } from '../ads/sdk'
 
 const TIERS: Tier[] = ['player', 'creator']
 const PERKS: Record<Tier, Key[]> = {
@@ -143,7 +144,7 @@ export default function Pro() {
 
         <View style={{ gap: 12 }}>
           {shown === 'creator' && <Text style={styles.allOf}>{t('tier.creatorAll')}</Text>}
-          {PERKS[shown].map(p => (
+          {PERKS[shown].filter(p => p !== 'pro.perk6' || adsAvailable()).map(p => (
             <View key={p} style={styles.perkRow}>
               <Text style={styles.check}>✓</Text>
               <Text style={styles.perk}>{t(p)}</Text>
