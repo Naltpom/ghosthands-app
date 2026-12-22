@@ -36,6 +36,7 @@ import { songUrl } from '../../scoreshare/card'
 import { shareScore } from '../../scoreshare/share'
 import { SITE_URL } from '../../lib/config'
 import { BackButton } from '../../ui/BackButton'
+import { laneAlpha } from '../../instruments/common/stage'
 import { SongBackdrop } from '../../ui/SongBackdrop'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -117,7 +118,8 @@ export default function Game() {
     void loadBests().then(setBests)
   }, [id, source, subscribed])
 
-  useEffect(() => { if (user) listChallenges().then(setChallenges, () => {}) }, [user])
+  const loadChallenges = useCallback(() => { if (user) listChallenges().then(setChallenges, () => {}) }, [user])
+  useEffect(loadChallenges, [loadChallenges])
 
   useEffect(() => {
     setBoard(null)
@@ -276,7 +278,7 @@ export default function Game() {
     out.newBest = out.score > 0 && await saveBest(bestKey, level, out.score, out.stars)
     const token = runToken.current
     runToken.current = null
-    if (user && token && data?.full && out.score > 0) submitScore(song, level, out.score, out.stars, token).then(setBoard, () => {})
+    if (user && token && data?.full && out.score > 0) submitScore(song, level, out.score, out.stars, token).then(b => { setBoard(b); loadChallenges() }, () => {})
     setResult(out)
     void loadBests().then(setBests)
   }, [song, bestKey, level, user, data])
@@ -559,8 +561,10 @@ export default function Game() {
   }
 
   const mult = multiplier(hud.combo)
+  const lanes = laneAlpha(prefs.backdrop)
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.highway }]}>
+      {backdrop}
       <View style={styles.hud}>
         <View style={styles.top}>
           {speedrun ? <View style={{ width: 44 }} /> : (
@@ -586,11 +590,11 @@ export default function Game() {
           <Text style={styles.small}>{speedrun ? '' : formatTime(end)}</Text>
         </View>
       </View>
-      <View style={styles.stage} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
+      <View style={[styles.stage, lanes < 1 && { backgroundColor: 'transparent' }]} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
         onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {stage.w > 0 && (
           <GameStage taps={shown} marks={marks} presses={presses} clock={clock} at={speedrun ? cursor : undefined} span={SPAN[level]}
-            width={stage.w} height={stage.h} />
+            width={stage.w} height={stage.h} alpha={lanes} />
         )}
         {phase === 'play' && (
           <View style={[styles.feedback, { top: stage.h * HIT_SHARE * 0.22 }]} pointerEvents="none">

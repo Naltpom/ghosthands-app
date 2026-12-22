@@ -3,7 +3,7 @@ import { Text, View } from 'react-native'
 import { useT } from '../lib/usePrefs'
 import { Button } from '../ui/Button'
 import { putMember, type GiftPlan, type Member } from './api'
-import { Actions, adminStyles, Failed, Section, useAct, useDay } from './ui'
+import { Actions, adminStyles, Failed, memberEdited, Section, useAct, useDay } from './ui'
 import { confirm } from '../ui/dialog'
 
 const PLANS: (GiftPlan | null)[] = [null, 'player', 'creator']
@@ -23,7 +23,7 @@ export function MemberActions({ m, update }: { m: Member; update: (m: Member) =>
   const planLabel = usePlanLabel()
   const [days, setDays] = useState(30)
   const { busy, failed, run } = useAct()
-  const save = (body: Parameters<typeof putMember>[1]) => run(async () => update(await putMember(m.id, body)))
+  const save = (body: Parameters<typeof putMember>[1]) => run(async () => { update(await putMember(m.id, body)); memberEdited() })
   const blocked = m.status === 'blocked'
   const toggleBlock = () => {
     if (blocked) { void save({ status: 'active' }); return }

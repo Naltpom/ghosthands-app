@@ -1,9 +1,7 @@
 import { PaintStyle, Skia, TileMode, type SkCanvas, type SkPaint } from '@shopify/react-native-skia'
-import { STANDARD } from '../lib/palettes'
 import { colors } from '../ui/theme'
 import { GOOD, LANE_COUNT } from './model'
 
-export const LANE_COLORS = [...STANDARD.lanes]
 export const HIT_SHARE = 0.74
 const BURST = 0.28
 const PRESS = 0.18
@@ -23,6 +21,10 @@ export interface GameScene {
   span: number
   width: number
   height: number
+  /** Couleur de chaque couloir. */
+  colors: string[]
+  /** Opacité du fond : moins de 1 laisse voir le fond du morceau. */
+  alpha: number
 }
 
 interface Paints { fill: SkPaint; stroke: SkPaint; fx: SkPaint }
@@ -39,9 +41,9 @@ function makePaints(): Paints {
   return { fill, stroke, fx }
 }
 
-interface Frame { width: number; height: number; span: number }
+type Frame = Pick<GameScene, 'width' | 'height' | 'span' | 'colors' | 'alpha'>
 
-function layout({ width, height, span }: Frame) {
+function layout({ width, height, span }: Pick<Frame, 'width' | 'height' | 'span'>) {
   'worklet'
   const laneW = width / LANE_COUNT
   const hitY = height * HIT_SHARE
@@ -57,20 +59,22 @@ const padOf = (l: number, laneW: number, padTop: number, height: number) => {
 /** Fond, couloirs, zones de tap au repos, ligne de frappe et anneaux : tout ce qui ne bouge pas. */
 function drawUnder(canvas: SkCanvas, f: Frame, { fill, stroke, fx }: Paints): void {
   'worklet'
-  const { width, height } = f
+  const { width, height, colors: laneColors } = f
   const { laneW, hitY, ringR, padTop } = layout(f)
   fx.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, height),
     [Skia.Color('#070B14'), Skia.Color(colors.highway), Skia.Color('#101A30')], [0, 0.7, 1], TileMode.Clamp))
+  fx.setAlphaf(f.alpha)
   canvas.drawRect(Skia.XYWHRect(0, 0, width, height), fx)
+  fx.setAlphaf(1)
   fill.setColor(Skia.Color('rgba(148,163,184,0.07)'))
   for (let l = 1; l < LANE_COUNT; l++) canvas.drawRect(Skia.XYWHRect(l * laneW - 0.5, 0, 1, height), fill)
   stroke.setStrokeWidth(1.5)
   for (let l = 0; l < LANE_COUNT; l++) {
     const pad = padOf(l, laneW, padTop, height)
-    fill.setColor(Skia.Color(LANE_COLORS[l]))
+    fill.setColor(Skia.Color(laneColors[l]))
     fill.setAlphaf(0.07)
     canvas.drawRRect(pad, fill)
-    stroke.setColor(Skia.Color(LANE_COLORS[l]))
+    stroke.setColor(Skia.Color(laneColors[l]))
     stroke.setAlphaf(0.22)
     canvas.drawRRect(pad, stroke)
   }
@@ -79,7 +83,7 @@ function drawUnder(canvas: SkCanvas, f: Frame, { fill, stroke, fx }: Paints): vo
   canvas.drawRect(Skia.XYWHRect(0, hitY - 1, width, 2), fx)
   stroke.setStrokeWidth(2)
   for (let l = 0; l < LANE_COUNT; l++) {
-    stroke.setColor(Skia.Color(LANE_COLORS[l]))
+    stroke.setColor(Skia.Color(laneColors[l]))
     stroke.setAlphaf(0.5)
     canvas.drawCircle(l * laneW + laneW / 2, hitY, ringR, stroke)
   }
@@ -91,6 +95,7 @@ function drawOver(canvas: SkCanvas, f: Frame): void {
   const fade = Skia.Paint()
   fade.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, 56),
     [Skia.Color('#070B14'), Skia.Color('rgba(7,11,20,0)')], null, TileMode.Clamp))
+  fade.setAlphaf(f.alpha)
   canvas.drawRect(Skia.XYWHRect(0, 0, f.width, 56), fade)
 }
 
@@ -100,7 +105,7 @@ function drawOver(canvas: SkCanvas, f: Frame): void {
  */
 export function drawGame(canvas: SkCanvas, s: GameScene): void {
   'worklet'
-  const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height } = s
+  const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height, colors: laneColors } = s
   const paints = makePaints()
   const { fill, stroke, fx } = paints
   const { laneW, hitY, headH, tileW, ringR, padTop } = layout(s)
@@ -114,14 +119,14 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
     const lit = age >= 0 && age <= PRESS ? 1 - age / PRESS : 0
     if (!lit) continue
     const pad = padOf(l, laneW, padTop, height)
-    fill.setColor(Skia.Color(LANE_COLORS[l]))
+    fill.setColor(Skia.Color(laneColors[l]))
     fill.setAlphaf(0.2 * lit)
     canvas.drawRRect(pad, fill)
-    stroke.setColor(Skia.Color(LANE_COLORS[l]))
+    stroke.setColor(Skia.Color(laneColors[l]))
     stroke.setAlphaf(0.5 * lit)
     canvas.drawRRect(pad, stroke)
     fx.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, padTop), Skia.Point(0, padTop - height * 0.4),
-      [Skia.Color(LANE_COLORS[l]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
+      [Skia.Color(laneColors[l]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
     fx.setAlphaf(0.24 * lit)
     canvas.drawRect(Skia.XYWHRect(l * laneW, padTop - height * 0.4, laneW, height * 0.4), fx)
   }
@@ -147,14 +152,14 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
       if (from > top) {
         const live = hit || mark === 0
         fx.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, top), Skia.Point(0, from),
-          [Skia.Color('rgba(0,0,0,0)'), Skia.Color(live ? LANE_COLORS[lane] : '#475569')], [0, 0.25], TileMode.Clamp))
+          [Skia.Color('rgba(0,0,0,0)'), Skia.Color(live ? laneColors[lane] : '#475569')], [0, 0.25], TileMode.Clamp))
         fx.setAlphaf(hit ? 0.85 : live ? 0.55 : 0.3)
         const w = tileW * 0.42
         canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - w / 2, top, w, from - top), w / 2, w / 2), fx)
       }
       if (hit) {
         fx.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), ringR * 2,
-          [Skia.Color(LANE_COLORS[lane]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
+          [Skia.Color(laneColors[lane]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
         fx.setAlphaf(0.5 + 0.2 * Math.sin(t * 18))
         canvas.drawCircle(cx, hitY, ringR * 2, fx)
         continue
@@ -172,11 +177,11 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
       if (age < -0.15 || age > BURST) continue
       const f = Math.min(1, Math.max(0, age / BURST))
       fx.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), ringR * 2.4,
-        [Skia.Color(LANE_COLORS[lane]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
+        [Skia.Color(laneColors[lane]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
       fx.setAlphaf(0.7 * (1 - f))
       canvas.drawCircle(cx, hitY, ringR * 2.4, fx)
       stroke.setStrokeWidth(mark === 1 ? 3 : 2)
-      stroke.setColor(Skia.Color(mark === 1 ? '#FFFFFF' : LANE_COLORS[lane]))
+      stroke.setColor(Skia.Color(mark === 1 ? '#FFFFFF' : laneColors[lane]))
       stroke.setAlphaf(1 - f)
       canvas.drawCircle(cx, hitY, ringR * (1 + f * 0.9), stroke)
       continue
@@ -185,7 +190,7 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
     const trail = d > 0 ? 0 : ghostTrail
     if (y - trail > height) continue
     const missed = mark === 3
-    const color = missed ? '#475569' : LANE_COLORS[lane]
+    const color = missed ? '#475569' : laneColors[lane]
     if (trail > 0) {
       fx.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, y - trail), Skia.Point(0, y),
         [Skia.Color('rgba(0,0,0,0)'), Skia.Color(color)], null, TileMode.Clamp))

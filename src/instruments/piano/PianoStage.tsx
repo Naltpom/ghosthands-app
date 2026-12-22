@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { View } from 'react-native'
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
 import type { VisualStyle } from '../../lib/prefs'
+import { usePalette } from '../../ui/palette'
 import type { Note } from '../common/notes'
 import { stageBox } from '../common/stage'
 import { useSongNow, type Clock, type Hold } from '../common/useSongNow'
@@ -48,10 +49,11 @@ export function PianoStage({ notes, camera, beats, beatsPerBar, clock, hold, act
   useEffect(() => { rate.value = viewRate }, [viewRate, rate])
 
   const real = look === 1
+  const { hands } = usePalette()
   const picture = useDerivedValue(() => {
     'worklet'
     return createPicture(canvas => drawPiano(canvas, {
-      ...track.value, ...cam.value, ...grid.value, now: now.value, viewRate: rate.value, active: mask.value, width, height, real, alpha,
+      ...track.value, ...cam.value, ...grid.value, now: now.value, viewRate: rate.value, active: mask.value, width, height, real, alpha, colors: hands,
     }, font), { width, height })
   })
 

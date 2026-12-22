@@ -14,7 +14,7 @@ import { useT } from '../lib/usePrefs'
 import { RING_COLORS } from '../progress/rings'
 import { useProgress } from '../progress/store'
 import { listSanctions, myProfile } from '../social/api'
-import type { Profile } from '../social/types'
+import { useMyProfile } from '../social/live'
 import { Button } from '../ui/Button'
 import { confirm } from '../ui/dialog'
 import { FollowLinks } from '../ui/FollowLinks'
@@ -36,7 +36,7 @@ function renewal(t: Translate, lang: Lang, expires: string | null, renewing?: bo
 export default function Me() {
   const { t, lang } = useT()
   const { user, entitlement, admin, signIn, signOut, reload } = useSession()
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const profile = useMyProfile()
   const [removed, setRemoved] = useState(0)
   const [adPrivacy, setAdPrivacy] = useState(false)
   useEffect(() => { privacyChoicesNeeded().then(setAdPrivacy, () => {}) }, [])
@@ -45,8 +45,8 @@ export default function Me() {
   const subscribed = canPlayAll(entitlement)
 
   useFocusEffect(useCallback(() => {
-    if (!user) { setProfile(null); setRemoved(0); return }
-    myProfile().then(setProfile, () => {})
+    if (!user) { setRemoved(0); return }
+    myProfile().catch(() => {})
     listSanctions(false).then(d => setRemoved(d.unseen), () => {})
   }, [user]))
 

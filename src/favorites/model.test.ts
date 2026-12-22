@@ -11,6 +11,10 @@ test('a favorite is added or removed per kind, unchanged when already in that st
   assert.equal(NO_FAVORITES.sheet.size, 0)
 })
 
+test('a new favorite comes first', () => {
+  assert.deepEqual([...withFavorite(withFavorite(NO_FAVORITES, 'sheet', 3, true), 'sheet', 7, true).sheet], [7, 3])
+})
+
 test('favorites keep the API order and skip songs no longer in the catalog', () => {
   const items = [{ id: 1 }, { id: 2 }, { id: 3 }]
   assert.deepEqual(pickInOrder([3, 9, 1], items).map(x => x.id), [3, 1])

@@ -19,7 +19,7 @@ import { CrashScreen } from '../telemetry/CrashScreen'
 import { lockDefault } from '../lib/orientation'
 import { usePrefs } from '../lib/usePrefs'
 import { WidgetBridge } from '../widget/WidgetBridge'
-import { applyPalette } from '../ui/palette'
+import '../ui/palette'
 
 export { CrashScreen as ErrorBoundary }
 
@@ -54,9 +54,7 @@ function RootStack() {
 }
 
 export default function RootLayout() {
-  const { colorBlind } = usePrefs()
   useEffect(() => { void lockDefault() }, [])
-  useEffect(() => { applyPalette(colorBlind) }, [colorBlind])
   useEffect(startTelemetry, [])
   useKeepAwake()
   return (

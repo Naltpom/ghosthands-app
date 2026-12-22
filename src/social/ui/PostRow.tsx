@@ -12,7 +12,7 @@ import { postCard } from '../../listen/sources'
 import { SongThumb } from '../../ui/SongThumb'
 
 /** Une publication dans une liste : image et écoute de 15 s, titre, auteur, morceau d'origine, niveau, like. */
-export function PostRow({ post, onChange }: { post: Post; onChange: (patch: Partial<Post>) => void }) {
+export function PostRow({ post }: { post: Post }) {
   const { t } = useT()
   const sub = [
     post.author ? t('social.by', { handle: post.author.handle }) : t('community.by', { name: post.credit_name }),
@@ -39,7 +39,7 @@ export function PostRow({ post, onChange }: { post: Post; onChange: (patch: Part
           ? <Text style={styles.picked}>{t('social.elected', { day: post.elected.day })}</Text>
           : post.status === 'selected' && <Text style={styles.picked}>{t('community.selected')}</Text>}
       </Pressable>
-      <VoteButton groove={post} onChange={onChange} />
+      <VoteButton groove={post} />
     </View>
   )
 }

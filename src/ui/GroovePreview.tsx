@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native'
 import { handOf } from '../instruments/compose'
 import { isPitched, PITCHED } from '../instruments'
 import { LANE_LIMB, stepsPerBar, type Draft } from '../lib/compose'
-import { LANES, LIMB_COLORS } from '../lib/practice'
+import type { Palette } from '../lib/palettes'
+import { LANES } from '../lib/practice'
+import { usePalette } from './palette'
 import { colors } from './theme'
 
 const MAX_BARS = 2
@@ -12,9 +14,9 @@ const MAX_PITCH_ROWS = 12
 type Groove = Pick<Draft, 'beats_per_bar' | 'steps_per_beat' | 'bars' | 'notes' | 'instrument'>
 
 /** Lignes de l'aperçu, de haut en bas : éléments de batterie, ou tranches de hauteur (aiguës en haut) pour un instrument. */
-function rowsOf(g: Groove, steps: number): { row: (lane: number) => number; count: number; color: (lane: number) => string } {
+function rowsOf(g: Groove, steps: number, limbs: Palette['limbs']): { row: (lane: number) => number; count: number; color: (lane: number) => string } {
   if (!g.instrument || !isPitched(g.instrument)) {
-    return { row: lane => lane, count: LANES.length, color: lane => LIMB_COLORS[LANE_LIMB[lane]] }
+    return { row: lane => lane, count: LANES.length, color: lane => limbs[LANE_LIMB[lane]] }
   }
   const model = PITCHED[g.instrument]
   const pitches = g.notes.filter(n => n[0] < steps).map(n => n[1])
@@ -25,14 +27,14 @@ function rowsOf(g: Groove, steps: number): { row: (lane: number) => number; coun
   return {
     row: p => Math.round(((hi - p) / span) * (count - 1)),
     count,
-    color: p => (handOf(model, p) ? LIMB_COLORS.RH : LIMB_COLORS.LH),
+    color: p => (handOf(model, p) ? limbs.RH : limbs.LH),
   }
 }
 
 /** Aperçu des deux premières mesures, le temps de gauche à droite. */
 export const GroovePreview = memo(function GroovePreview({ g }: { g: Groove }) {
   const steps = Math.min(g.bars, MAX_BARS) * stepsPerBar(g)
-  const { row, count, color } = rowsOf(g, steps)
+  const { row, count, color } = rowsOf(g, steps, usePalette().limbs)
   const on = new Map<number, { v: number; c: string }>()
   for (const [s, lane, v] of g.notes) if (s < steps) on.set(row(lane) * steps + s, { v, c: color(lane) })
   return (

@@ -16,8 +16,9 @@ export function SongRow({ sheet }: { sheet: SheetSummary }) {
   const { t } = useT()
   const { entitlement } = useSession()
   const playAll = canPlayAll(entitlement)
+  const free = sheet.free || !!sheet.free_today
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${sheet.title}${sheet.composer ? `, ${sheet.composer}` : ''}, ${t(sheet.free ? 'catalog.free' : 'catalog.pro')}`}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${sheet.title}${sheet.composer ? `, ${sheet.composer}` : ''}, ${t(free || playAll ? 'catalog.free' : 'catalog.pro')}`}
       onPress={() => router.push(`/song/${sheet.id}`)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
       <View>
         <SongThumb id={sheet.id} instrument={sheet.instrument} width={56} height={56} badge />
@@ -30,9 +31,9 @@ export function SongRow({ sheet }: { sheet: SheetSummary }) {
         {!!sheet.composer && <Text style={styles.sub} numberOfLines={1}>{sheet.composer}</Text>}
         <DifficultyBars level={sheet.level} />
       </View>
-      {sheet.free
+      {free
         ? <Text style={styles.free}>{t('catalog.free')}</Text>
-        : <Icon name="lock" size={18} color={colors.mute} />}
+        : !playAll && <Icon name="lock" size={18} color={colors.mute} />}
     </Pressable>
   )
 }

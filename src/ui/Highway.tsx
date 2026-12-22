@@ -3,8 +3,9 @@ import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
 import { useSongNow, type Hold } from '../instruments/common/useSongNow'
-import { LANES, LIMB_COLORS, LIMBS, type Hit, type Limb } from '../lib/practice'
+import { LANES, LIMBS, type Hit, type Limb } from '../lib/practice'
 import { KIT_H, KIT_LAYERS, KIT_W } from './kit'
+import { usePalette } from './palette'
 import { colors } from './theme'
 import { useT } from '../lib/usePrefs'
 import type { Key } from '../lib/i18n'
@@ -40,6 +41,7 @@ const RING = ['#A78BFA', '#E8B931', '#E8B931', '#E2E8F0', '#CBD5E1', '#CBD5E1', 
 export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRate, width, height, look, alpha = 1 }: Props) {
   const images: (SkImage | null)[] = KIT_LAYERS.map(l => useImage(l.image))
   const { t } = useT()
+  const palette = usePalette()
   const times = useSharedValue<number[]>([])
   const lanes = useSharedValue<number[]>([])
   const limbs = useSharedValue<number[]>([])
@@ -75,7 +77,7 @@ export function Highway({ hits, beats, beatsPerBar, clock, hold, active, viewRat
   const sorted = [...laneX].sort((a, b) => a - b)
   const gap = Math.min(laneW, ...sorted.slice(1).map((x, i) => x - sorted[i]))
   const hitY = kit ? ky + 24 * ks : trackH - padR - 10
-  const limbColors = LIMBS.map(l => LIMB_COLORS[l])
+  const limbColors = LIMBS.map(l => palette.limbs[l])
 
   const picture = useDerivedValue(() => {
     'worklet'

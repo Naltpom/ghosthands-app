@@ -24,6 +24,7 @@ import { SOUNDS, soundOf, storedSound } from '../../sounds/registry'
 import { beatTimes, LANES, LIMB_COLORS, type Hit } from '../../lib/practice'
 import type { Key } from '../../lib/i18n'
 import { useSession } from '../../lib/session'
+import { useSubmission } from '../../lib/mySongs'
 import { useT } from '../../lib/usePrefs'
 import { exportMidi } from '../../create/exportMidi'
 import { BackButton } from '../../ui/BackButton'
@@ -60,7 +61,7 @@ export default function Compose() {
   const creator = entitlement.plan === 'creator'
   const insets = useSafeAreaInsets()
   const [doc, setDoc] = useState<Draft | null>(null)
-  const [submission, setSubmission] = useState<Submission | null>(null)
+  const submission = useSubmission(compId)
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [save, setSave] = useState<SaveState>('saved')
@@ -118,7 +119,6 @@ export default function Compose() {
     getComposition(compId).then(c => {
       version.current = c.version
       setDoc(draftOf(c))
-      setSubmission(c.submission)
       setShareUrl(c.share_url)
       setLocked(c.locked)
     }, () => setError(true))
@@ -156,7 +156,6 @@ export default function Compose() {
     try {
       const out = await saveComposition(compId, { ...d, title: d.title.trim() || t('compose.untitled') }, version.current)
       version.current = out.version
-      setSubmission(out.submission)
       setSave(dirty.current ? 'dirty' : 'saved')
     } catch (e) {
       dirty.current = true
@@ -394,7 +393,7 @@ export default function Compose() {
     if (!(await confirm({ title: t('compose.deleteTitle'), text: t('compose.deleteText'), label: t('compose.deleteOk'), danger: true }))) return
     stop()
     dirty.current = false
-    await deleteComposition(compId).catch(() => {})
+    try { await deleteComposition(compId) } catch { void notify(t('common.error')); return }
     router.back()
   }
 

@@ -3,6 +3,7 @@ import { ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ApiError } from '../lib/api'
 import { SITE_URL } from '../lib/config'
+import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import { getReferral, redeemCode, type Referral } from '../referral/api'
 import { track } from '../telemetry'
@@ -15,6 +16,7 @@ const CODE_ERRORS = ['unknown_code', 'own_code', 'already_referred', 'account_to
 
 export default function InviteScreen() {
   const { t } = useT()
+  const { reload } = useSession()
   const [ref, setRef] = useState<Referral | null>(null)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,6 +36,7 @@ export default function InviteScreen() {
     setError(null)
     try {
       setRef(await redeemCode(code))
+      void reload()
     } catch (e) {
       const known = e instanceof ApiError && (CODE_ERRORS as readonly string[]).includes(e.message)
       setError(t(known ? `referral.${e.message as typeof CODE_ERRORS[number]}` : 'referral.error'))

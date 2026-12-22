@@ -9,17 +9,21 @@ import { colors } from '../../ui/theme'
 import { handleSocialError } from '../act'
 import { addSheetComment, listSheetComments } from '../../feed/api'
 import { addComment, deleteComment, listComments } from '../api'
+import { commented, useLive } from '../live'
+import { postKey } from '../liveModel'
 import type { Comment } from '../types'
 import { openMoreMenu } from './more'
 import { notify } from '../../ui/dialog'
 
-interface Props { postId?: number; sheetId?: number; title?: boolean; onCount?: (delta: number) => void }
+interface Props { postId?: number; sheetId?: number; title?: boolean; onCount?: () => void }
 
 /** Commentaires publics d'une publication ou d'un morceau du catalogue, du plus récent ; signaler, bloquer, supprimer le
  * sien. */
 export function Comments({ postId, sheetId, title = true, onCount }: Props) {
   const { t } = useT()
   const { user, signIn } = useSession()
+  const { blocked } = useLive()
+  const key = sheetId !== undefined ? `s${sheetId}` : postKey(postId ?? 0)
   const [items, setItems] = useState<Comment[]>([])
   const [next, setNext] = useState<number | null>(null)
   const [text, setText] = useState('')
@@ -34,6 +38,7 @@ export function Comments({ postId, sheetId, title = true, onCount }: Props) {
 
   useEffect(() => { void load() }, [load])
 
+  const shown = items.filter(c => c.mine || !blocked.has(c.author.handle))
   const send = async () => {
     if (!user && !(await signIn())) return
     const body = text.trim()
@@ -43,13 +48,14 @@ export function Comments({ postId, sheetId, title = true, onCount }: Props) {
       const c = await (sheetId !== undefined ? addSheetComment(sheetId, body) : addComment(postId ?? 0, body))
       setItems(prev => [c, ...prev])
       setText('')
-      onCount?.(1)
+      commented(key, 1)
+      onCount?.()
     } catch (e) {
       if (!handleSocialError(e)) void notify(t('common.error'))
     } finally { setBusy(false) }
   }
 
-  const remove = (c: Comment) => deleteComment(c.id).then(() => { setItems(prev => prev.filter(x => x.id !== c.id)); onCount?.(-1) })
+  const remove = (c: Comment) => deleteComment(c.id).then(() => { setItems(prev => prev.filter(x => x.id !== c.id)); commented(key, -1) })
 
   return (
     <View style={{ gap: 10 }}>
@@ -62,8 +68,8 @@ export function Comments({ postId, sheetId, title = true, onCount }: Props) {
           <Icon name="send" size={18} color={colors.bg} />
         </Tap>
       </View>
-      {items.length === 0 && <Text style={styles.mute}>{t('social.noComments')}</Text>}
-      {items.map(c => (
+      {shown.length === 0 && <Text style={styles.mute}>{t('social.noComments')}</Text>}
+      {shown.map(c => (
         <View key={c.id} style={styles.comment}>
           <View style={{ flex: 1, gap: 2 }}>
             <Tap accessibilityRole="link" onPress={() => router.push(`/u/${c.author.handle}`)}>
@@ -73,7 +79,7 @@ export function Comments({ postId, sheetId, title = true, onCount }: Props) {
           </View>
           <Tap accessibilityRole="button" accessibilityLabel={c.mine ? t('social.delete') : t('social.more')} hitSlop={10}
             onPress={() => openMoreMenu({ kind: 'comment', id: c.id, handle: c.author.handle, mine: c.mine },
-              () => setItems(prev => prev.filter(x => x.author.handle !== c.author.handle)), c.can_delete ? () => remove(c) : undefined)}>
+              undefined, c.can_delete ? () => remove(c) : undefined)}>
             <Icon name={c.mine ? 'trash' : 'more'} size={18} color={colors.mute} />
           </Tap>
         </View>
