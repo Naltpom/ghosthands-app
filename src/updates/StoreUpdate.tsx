@@ -36,9 +36,9 @@ export function StoreUpdate() {
               <Text style={styles.title} accessibilityRole="header">{t('storeUpdate.alphaTitle')}</Text>
               <Text style={styles.body}>{t('storeUpdate.alphaBody')}</Text>
               <Button label={t('storeUpdate.alphaGroup')} onPress={() => open(ALPHA_LINKS.group)} />
+              <Button label={t('storeUpdate.alphaOld')} onPress={() => open(ALPHA_LINKS.old)} />
               <Button label={t('storeUpdate.alphaTest')} onPress={() => open(ALPHA_LINKS.test)} />
               <Button label={t('storeUpdate.alphaUpdate')} onPress={() => void openStore()} />
-              <Button label={t('storeUpdate.alphaOld')} kind="ghost" onPress={() => open(ALPHA_LINKS.old)} />
             </>
           ) : (
             <>
