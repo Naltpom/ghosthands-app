@@ -67,8 +67,10 @@ export type BetaStatus = 'pending' | 'invited'
 export interface BetaSignup {
   id: number; email: string; name: string; platform: 'android' | 'ios'; play_email: string | null; status: BetaStatus
   lang: string; created_at: string | null; notified_at: string | null; reminded_at: string | null; connected: boolean
-  can_notify: boolean
+  email_failed_at: string | null; mails: BetaMail[]
 }
+export interface BetaEmail { to: string; subject: string; text: string }
+export interface BetaMail extends BetaEmail { kind: 'notify' | 'remind' | 'move'; at: string }
 export type BetaPlatform = BetaSignup['platform']
 export const getBeta = (o: { status: BetaStatus; platform?: BetaPlatform; q?: string }, offset: number) => {
   const qs = new URLSearchParams({ status: o.status, offset: String(offset), limit: '50' })
@@ -76,12 +78,7 @@ export const getBeta = (o: { status: BetaStatus; platform?: BetaPlatform; q?: st
   if (o.q) qs.set('q', o.q)
   return call<Page<BetaSignup>>(`${A}/beta?${qs}`)
 }
-export const patchBeta = (id: number, status: BetaStatus) => send<BetaSignup>('PATCH', `${A}/beta/${id}`, { status })
-export const getPlayEmails = () => call<{ emails: string[] }>(`${A}/beta/play-emails`).then(d => d.emails)
-export interface BetaEmail { to: string; subject: string; text: string }
-export const getBetaEmail = (id: number) => call<BetaEmail>(`${A}/beta/${id}/email`)
-export const sendBetaEmail = (id: number, subject: string, text: string) =>
-  send<{ notified_at: string }>('POST', `${A}/beta/${id}/email`, { subject, text })
+export const getBetaMove = () => call<{ count: number; sample: BetaEmail | null }>(`${A}/beta/move`)
 
 export const getOverview = (scope: Scope, days: number) => call<Overview>(`${A}/insights?scope=${scope}&days=${days}`)
 export const getMemberInsights = (id: number) => call<MemberInsights>(`${A}/insights/members/${id}`)
