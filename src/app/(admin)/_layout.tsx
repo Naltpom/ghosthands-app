@@ -1,9 +1,9 @@
 import { Tabs } from 'expo-router'
 import { StyleSheet } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AdminGate, useTodo } from '../../admin/AdminGate'
 import { useT } from '../../lib/usePrefs'
 import { Icon, type IconName } from '../../ui/Icon'
+import { useTabBarSize } from '../../ui/tabBar'
 import { colors } from '../../ui/theme'
 
 const icon = (name: IconName) => ({ focused }: { focused: boolean }) => <Icon name={name} size={24} color={focused ? colors.text : colors.mute} />
@@ -12,7 +12,7 @@ const badge = (n?: number) => (n ? (n > 99 ? '99+' : n) : undefined)
 function AdminTabs() {
   const { t } = useT()
   const { todo, refresh } = useTodo()
-  const insets = useSafeAreaInsets()
+  const barSize = useTabBarSize()
   return (
     <Tabs screenListeners={{ tabPress: refresh }} screenOptions={{
       headerShown: false,
@@ -22,7 +22,7 @@ function AdminTabs() {
       tabBarLabelStyle: styles.label,
       tabBarItemStyle: styles.item,
       tabBarBadgeStyle: styles.badge,
-      tabBarStyle: [styles.bar, { height: 64 + insets.bottom, paddingBottom: 8 + insets.bottom }],
+      tabBarStyle: [styles.bar, barSize],
     }}>
       <Tabs.Screen name="reports" options={{ title: t('admin.tab.reports'), tabBarIcon: icon('flag'), tabBarBadge: badge(todo?.reports) }} />
       <Tabs.Screen name="checks" options={{ title: t('admin.tab.checks'), tabBarIcon: icon('check'),

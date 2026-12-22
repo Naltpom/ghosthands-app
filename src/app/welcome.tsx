@@ -6,6 +6,7 @@ import { appleAvailable } from '../lib/apple'
 import { googleAvailable } from '../lib/google'
 import { useSession, type SignInMethod } from '../lib/session'
 import { useT } from '../lib/usePrefs'
+import { SheetScroll } from '../ui/SheetPanel'
 import { SheetScreen } from '../ui/SheetScreen'
 import { Button } from '../ui/Button'
 import { colors, fonts } from '../ui/theme'
@@ -24,8 +25,8 @@ export default function Welcome() {
   }
 
   return (
-    <SheetScreen style={styles.screen}>
-      <View style={{ flex: 1, justifyContent: 'center', gap: 28 }}>
+    <SheetScreen><SheetScroll contentContainerStyle={styles.screen}>
+      <View style={{ flexGrow: 1, justifyContent: 'center', gap: 28 }}>
         <View style={{ gap: 8 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('welcome.title')}</Text>
           <Text style={styles.sub}>{t('welcome.sub')}</Text>
@@ -42,7 +43,7 @@ export default function Welcome() {
         <Button label={t('welcome.go')} kind={apple || googleAvailable ? 'ghost' : undefined} onPress={() => go('email')} />
         <Button label={t('welcome.later')} kind="ghost" onPress={() => router.back()} />
       </View>
-    </SheetScreen>
+    </SheetScroll></SheetScreen>
   )
 }
 
@@ -56,7 +57,7 @@ function AppleAuthenticationButton({ onPress }: { onPress: () => void }) {
 
 const styles = StyleSheet.create({
   apple: { height: 52 },
-  screen: { gap: 16 },
+  screen: { flexGrow: 1, gap: 16 },
   h1: { color: colors.strong, fontSize: 32, lineHeight: 36, fontFamily: fonts.title, letterSpacing: -0.5 },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 22 },
   perk: { color: colors.text, fontSize: 16, lineHeight: 22 },

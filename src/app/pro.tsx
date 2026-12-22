@@ -165,7 +165,7 @@ export default function Pro() {
         )}
         <View style={styles.links}>
           <Text style={styles.link} onPress={() => restorePurchases()}>{t('pro.restore')}</Text>
-          {user && <Text style={styles.link} onPress={() => router.push('/me')}>{t('pro.accountSettings')}</Text>}
+          {user && <Text style={styles.link} onPress={() => router.push('/settings')}>{t('pro.accountSettings')}</Text>}
           <Text style={styles.link} onPress={() => Linking.openURL(`${SITE_URL}/legal/terms`)}>{t('pro.terms')}</Text>
           <Text style={styles.link} onPress={() => Linking.openURL(`${SITE_URL}/legal/privacy`)}>{t('pro.privacy')}</Text>
         </View>

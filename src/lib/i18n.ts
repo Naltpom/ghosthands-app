@@ -52,7 +52,7 @@ const coreEn = {
   'catalog.free': 'Free',
   'catalog.pro': "Subscription",
   'tabs.library': 'Library',
-  'tabs.community': 'Community',
+  'tabs.community': 'Feed',
   'tabs.create': 'Create',
   'tabs.inbox': 'Inbox',
   'tabs.me': 'Me',
@@ -288,6 +288,7 @@ const coreEn = {
   'plan.trialY': '{n} years free',
   'plan.trialY1': '1 year free',
 
+  'settings.title': 'Settings',
   'settings.account': 'Account',
   'settings.email': 'Email',
   'settings.googleAccount': '{email} · Google or Apple sign-in',
@@ -549,7 +550,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'catalog.free': 'Gratuit',
   'catalog.pro': "Abonnement",
   'tabs.library': 'Morceaux',
-  'tabs.community': 'Communauté',
+  'tabs.community': 'Feed',
   'tabs.create': 'Créer',
   'tabs.inbox': 'Messages',
   'tabs.me': 'Moi',
@@ -785,6 +786,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'plan.trialY': '{n} ans offerts',
   'plan.trialY1': '1 an offert',
 
+  'settings.title': 'Réglages',
   'settings.account': 'Compte',
   'settings.email': 'E-mail',
   'settings.googleAccount': '{email} · connexion Google ou Apple',

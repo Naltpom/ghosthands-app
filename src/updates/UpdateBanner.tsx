@@ -1,9 +1,9 @@
 import * as Updates from 'expo-updates'
 import { useEffect } from 'react'
 import { AppState, Pressable, StyleSheet, Text } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useT } from '../lib/usePrefs'
 import { Icon } from '../ui/Icon'
+import { useTabBarSize } from '../ui/tabBar'
 import { colors } from '../ui/theme'
 
 async function fetchIfAny(): Promise<void> {
@@ -15,7 +15,7 @@ async function fetchIfAny(): Promise<void> {
 /** Mise à jour à distance téléchargée : bandeau discret en bas, un toucher recharge l'app dessus. */
 export function UpdateBanner() {
   const { t } = useT()
-  const insets = useSafeAreaInsets()
+  const bar = useTabBarSize()
   const { isUpdatePending } = Updates.useUpdates()
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export function UpdateBanner() {
   if (!isUpdatePending) return null
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('update.ready')} onPress={() => Updates.reloadAsync()}
-      style={({ pressed }) => [styles.banner, { bottom: insets.bottom + 72 }, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [styles.banner, { bottom: bar.height + 8 }, pressed && { opacity: 0.85 }]}>
       <Icon name="retry" size={16} color={colors.bg} />
       <Text style={styles.text}>{t('update.ready')}</Text>
     </Pressable>
