@@ -16,6 +16,7 @@ import { Gates } from '../onboarding/Gates'
 import { startTelemetry } from '../telemetry'
 import { ScreenTracker } from '../telemetry/ScreenTracker'
 import { CrashScreen } from '../telemetry/CrashScreen'
+import { PendingPurchases } from '../lib/PendingPurchases'
 import { lockDefault } from '../lib/orientation'
 import { usePrefs } from '../lib/usePrefs'
 import { WidgetBridge } from '../widget/WidgetBridge'
@@ -63,6 +64,7 @@ export default function RootLayout() {
         <SessionProvider>
           <StatusBar style="light" />
           <PushBridge />
+          <PendingPurchases />
           <WidgetBridge />
           <RootStack />
           <AdminResume />

@@ -123,3 +123,7 @@ export function plansFromIOS(products: StoreProductIOS[], t: Translate = transla
   })
   return plans.sort(yearlyFirst)
 }
+
+/** Achat Google Play payé mais pas encore confirmé. */
+export const needsConfirm = (p: { purchaseState: string; isAcknowledgedAndroid?: boolean | null }): boolean =>
+  p.purchaseState === 'purchased' && p.isAcknowledgedAndroid === false
