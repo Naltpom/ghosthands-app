@@ -11,7 +11,7 @@
     "owner": "naltpom",
     "android": {
       "package": "fr.chapote.ghosthands",
-      "versionCode": 30,
+      "versionCode": 31,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
@@ -29,7 +29,7 @@
     },
     "ios": {
       "bundleIdentifier": "fr.chapote.ghosthands",
-      "buildNumber": "12",
+      "buildNumber": "13",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "config": {
