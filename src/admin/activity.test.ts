@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { seen, usesMobileApp } from './activity.ts'
+import { appVersion, seen, usesMobileApp } from './activity.ts'
 
 const now = Date.parse('2026-12-21T12:00:00Z')
 const ago = (min: number) => new Date(now - min * 60_000).toISOString()
@@ -16,4 +16,10 @@ test('seen : en ligne, minutes, heures, jours puis date', () => {
 test('usesMobileApp : seul un téléphone Ghost Hands compte', () => {
   assert.equal(usesMobileApp([{ app: 'cm', platform: 'ios', last_seen_at: ago(1) }]), false)
   assert.equal(usesMobileApp([{ app: 'ghosthands', platform: 'android', last_seen_at: ago(1) }]), true)
+})
+
+test('appVersion : version et build', () => {
+  assert.equal(appVersion('0.2.0+31'), '0.2.0 (31)')
+  assert.equal(appVersion('0.2.0+0'), '0.2.0')
+  assert.equal(appVersion(undefined), null)
 })

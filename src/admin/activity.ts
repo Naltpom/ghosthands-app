@@ -22,6 +22,13 @@ export function seen(iso: string, now: number): Seen {
 /** Dernière activité dans l'app mobile (liste triée du plus récent au plus ancien par l'API). */
 export const appActivity = (activity: Activity[]) => activity.find(a => a.app === 'ghosthands' && a.platform !== 'web')
 
+/** « 0.2.0+31 » (version à la dernière ouverture de l'app) → « 0.2.0 (31) ». */
+export function appVersion(v: string | undefined): string | null {
+  if (!v) return null
+  const [name, build] = v.split('+')
+  return build && build !== '0' ? `${name} (${build})` : name
+}
+
 export const usesMobileApp = (activity: Activity[]) => !!appActivity(activity)
 
 export const isOnline = (a: Activity | undefined, now: number) => !!a && seen(a.last_seen_at, now).kind === 'online'
