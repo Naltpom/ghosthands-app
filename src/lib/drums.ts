@@ -1,5 +1,5 @@
 import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
-import { closeGate, openGate, outputBus, tooLate } from './audioOut'
+import { closeGate, dropEnded, openGate, outputBus, tooLate, type Sounding } from './audioOut'
 import { firstAt, type Hit } from './practice'
 import { countInTimes, type CountIn } from './countin'
 
@@ -73,6 +73,7 @@ export class DrumPlayer {
   private bus = outputBus(this.ctx)
   private out = openGate(this.ctx, this.bus)
   private buffers = new Map<number, AudioBuffer>()
+  private voices: Sounding[] = []
   private timer: ReturnType<typeof setInterval> | null = null
   private opts: PlayOptions | null = null
   private startCtx = 0
@@ -163,6 +164,7 @@ export class DrumPlayer {
     this.stop()
     closeGate(this.ctx, this.out)
     this.out = openGate(this.ctx, this.bus)
+    this.voices = []
   }
 
   release(): void {
@@ -178,13 +180,16 @@ export class DrumPlayer {
     const buffer = this.buffers.get(pitch) ?? this.buffers.get(FALLBACK[pitch] ?? -1)
     const now = this.ctx.currentTime
     if (!buffer || tooLate(when, now)) return
+    this.voices = dropEnded(this.voices, now)
     const source = this.ctx.createBufferSource()
     const gain = this.ctx.createGain()
     source.buffer = buffer
     gain.gain.value = Math.min(1, Math.max(0.15, velocity / 110))
     source.connect(gain)
     gain.connect(this.out)
-    source.start(Math.max(when, now))
+    const start = Math.max(when, now)
+    source.start(start)
+    this.voices.push({ gain, end: start + buffer.duration })
   }
 
   private tick(): void {

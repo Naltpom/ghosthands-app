@@ -1,5 +1,5 @@
-import { AudioContext, type AudioBuffer, type AudioBufferSourceNode, type GainNode } from 'react-native-audio-api'
-import { closeGate, openGate, outputBus, tooLate } from '../../lib/audioOut'
+import { AudioContext, type AudioBuffer, type AudioBufferSourceNode } from 'react-native-audio-api'
+import { closeGate, dropEnded, openGate, outputBus, tooLate, type Sounding } from '../../lib/audioOut'
 import { countInTimes, type CountIn } from '../../lib/countin'
 import { firstAt } from '../../lib/practice'
 import type { Note } from './notes'
@@ -28,7 +28,7 @@ const LOOKAHEAD = 0.2
 const TICK_MS = 40
 const BACKING_GAIN = 0.45
 
-interface Voice { source: AudioBufferSourceNode; gain: GainNode; end: number; pitch: number; hit: boolean }
+interface Voice extends Sounding { source: AudioBufferSourceNode; pitch: number; hit: boolean }
 
 /** Échantillon d'une case de la banque et la note où il sonne juste. */
 interface Sample { buffer: AudioBuffer; root: number }
@@ -59,6 +59,7 @@ export class NotePlayer {
   private backingBuffers: Sample[] = []
   private click: AudioBuffer | null = null
   private voices: Voice[] = []
+  private clicks: Sounding[] = []
   private timer: ReturnType<typeof setInterval> | null = null
   private opts: PlayOptions | null = null
   private startCtx = 0
@@ -146,14 +147,10 @@ export class NotePlayer {
   async hit(pitch: number, velocity: number, d = 0.6): Promise<void> {
     if (this.ctx.state !== 'running') await this.ctx.resume()
     const now = this.ctx.currentTime
-    this.voices = this.voices.filter(v => {
-      if (v.end <= now) return false
-      if (!v.hit || v.pitch !== pitch) return true
-      v.gain.gain.cancelScheduledValues(now)
-      v.gain.gain.setTargetAtTime(0, now, 0.02)
-      v.source.stop(now + 0.1)
-      return false
-    })
+    for (const v of this.voices) {
+      if (v.hit && v.pitch === pitch && v.end > now) this.fade(v, now, 0.02, 0.1)
+    }
+    this.voices = dropEnded(this.voices, now)
     this.voiceAt({ t: 0, d, pitch, velocity, part: '', backing: false, place: [] }, now, now + d, true)
   }
 
@@ -163,6 +160,7 @@ export class NotePlayer {
     closeGate(this.ctx, this.out)
     this.out = openGate(this.ctx, this.bus)
     this.voices = []
+    this.clicks = []
   }
 
   release(): void {
@@ -172,12 +170,16 @@ export class NotePlayer {
 
   private silence(): void {
     const now = this.ctx.currentTime
-    for (const v of this.voices) {
-      v.gain.gain.cancelScheduledValues(now)
-      v.gain.gain.setTargetAtTime(0, now, 0.03)
-      v.source.stop(now + 0.15)
-    }
-    this.voices = []
+    for (const v of this.voices) this.fade(v, now, 0.03, 0.15)
+  }
+
+  /** Éteint une voix en douceur ; elle reste suivie jusqu'à sa fin, pour être débranchée. */
+  private fade(v: Voice, now: number, tau: number, length: number): void {
+    v.gain.gain.cancelScheduledValues(now)
+    v.gain.gain.setTargetAtTime(0, now, tau)
+    v.source.stop(now + length)
+    v.end = now + length
+    v.hit = false
   }
 
   private at(song: number): number {
@@ -214,7 +216,8 @@ export class NotePlayer {
     const o = this.opts
     if (!o) return
     const now = this.ctx.currentTime
-    if (this.voices.length > 64) this.voices = this.voices.filter(v => v.end > now)
+    this.voices = dropEnded(this.voices, now)
+    this.clicks = dropEnded(this.clicks, now)
     let horizon = this.songTime() + LOOKAHEAD * o.rate
     this.schedule(o, Math.min(horizon, o.to))
     while (o.loop && o.gapless && horizon >= o.to && o.to > o.loopStart) {
@@ -251,6 +254,8 @@ export class NotePlayer {
     gain.gain.value = volume
     source.connect(gain)
     gain.connect(this.out)
-    source.start(Math.max(when, this.ctx.currentTime))
+    const start = Math.max(when, this.ctx.currentTime)
+    source.start(start)
+    this.clicks.push({ gain, end: start + this.click.duration })
   }
 }
