@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 /// Morceau du jour, lu sur l'API par le widget lui-même.
-struct SongOfTheDay: Decodable {
+struct SongOfTheDay: Codable {
   let title, subtitle, play: String
   let image: String?
 
@@ -31,6 +31,25 @@ struct SongOfTheDay: Decodable {
   }
 }
 
+/// Dernier morceau reçu, pour rester affiché sans réseau.
+private struct SavedSong: Codable {
+  let song: SongOfTheDay
+  let cover: Data?
+
+  var image: UIImage? { cover.flatMap(UIImage.init(data:)) }
+
+  private static let file = URL.applicationSupportDirectory.appending(path: "song.json")
+
+  static func load() -> SavedSong? {
+    (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(SavedSong.self, from: $0) }
+  }
+
+  func save() {
+    try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+    try? JSONEncoder().encode(self).write(to: Self.file)
+  }
+}
+
 struct SongEntry: TimelineEntry {
   let date: Date
   var state = WidgetState()
@@ -45,20 +64,25 @@ struct SongProvider: TimelineProvider {
   func placeholder(in context: Context) -> SongEntry { SongEntry(date: .now) }
 
   func getSnapshot(in context: Context, completion: @escaping (SongEntry) -> Void) {
-    Task { completion(await entry()) }
+    Task { completion(await entry().0) }
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<SongEntry>) -> Void) {
     Task {
-      let entry = await entry()
-      let next = entry.song == nil ? Date.now + Self.retry : min(parisMidnight(), Date.now + Self.hours)
+      let (entry, fresh) = await entry()
+      let next = !fresh ? Date.now + Self.retry : min(parisMidnight(), Date.now + Self.hours)
       completion(Timeline(entries: [entry], policy: .after(next)))
     }
   }
 
-  private func entry() async -> SongEntry {
-    let song = await SongOfTheDay.fetch()
-    return SongEntry(date: .now, state: .load(), song: song, cover: await song?.cover())
+  private func entry() async -> (SongEntry, fresh: Bool) {
+    let last = SavedSong.load()
+    guard let song = await SongOfTheDay.fetch() else {
+      return (SongEntry(date: .now, state: .load(), song: last?.song, cover: last?.image), false)
+    }
+    let cover = last?.song.image == song.image && last?.image != nil ? last?.image : await song.cover()
+    SavedSong(song: song, cover: cover?.jpegData(compressionQuality: 0.88)).save()
+    return (SongEntry(date: .now, state: .load(), song: song, cover: cover), true)
   }
 
   /// Le morceau change à minuit, heure de Paris.

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { homeWidgets } from '../../modules/home-widgets'
+import { hasSession } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import { refreshProgress, useProgress } from '../progress/store'
@@ -16,7 +17,12 @@ export function WidgetBridge() {
 
   useEffect(() => {
     if (!homeWidgets || !ready || (user && !progress)) return
-    homeWidgets.setState(JSON.stringify(widgetState(user ? progress : null, t, lang)))
+    let stale = false
+    const save = (p: typeof progress) => homeWidgets?.setState(JSON.stringify(widgetState(p, t, lang)))
+    // Sans réseau au lancement, le compte est inconnu alors que la session existe : les widgets gardent leur état.
+    if (user) save(progress)
+    else void hasSession().then(has => { if (!has && !stale) save(null) })
+    return () => { stale = true }
   }, [ready, user, progress, t, lang])
 
   return null
