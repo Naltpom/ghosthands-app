@@ -32,6 +32,12 @@ téléphone, classement par morceau et mode (`/api/music/app/sheets/{id}/game`, 
 de ChatBot_SASS). Synchro du son (Réglages et menu du jeu, `/settings/latency`) : 12 clics à suivre au toucher, la médiane
 des écarts (`src/game/calibrate.ts`) décale le temps du jeu et le dessin des tuiles du retard du téléphone et des écouteurs.
 
+Widgets (série, morceau du jour, ma semaine ; série aussi sur l'écran verrouillé de l'iPhone) : l'app écrit un état
+déjà traduit avec les 14 prochains jours calculés (`src/widget/model.ts`), le module `modules/home-widgets` le range, les
+vues sont en Kotlin (`modules/home-widgets/android`) et en SwiftUI (`targets/widget`, extension ajoutée par
+`@bacons/apple-targets`). Changer la forme de l'état se fait des trois côtés. Le morceau du jour est lu par le widget
+lui-même (`/api/music/app/widget/song`). Sur iPhone, l'état passe par un trousseau partagé, sans App Group.
+
 Écoute (`src/listen/`) : bouton play sur l'image des cartes (15 s : extrait du son de la vidéo, sinon les notes à partir
 du thème) et de la fiche (tout ce que le compte peut écouter, barre de lecture déplaçable) ; son de la vidéo lu en flux
 par `expo-audio`, sinon notes rejouées par les échantillons du lecteur ; une seule écoute à la fois, coupée en quittant
