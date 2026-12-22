@@ -4,6 +4,8 @@ export const adminEn = {
   'admin.exit': 'Back to the app',
   'admin.reports': 'Reports',
   'admin.checks': 'Review',
+  'admin.tab.reports': 'Reports',
+  'admin.tab.checks': 'Review',
   'admin.members': 'Members',
   'admin.beta': 'Beta',
   'admin.empty': 'Nothing to do here.',
@@ -181,6 +183,7 @@ export const adminEn = {
   'admin.screen.send': 'Send',
   'admin.screen.invite': 'Invite',
   'admin.screen.shared': 'Shared song',
+  'admin.screen.feedback': 'Feedback',
 }
 
 export const adminFr: Record<keyof typeof adminEn, string> = {
@@ -189,6 +192,8 @@ export const adminFr: Record<keyof typeof adminEn, string> = {
   'admin.exit': 'Retour à l’app',
   'admin.reports': 'Signalements',
   'admin.checks': 'Vérification',
+  'admin.tab.reports': 'Signalés',
+  'admin.tab.checks': 'À vérifier',
   'admin.members': 'Membres',
   'admin.beta': 'Bêta',
   'admin.empty': 'Rien à faire ici.',
@@ -366,4 +371,5 @@ export const adminFr: Record<keyof typeof adminEn, string> = {
   'admin.screen.send': 'Envoi',
   'admin.screen.invite': 'Invitation',
   'admin.screen.shared': 'Morceau partagé',
+  'admin.screen.feedback': 'Avis',
 }

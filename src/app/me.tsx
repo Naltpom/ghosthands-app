@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { privacyChoicesNeeded, showPrivacyChoices } from '../ads/sdk'
+import { useFeedback } from '../feedback/ui'
 import { canPlayAll } from '../lib/access'
 import { restore } from '../lib/billing'
 import { APPLE_SUBSCRIPTIONS_URL, CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL } from '../lib/config'
@@ -37,6 +38,7 @@ export default function Me() {
   const { t, lang } = useT()
   const { user, entitlement, admin, signIn, signOut, reload } = useSession()
   const profile = useMyProfile()
+  const giveFeedback = useFeedback()
   const [removed, setRemoved] = useState(0)
   const [adPrivacy, setAdPrivacy] = useState(false)
   useEffect(() => { privacyChoicesNeeded().then(setAdPrivacy, () => {}) }, [])
@@ -129,6 +131,10 @@ export default function Me() {
             <Row label={t('admin.mode')} value={t('admin.modeHint')} onPress={() => router.push('/(admin)/reports')} last />
           </Group>
         )}
+
+        <Group>
+          <Row label={t('feedback.title')} value={t('feedback.row')} onPress={() => giveFeedback()} last />
+        </Group>
 
         <Group title={t('settings.subscription')}>
           <Row label={plan} value={planValue} onPress={() => router.push('/pro')}

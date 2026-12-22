@@ -91,7 +91,7 @@ export function byDay<T extends { at: string }>(items: T[], dayOf: (iso: string)
 }
 
 const SCREENS = ['home', 'library', 'community', 'create', 'play', 'game', 'song', 'compose', 'inbox', 'me', 'profile', 'pro',
-  'progress', 'saved', 'settings', 'onboarding', 'welcome', 'signin', 'u', 'send', 'invite', 'shared'] as const
+  'progress', 'saved', 'settings', 'onboarding', 'welcome', 'signin', 'u', 'send', 'invite', 'shared', 'feedback'] as const
 export type ScreenBase = typeof SCREENS[number]
 
 /** Écran connu par son premier segment (`play/[id]` → `play`), sinon null : le nom brut est affiché. */

@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { pickInOrder } from '../favorites/model'
 import { loadFavorites, useFavoriteIds } from '../favorites/store'
+import { useRatingAsk } from '../feedback/useRatingAsk'
 import { ChallengesList } from '../game/ChallengesList'
 import { INSTRUMENTS, isInstrument } from '../instruments'
 import { coverUri, fetchCatalog, type SheetSummary } from '../lib/catalog'
@@ -62,6 +63,7 @@ export function HomeScreen() {
 
   const moment = progress?.moment
   useFocusEffect(useCallback(() => { if (moment && takeMoment(moment.id)) router.push('/moment') }, [moment?.id]))
+  useRatingAsk(progress)
 
   const label = useCallback((s: SheetSummary) => (isInstrument(s.instrument) ? t(INSTRUMENTS[s.instrument].label) : s.instrument_label), [t])
   const shelves = useMemo(() => {

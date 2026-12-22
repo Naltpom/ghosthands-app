@@ -96,6 +96,11 @@ Plantages et usage (`src/telemetry/`) : plantages (gestionnaire global, écran d
 fatal est gardé sur le téléphone et envoyé au lancement suivant) et événements d'une liste fermée, envoyés par lots à
 `/api/music/app/telemetry` ; lus dans l'onglet « Santé de l'app » de music.chapote.fr/admin.
 
+Avis des testeurs (`src/feedback/`) : « Donner mon avis » dans Moi et sur la fiche d'un morceau (bug, idée ou autre,
+capture facultative ; version, téléphone, écran et morceau joints), avec ses avis passés et les réponses ; onglet Avis du
+mode admin. Après une heure d'utilisation (comptée par l'API), trois notes sont demandées une seule fois, à un
+lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).
+
 - Expo SDK 58, expo-router, paquet `fr.chapote.ghosthands`, schéma de retour `ghosthands://`.
 - API : `https://music.chapote.fr/api/music/app/*` (dépôt Naltpom/ChatBot_SASS, `api/src/routers/music_app.py`).
 - Rendu : `@shopify/react-native-skia` + Reanimated (`src/ui/Highway.tsx`) ; son : `react-native-audio-api`

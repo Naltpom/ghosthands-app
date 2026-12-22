@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { FavoriteButton } from '../../favorites/FavoriteButton'
+import { SongFeedback } from '../../feedback/ui'
 import { useT } from '../../lib/usePrefs'
 import { getPost } from '../../social/api'
 import { useLive } from '../../social/live'
@@ -104,6 +105,7 @@ export default function CommunitySong() {
       {post.playable && <BoardLink song={{ kind: 'post', id: post.id }} title={post.title} />}
       {post.mine && <PostStats id={post.id} />}
       <Comments postId={post.id} />
+      <SongFeedback song={`p${post.id}`} />
     </GrooveDetail>
   )
 }
