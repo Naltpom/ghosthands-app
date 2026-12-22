@@ -11,6 +11,13 @@ export function isOutdated(installed: string | null | undefined, store: Store, r
   return Number.isInteger(own) && own > 0 && typeof latest === 'number' && latest > own
 }
 
+/** Bêta Android sur le test fermé : groupe public à rejoindre, page du test à accepter, ancien test interne à quitter. */
+export const ALPHA_LINKS = {
+  group: 'https://groups.google.com/g/ghosthands-beta',
+  test: `https://play.google.com/apps/testing/${PACKAGE}`,
+  old: 'https://play.google.com/apps/internaltest/4701662395411152133',
+}
+
 /** Lien de l'app dans son store : l'appli du store d'abord, la page web sinon. */
 export function storeLinks(store: Store): [string, string] {
   return store === 'ios'
