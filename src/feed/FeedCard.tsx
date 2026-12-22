@@ -113,40 +113,45 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
       </Tap>
 
       <Animated.View style={[styles.shade, overlay]} pointerEvents="none" />
-      <Animated.View style={[styles.caption, overlay]} pointerEvents={clean ? 'none' : 'box-none'}>
-        <Tap accessibilityRole="link" disabled={!author || author.official} hitSlop={4}
-          onPress={() => author && router.push(`/u/${author.handle}`)}>
-          <Text style={styles.handle}>@{author?.handle ?? 'ghosthands'}{author?.official ? '  ✓' : ''}</Text>
-        </Tap>
-        <Text style={styles.title} numberOfLines={2}>{card.title}</Text>
-        {card.composer && <Text style={styles.sub} numberOfLines={1}>{t('feed.original', { name: card.composer })}</Text>}
-        <View style={styles.metaRow}>
-          <DifficultyBars level={card.level} />
-          <Text style={styles.sub} numberOfLines={1}>{meta}</Text>
+      <Animated.View style={[styles.bottom, overlay]} pointerEvents={clean ? 'none' : 'box-none'}>
+        <View style={styles.top} pointerEvents="box-none">
+          <View style={styles.caption} pointerEvents="box-none">
+            <Tap accessibilityRole="link" disabled={!author || author.official} hitSlop={4}
+              onPress={() => author && router.push(`/u/${author.handle}`)}>
+              <Text style={styles.handle}>@{author?.handle ?? 'ghosthands'}{author?.official ? '  ✓' : ''}</Text>
+            </Tap>
+            <Text style={styles.title} numberOfLines={2}>{card.title}</Text>
+            {card.composer && <Text style={styles.sub} numberOfLines={1}>{t('feed.original', { name: card.composer })}</Text>}
+            <View style={styles.metaRow}>
+              <DifficultyBars level={card.level} />
+              <Text style={styles.sub} numberOfLines={1}>{meta}</Text>
+            </View>
+            {card.likes_today !== undefined && <Text style={styles.today}>{t('feed.todayLikes', { n: card.likes_today })}</Text>}
+          </View>
+          <View style={styles.rail} pointerEvents="box-none">
+            <RailButton icon={card.liked ? 'heartFill' : 'heart'} on={card.liked} label={t(card.liked ? 'feed.unlike' : 'feed.like')}
+              count={card.likes} onPress={() => actions.like(card, !card.liked)} onCount={() => actions.likers(card)} />
+            <RailButton icon="chat" label={t('feed.comments')} count={card.comments} onPress={() => actions.comments(card)}
+              onCount={() => actions.comments(card)} />
+            <View style={styles.railItem}><FavoriteButton kind={card.kind} id={card.id} /></View>
+            <RailButton icon="share" label={t('feed.share')} onPress={() => actions.share(card)} />
+            <RailButton icon="more" label={t('feed.more')} onPress={() => actions.more(card)} />
+          </View>
         </View>
-        {card.likes_today !== undefined && <Text style={styles.today}>{t('feed.todayLikes', { n: card.likes_today })}</Text>}
-      </Animated.View>
-
-      <Animated.View style={[styles.rail, overlay]} pointerEvents={clean ? 'none' : 'box-none'}>
-        <RailButton icon={card.liked ? 'heartFill' : 'heart'} on={card.liked} label={t(card.liked ? 'feed.unlike' : 'feed.like')}
-          count={card.likes} onPress={() => actions.like(card, !card.liked)} onCount={() => actions.likers(card)} />
-        <RailButton icon="chat" label={t('feed.comments')} count={card.comments} onPress={() => actions.comments(card)}
-          onCount={() => actions.comments(card)} />
-        <View style={styles.railItem}><FavoriteButton kind={card.kind} id={card.id} /></View>
-        <RailButton icon="share" label={t('feed.share')} onPress={() => actions.share(card)} />
-        <RailButton icon="more" label={t('feed.more')} onPress={() => actions.more(card)} />
-        <Tap accessibilityRole="button" accessibilityLabel={t('feed.learn')} onPress={() => actions.learn(card)}
-          style={({ pressed }) => [styles.cta, pressed && styles.pressed]}>
-          <Icon name="note" size={20} color={colors.bg} />
-          <Text style={styles.ctaText}>{t('feed.learn')}</Text>
-        </Tap>
-        {card.kind === 'sheet' && (
-          <Tap accessibilityRole="button" accessibilityLabel={t('feed.battle')} onPress={() => actions.battle(card)}
-            style={({ pressed }) => [styles.cta, styles.battle, pressed && styles.pressed]}>
-            <Icon name="gamepad" size={20} color={colors.bg} />
-            <Text style={styles.ctaText}>{t('feed.battle')}</Text>
+        <View style={styles.ctas} pointerEvents="box-none">
+          <Tap accessibilityRole="button" accessibilityLabel={t('feed.learn')} onPress={() => actions.learn(card)}
+            style={({ pressed }) => [styles.cta, pressed && styles.pressed]}>
+            <Icon name="note" size={20} color={colors.bg} />
+            <Text style={styles.ctaText}>{t('feed.learn')}</Text>
           </Tap>
-        )}
+          {card.kind === 'sheet' && (
+            <Tap accessibilityRole="button" accessibilityLabel={t('feed.battle')} onPress={() => actions.battle(card)}
+              style={({ pressed }) => [styles.cta, styles.battle, pressed && styles.pressed]}>
+              <Icon name="gamepad" size={20} color={colors.bg} />
+              <Text style={styles.ctaText}>{t('feed.battle')}</Text>
+            </Tap>
+          )}
+        </View>
       </Animated.View>
       <Animated.View style={[styles.progress, overlay]} pointerEvents="none">
         <Progress clock={time.clock} from={time.from} to={time.to} />
@@ -159,18 +164,21 @@ export const FeedCard = memo(FeedCardView)
 
 const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, right: 0, opacity: 0.96 },
-  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 260, backgroundColor: 'rgba(13, 18, 32, 0.72)' },
-  caption: { position: 'absolute', left: 16, right: 80, bottom: 22, gap: 4 },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 320, backgroundColor: 'rgba(13, 18, 32, 0.72)' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 14, gap: 14 },
+  top: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  caption: { flex: 1, paddingLeft: 16, gap: 4 },
   handle: { color: colors.strong, fontSize: 15, fontWeight: '700' },
   title: { color: colors.strong, fontSize: 22, lineHeight: 27, fontFamily: fonts.title },
   sub: { color: colors.mute, fontSize: 13, flexShrink: 1 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   today: { color: colors.pro, fontSize: 13, fontWeight: '600' },
-  rail: { position: 'absolute', right: 2, bottom: 22, alignItems: 'center', gap: 12 },
+  rail: { paddingRight: 2, alignItems: 'center', gap: 12 },
+  ctas: { flexDirection: 'row', gap: 10, paddingHorizontal: 16 },
   railItem: { alignItems: 'center', gap: 2 },
   railButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(22, 29, 48, 0.72)' },
   count: { color: colors.strong, fontSize: 12, fontWeight: '600' },
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: colors.accent },
+  cta: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, backgroundColor: colors.accent },
   battle: { backgroundColor: colors.pro },
   ctaText: { color: colors.bg, fontSize: 13, fontWeight: '700' },
   pausedIcon: { position: 'absolute', alignSelf: 'center', top: '45%', width: 84, height: 84, borderRadius: 42,
