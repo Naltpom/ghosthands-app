@@ -1,8 +1,9 @@
-import { router } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Tap } from '../../ui/Tap'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useFavoriteIds } from '../../favorites/store'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
 import { fetchCatalog, rememberCovers } from '../../lib/catalog'
 import { useSession } from '../../lib/session'
@@ -13,7 +14,8 @@ import { FiltersSheet } from '../../library/FiltersSheet'
 import { levelKey } from '../../listen/Difficulty'
 import { useStopOnBlur } from '../../listen/store'
 import { PostRow } from '../../social/ui/PostRow'
-import type { Post } from '../../social/types'
+import { useLive } from '../../social/live'
+import { livePosts } from '../../social/liveModel'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { OfferPill } from '../../ui/OfferPill'
@@ -27,6 +29,8 @@ export default function Library() {
   const { user, entitlement, signIn } = useSession()
   const { t } = useT()
   const prefs = usePrefs()
+  const live = useLive()
+  const favorites = useFavoriteIds()
   const [filters, setFilters] = useState<Filters>(() => ({ ...NO_FILTERS, instrument: isInstrument(prefs.instrument) ? prefs.instrument : null }))
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
@@ -74,14 +78,23 @@ export default function Library() {
     }
   }
 
-  useEffect(() => { void load(0) }, [filters, q, user?.id])
+  const { posted } = live
+  useEffect(() => { void load(0) }, [filters, q, user?.id, entitlement.plan, posted])
+  // Un signet posé depuis la fiche d'un morceau : la liste des favoris se relit au retour.
+  useFocusEffect(useCallback(() => { if (filters.saved) void load(0) }, [filters]))
+  useEffect(() => {
+    const { instrument } = prefs
+    if (isInstrument(instrument)) setFilters(f => (f.instrument === instrument ? f : { ...f, instrument }))
+  }, [prefs.instrument])
 
   const change = (f: Filters) => {
     if (f.instrument && f.instrument !== filters.instrument) savePrefs({ instrument: f.instrument })
     setFilters(f)
   }
-  const updatePost = (id: number, patch: Partial<Post>) =>
-    setItems(list => list?.map(i => (i.kind === 'post' && i.id === id ? { ...i, ...patch } : i)) ?? null)
+  const shown = useMemo(() => (items ?? []).flatMap((i): LibraryItem[] => {
+    if (filters.saved && !favorites[i.kind].has(i.id)) return []
+    return i.kind === 'sheet' ? [i] : livePosts([i], live).map(p => ({ ...p, kind: 'post' }))
+  }), [items, live, favorites, filters.saved])
 
   const chips: Chip[] = [
     ...(filters.instrument ? [{ key: 'i', label: t(INSTRUMENTS[filters.instrument].label), patch: { instrument: null } }] : []),
@@ -96,7 +109,7 @@ export default function Library() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <FlatList data={items ?? []} keyExtractor={i => `${i.kind}:${i.id}`} contentContainerStyle={styles.list}
+      <FlatList data={shown} keyExtractor={i => `${i.kind}:${i.id}`} contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled" onEndReachedThreshold={0.4} onEndReached={() => { if (next !== null) void load(next) }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
           onRefresh={async () => { setRefreshing(true); await load(0); setRefreshing(false) }} />}
@@ -149,7 +162,7 @@ export default function Library() {
           ) : undefined}
         renderItem={({ item }) => (item.kind === 'sheet'
           ? <SongRow sheet={item} />
-          : <PostRow post={item} onChange={p => updatePost(item.id, p)} />)} />
+          : <PostRow post={item} />)} />
       <FiltersSheet open={sheet} filters={filters} signedIn={!!user} total={total} onChange={change} onClose={() => setSheet(false)} />
     </SafeAreaView>
   )

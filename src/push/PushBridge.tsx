@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
+import { inboxChanged } from '../social/useInboxCount'
 import { saveToken } from './api'
 import { routeOf } from './route'
 
@@ -45,7 +46,7 @@ export function PushBridge() {
   }, [user, lang])
 
   useEffect(() => {
-    const sub = Notifications.addNotificationReceivedListener(n => { if (silent(n)) void reload() })
+    const sub = Notifications.addNotificationReceivedListener(n => { if (silent(n)) void reload(); else inboxChanged() })
     return () => sub.remove()
   }, [reload])
 

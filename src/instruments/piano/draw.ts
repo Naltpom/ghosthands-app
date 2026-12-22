@@ -1,7 +1,7 @@
 import { PaintStyle, Skia, TileMode, type SkCanvas, type SkFont } from '@shopify/react-native-skia'
 import { colors } from '../../ui/theme'
 import { lowerBound } from '../common/time'
-import { HAND_COLORS, isBlack, keyPos, PIANO_HIGH, PIANO_LOW } from './model'
+import { isBlack, keyPos, PIANO_HIGH, PIANO_LOW } from './model'
 
 /** Ce qu'il faut pour dessiner une image du piano ; les tableaux sont parallèles, triés par début de note. */
 export interface PianoScene {
@@ -11,6 +11,8 @@ export interface PianoScene {
   height: number
   real: boolean
   alpha: number
+  /** Couleur de chaque main. */
+  colors: string[]
   ts: number[]
   ds: number[]
   pitches: number[]
@@ -28,7 +30,6 @@ export interface PianoScene {
 
 const VISIBLE_REAL_SECONDS = 2.6
 const FLASH_REAL_SECONDS = 0.35
-const HANDS = HAND_COLORS
 const WHITES: number[] = []
 const BLACKS: number[] = []
 for (let p = PIANO_LOW; p <= PIANO_HIGH; p++) (isBlack(p) ? BLACKS : WHITES).push(p)
@@ -46,7 +47,7 @@ export function drawPiano(canvas: SkCanvas, s: PianoScene, font: SkFont): void {
   const { width, height } = s
   const keyH = keyboardHeight(height)
   const hitY = height - keyH
-  const handColors = HANDS
+  const handColors = s.colors
   const whiteKeys = WHITES
   const blackKeys = BLACKS
   const whitePos = WHITE_POS

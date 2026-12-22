@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useT } from '../../lib/usePrefs'
 import { addFriend, inbox, listFriends, removeFriend, searchUsers } from '../../social/api'
 import type { Author, Friends, Inbox } from '../../social/types'
+import { useArrived } from '../../social/useInboxCount'
 import { TopBar } from '../../ui/TopBar'
 import { Button } from '../../ui/Button'
 import { colors } from '../../ui/theme'
@@ -14,6 +15,7 @@ type Tab = 'chats' | 'friends'
 /** Discussions et demandes de message, amis et demandes d'ami, recherche par @pseudo. */
 export default function InboxScreen() {
   const { t } = useT()
+  const arrived = useArrived()
   const [tab, setTab] = useState<Tab>('chats')
   const [box, setBox] = useState<Inbox | null>(null)
   const [friends, setFriends] = useState<Friends | null>(null)
@@ -26,7 +28,7 @@ export default function InboxScreen() {
     setBox(b ?? { threads: [], unread: 0, requests: 0 })
     setFriends(f ?? { friends: [], incoming: [], outgoing: [] })
   }, [])
-  useFocusEffect(useCallback(() => { void load() }, [load]))
+  useFocusEffect(useCallback(() => { void load() }, [load, arrived]))
 
   useEffect(() => {
     const q = query.trim()

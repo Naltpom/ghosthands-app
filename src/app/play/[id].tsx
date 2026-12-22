@@ -12,7 +12,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { loadTracks, type SongSource } from '../../lib/songSource'
 import { INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED } from '../../instruments'
 import type { PartMode } from '../../instruments/common/notes'
-import { CLEAR_LANES } from '../../instruments/common/stage'
+import { laneAlpha } from '../../instruments/common/stage'
 import { changeSound, createPlayer, trackPlayer } from '../../instruments/players'
 import { SOUNDS, soundOf } from '../../sounds/registry'
 import { PitchedStage } from '../../instruments/Stage'
@@ -404,7 +404,7 @@ export default function Play() {
   ].filter(Boolean).join(' · ')
   const total = sectionIdx === null ? data.full_duration ?? data.duration : range.end
 
-  const lanes = prefs.backdrop === 'notes' && !full ? CLEAR_LANES : 1
+  const lanes = laneAlpha(prefs.backdrop)
   const stageView = (
     <GestureDetector gesture={stageGesture}>
       <View style={{ flex: 1 }} onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -467,9 +467,14 @@ export default function Play() {
     </Pressable>
   )
 
+  const backdrop = prefs.backdrop !== 'off' && (
+    <SongBackdrop seed={Number(id) || 0} background={data.background} image={data.image ?? (source ? null : coverUri(Number(id)))} />
+  )
+
   if (full) {
     return (
       <View style={[styles.root, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        {prefs.backdrop === 'notes' && backdrop}
         <StatusBar hidden />
         {stageView}
         {chrome && (
@@ -487,7 +492,7 @@ export default function Play() {
 
   return (
     <View style={styles.root}>
-      {prefs.backdrop !== 'off' && <SongBackdrop seed={Number(id) || 0} background={data.background} image={data.image ?? (source ? null : coverUri(Number(id)))} />}
+      {backdrop}
       <StatusBar hidden={landscape} />
       {landscape ? (
         <SafeAreaView edges={['left', 'right']} style={[styles.screen, styles.wide, { paddingBottom: PEEK_H + insets.bottom + 8 }]}>

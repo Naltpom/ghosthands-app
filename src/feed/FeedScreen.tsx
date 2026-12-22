@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, Share, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FeedAd } from '../ads/FeedAd'
@@ -11,6 +11,8 @@ import { useSession } from '../lib/session'
 import { chosenInstruments } from '../lib/prefs'
 import { usePrefs, useT } from '../lib/usePrefs'
 import { stop as stopListening } from '../listen/store'
+import { touch, useLive } from '../social/live'
+import { liveCards, touchOfCard } from '../social/liveModel'
 import { Comments } from '../social/ui/Comments'
 import { openMoreMenu } from '../social/ui/more'
 import { install } from '../telemetry'
@@ -50,7 +52,9 @@ export function FeedScreen() {
   const listened = useRef(new Set<string>())
   const stateRef = useRef(state)
   stateRef.current = state
-  const current = state[tab]
+  const live = useLive()
+  const current = useMemo(() => ({ ...state[tab], cards: liveCards(state[tab].cards, live) }), [state, tab, live])
+  const gen = useRef<Record<FeedTab, number>>({ foryou: 0, friends: 0, top: 0 })
   const [adPlan, setAdPlan] = useState<FeedAdPlan | null>(null)
   // Les pubs ne passent que dans « Pour toi », le fil qu'on fait défiler longtemps.
   const ads = useFeedAds(tab === 'foryou' ? adPlan : null, active, current.cards.length)
@@ -59,20 +63,35 @@ export function FeedScreen() {
 
   const load = useCallback(async (which: FeedTab, reset = false) => {
     const s = stateRef.current[which]
-    if (s.loading || (!reset && !s.more)) return
+    if (!reset && (s.loading || !s.more)) return
+    const g = reset ? ++gen.current[which] : gen.current[which]
     setState(prev => ({ ...prev, [which]: { ...(reset ? EMPTY : prev[which]), loading: true, error: false } }))
     try {
       const page = await getFeed(which, reset ? [] : s.cards, await install(), chosenInstruments(prefs), prefs.level)
+      if (g !== gen.current[which]) return
       setState(prev => ({ ...prev, [which]: { cards: mergeCards(reset ? [] : prev[which].cards, page.items), more: page.more,
         loading: false, error: false } }))
       if (page.ads !== undefined) setAdPlan(page.ads)
     } catch {
-      setState(prev => ({ ...prev, [which]: { ...prev[which], loading: false, error: true } }))
+      if (g === gen.current[which]) setState(prev => ({ ...prev, [which]: { ...prev[which], loading: false, error: true } }))
     }
   }, [prefs.instrument, prefs.instruments, prefs.level])
 
   useEffect(() => { if (!state[tab].cards.length && state[tab].more) void load(tab) }, [tab])
-  useEffect(() => { void load('friends', true) }, [user?.id])
+  useEffect(() => {
+    if (tab === 'friends') setActive(0)
+    void load('friends', true)
+  }, [user?.id, live.friends])
+  // Compte ou goûts changés ailleurs dans l'app : le fil et ses j'aime repartent de zéro, au premier rendu près.
+  const tastes = `${user?.id} ${chosenInstruments(prefs)} ${prefs.level}`
+  const shownTastes = useRef(tastes)
+  useEffect(() => {
+    if (shownTastes.current === tastes) return
+    shownTastes.current = tastes
+    if (tab !== 'friends') setActive(0)
+    void load('foryou', true)
+    if (stateRef.current.top.cards.length) void load('top', true)
+  }, [tastes, load])
 
   useFocusEffect(useCallback(() => {
     stopListening()
@@ -101,24 +120,18 @@ export function FeedScreen() {
     setActive(0)
   }
 
-  const patch = (key: string, fn: (c: Card) => Card) => setState(prev => {
-    const out = { ...prev }
-    for (const id of Object.keys(out) as FeedTab[]) out[id] = { ...out[id], cards: out[id].cards.map(c => (c.key === key ? fn(c) : c)) }
-    return out
-  })
-
   const needAccount = async () => user != null || (await signIn())
 
   const actions: CardActions = {
     like: async (card, on) => {
       if (!(await needAccount())) return
-      patch(card.key, c => withLike(c, on))
+      touch(card.key, touchOfCard(withLike(card, on)))
       if (on) feedEvent(card.key, 'like')
       try {
         const out = card.kind === 'sheet' ? await setSheetLike(card.id, on) : await setVote(card.id, on).then(g => ({ likes: g.votes, liked: g.voted }))
-        patch(card.key, c => ({ ...c, likes: out.likes, liked: out.liked }))
+        touch(card.key, { likes: out.likes, liked: out.liked })
       } catch {
-        patch(card.key, c => ({ ...c, likes: card.likes, liked: card.liked }))
+        touch(card.key, { likes: card.likes, liked: card.liked })
       }
     },
     likers: card => {
@@ -215,7 +228,7 @@ export function FeedScreen() {
       <FeedSheet open={sheet?.kind === 'comments'} tall title={t('feed.comments')} onClose={() => setSheet(null)}>
         {card && (
           <Comments title={false} {...(card.kind === 'sheet' ? { sheetId: card.id } : { postId: card.id })}
-            onCount={d => { if (d > 0) feedEvent(card.key, 'comment'); patch(card.key, c => ({ ...c, comments: Math.max(0, c.comments + d) })) }} />
+            onCount={() => feedEvent(card.key, 'comment')} />
         )}
       </FeedSheet>
       <FeedSheet open={sheet?.kind === 'likers'} title={t('feed.likers')} onClose={() => setSheet(null)}>
@@ -240,8 +253,7 @@ export function FeedScreen() {
             {card.kind === 'post' && (
               <Button label={t('social.report')} kind="ghost" onPress={() => {
                 setSheet(null)
-                openMoreMenu({ kind: 'post', id: card.id, handle: card.author?.handle, image: !!card.image },
-                  () => setState(prev => ({ ...prev, [tab]: { ...prev[tab], cards: prev[tab].cards.filter(c => c.author?.handle !== card.author?.handle) } })))
+                openMoreMenu({ kind: 'post', id: card.id, handle: card.author?.handle, image: !!card.image })
               }} />
             )}
           </View>

@@ -1,5 +1,5 @@
-import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
@@ -19,12 +19,12 @@ function useBoard(song: GameSong | null): Board | null {
   const kind = song?.kind
   const id = song?.id
   const track = song?.track
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!kind || id === undefined) return
     let live = true
     getBoard({ kind, id, track }, 'normal').then(b => { if (live) setBoard(b) }, () => {})
     return () => { live = false }
-  }, [kind, id, track, uid])
+  }, [kind, id, track, uid]))
   return board
 }
 

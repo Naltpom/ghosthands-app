@@ -6,9 +6,8 @@ export const NO_FAVORITES: FavoriteIds = { sheet: new Set(), post: new Set() }
 
 export function withFavorite(ids: FavoriteIds, kind: FavoriteKind, id: number, on: boolean): FavoriteIds {
   if (ids[kind].has(id) === on) return ids
-  const next = new Set(ids[kind])
-  if (on) next.add(id)
-  else next.delete(id)
+  const next = new Set(on ? [id, ...ids[kind]] : ids[kind])
+  if (!on) next.delete(id)
   return { ...ids, [kind]: next }
 }
 

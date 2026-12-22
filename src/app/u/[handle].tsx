@@ -6,6 +6,7 @@ import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
 import { handleSocialError } from '../../social/act'
 import { addFriend, getUser, removeFriend } from '../../social/api'
+import { useLive, useLivePosts } from '../../social/live'
 import type { Post, PublicProfile } from '../../social/types'
 import { openMoreMenu } from '../../social/ui/more'
 import { PostRow } from '../../social/ui/PostRow'
@@ -16,9 +17,12 @@ import { colors } from '../../ui/theme'
 import { useStopOnBlur } from '../../listen/store'
 import { notify } from '../../ui/dialog'
 
+const NONE: Post[] = []
+
 /** Profil public : morceaux publiés, amitié, message, signaler ou bloquer. */
 export default function UserPage() {
-  const { handle } = useLocalSearchParams<{ handle: string }>()
+  const params = useLocalSearchParams<{ handle: string }>()
+  const handle = useLive().renamed.get(params.handle)?.handle ?? params.handle
   const { t, lang } = useT()
   const { user, signIn } = useSession()
   const [p, setP] = useState<PublicProfile | null>(null)
@@ -32,12 +36,13 @@ export default function UserPage() {
     if (!user && !(await signIn())) return
     if (!p) return
     try {
-      if (p.relation === 'friends' || p.relation === 'outgoing') await removeFriend(p.handle)
-      else await addFriend(p.handle)
+      const relation = await (p.relation === 'friends' || p.relation === 'outgoing' ? removeFriend : addFriend)(p.handle)
+      setP(x => x && { ...x, relation })
       await load()
     } catch (e) { if (!handleSocialError(e)) void notify(t('common.error')) }
   }
 
+  const latest = useLivePosts(p?.latest ?? NONE)
   if (!p) return (
     <SafeAreaView style={styles.screen}>
       <BackButton />
@@ -45,7 +50,6 @@ export default function UserPage() {
     </SafeAreaView>
   )
   const friendLabel = { friends: 'profile.unfriend', incoming: 'profile.accept', outgoing: 'profile.requested', none: 'profile.addFriend' } as const
-  const update = (id: number, patch: Partial<Post>) => setP(x => (x ? { ...x, latest: x.latest.map(s => (s.id === id ? { ...s, ...patch } : s)) } : x))
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
@@ -57,7 +61,7 @@ export default function UserPage() {
           </Pressable>
         )}
       </View>
-      <FlatList data={p.latest} keyExtractor={s => String(s.id)} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}
+      <FlatList data={latest} keyExtractor={s => String(s.id)} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}
         ListHeaderComponent={
           <View style={{ gap: 10, marginBottom: 8 }}>
             <Text style={styles.h1} accessibilityRole="header">{p.display_name}</Text>
@@ -91,7 +95,7 @@ export default function UserPage() {
           </View>
         }
         ListEmptyComponent={<Text style={styles.sub}>{t('profile.empty')}</Text>}
-        renderItem={({ item }) => <PostRow post={item} onChange={patch => update(item.id, patch)} />} />
+        renderItem={({ item }) => <PostRow post={item} />} />
     </SafeAreaView>
   )
 }

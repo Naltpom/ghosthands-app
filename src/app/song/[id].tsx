@@ -7,13 +7,14 @@ import { BoardLink, GameButton, openGame } from '../../game/Promote'
 import { AdOffer } from '../../ads/AdOffer'
 import { fetchNotes, refetchNotes } from '../../lib/catalog'
 import { notesCover } from '../../lib/cover'
-import { baseBpm, buildHits, countByLimb, formatTime, LIMB_COLORS, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
+import { baseBpm, buildHits, countByLimb, formatTime, LIMBS, sectionsOf, type SheetNotes } from '../../lib/practice'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import { AlsoOn } from '../../ui/AlsoOn'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { SongThumb } from '../../ui/SongThumb'
+import { usePalette } from '../../ui/palette'
 import { colors, fonts } from '../../ui/theme'
 import { countByPart, INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED, type Part } from '../../instruments'
 import type { Key } from '../../lib/i18n'
@@ -39,19 +40,20 @@ export default function Song() {
     fetchNotes(Number(id), playAll).then(setData, () => setError(true))
   }, [id, playAll])
 
+  const palette = usePalette()
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
   const parts = useMemo(() => {
     if (!data) return []
     if (!isPitched(key)) {
       const counts = countByLimb(buildHits(data.notes))
-      return LIMBS.map((l): Part & { count: number } => ({ id: l, label: `limb.${l}` as Key, color: LIMB_COLORS[l], count: counts[l] }))
+      return LIMBS.map((l): Part & { count: number } => ({ id: l, label: `limb.${l}` as Key, color: palette.limbs[l], count: counts[l] }))
     }
     const model = PITCHED[key]
     const notes = model.notes(data.notes)
     const { parts: list } = partsFor(model, notes)
     const counts = countByPart(notes, list)
     return list.map(p => ({ ...p, count: counts[p.id] }))
-  }, [data, key])
+  }, [data, key, palette])
   const sections = useMemo(() => (data ? sectionsOf(data) : []), [data])
   const total = data ? data.full_duration ?? data.duration : 0
   const width = useWindowDimensions().width - 32

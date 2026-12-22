@@ -8,15 +8,26 @@ const DEVICE_LOCALE = (() => { try { return Intl.DateTimeFormat().resolvedOption
 let cache: Prefs | null = null
 const listeners = new Set<(p: Prefs) => void>()
 
+function publish(next: Prefs): Prefs {
+  cache = next
+  listeners.forEach(l => l(next))
+  return next
+}
+
+/** Prévenu avant que les écrans se redessinent : sert à ce qui se lit hors de React. */
+export function onPrefs(listener: (p: Prefs) => void): void {
+  listeners.add(listener)
+}
+
 export async function loadPrefs(): Promise<Prefs> {
-  cache ??= parsePrefs(await AsyncStorage.getItem(KEY).catch(() => null))
-  return cache
+  if (cache) return cache
+  const raw = await AsyncStorage.getItem(KEY).catch(() => null)
+  return cache ?? publish(parsePrefs(raw))
 }
 
 export function savePrefs(patch: Partial<Prefs>): void {
-  cache = { ...(cache ?? DEFAULT_PREFS), ...patch }
-  listeners.forEach(l => l(cache!))
-  void AsyncStorage.setItem(KEY, JSON.stringify(cache)).catch(() => {})
+  const next = publish({ ...(cache ?? DEFAULT_PREFS), ...patch })
+  void AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {})
 }
 
 export function usePrefs(): Prefs {

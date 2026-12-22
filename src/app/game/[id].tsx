@@ -8,7 +8,6 @@ import { AdOffer } from '../../ads/AdOffer'
 import { getAdState } from '../../ads/api'
 import { track } from '../../telemetry'
 import { songKey } from '../../telemetry/queue'
-import { sendPractice } from '../../progress/api'
 import { formatScore, type Board } from '../../game/board'
 import { loadBests, saveBest } from '../../game/bests'
 import { HIT_SHARE } from '../../game/draw'
@@ -23,7 +22,7 @@ import { INSTRUMENTS, isInstrument } from '../../instruments'
 import { createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
-import { refreshProgress, useProgress } from '../../progress/store'
+import { recordPractice, refreshProgress, useProgress } from '../../progress/store'
 import { coverUri } from '../../lib/catalog'
 import { loadTracks, type SongSource } from '../../lib/songSource'
 import { TrackPills } from '../../orchestra/TrackPills'
@@ -37,6 +36,7 @@ import { songUrl } from '../../scoreshare/card'
 import { shareScore } from '../../scoreshare/share'
 import { SITE_URL } from '../../lib/config'
 import { BackButton } from '../../ui/BackButton'
+import { laneAlpha } from '../../instruments/common/stage'
 import { SongBackdrop } from '../../ui/SongBackdrop'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -118,7 +118,8 @@ export default function Game() {
     void loadBests().then(setBests)
   }, [id, source, subscribed])
 
-  useEffect(() => { if (user) listChallenges().then(setChallenges, () => {}) }, [user])
+  const loadChallenges = useCallback(() => { if (user) listChallenges().then(setChallenges, () => {}) }, [user])
+  useEffect(loadChallenges, [loadChallenges])
 
   useEffect(() => {
     setBoard(null)
@@ -272,12 +273,12 @@ export default function Game() {
         bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
     } else return
     track('game_end', { song: songKey(song.kind, song.id), detail: level, value: out.score })
-    if (user && startedAt.current && song.kind === 'sheet') sendPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
+    if (user && startedAt.current && song.kind === 'sheet') recordPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
     startedAt.current = 0
     out.newBest = out.score > 0 && await saveBest(bestKey, level, out.score, out.stars)
     const token = runToken.current
     runToken.current = null
-    if (user && token && data?.full && out.score > 0) submitScore(song, level, out.score, out.stars, token).then(setBoard, () => {})
+    if (user && token && data?.full && out.score > 0) submitScore(song, level, out.score, out.stars, token).then(b => { setBoard(b); loadChallenges() }, () => {})
     setResult(out)
     void loadBests().then(setBests)
   }, [song, bestKey, level, user, data])
@@ -560,8 +561,10 @@ export default function Game() {
   }
 
   const mult = multiplier(hud.combo)
+  const lanes = laneAlpha(prefs.backdrop)
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.highway }]}>
+      {backdrop}
       <View style={styles.hud}>
         <View style={styles.top}>
           {speedrun ? <View style={{ width: 44 }} /> : (
@@ -587,11 +590,11 @@ export default function Game() {
           <Text style={styles.small}>{speedrun ? '' : formatTime(end)}</Text>
         </View>
       </View>
-      <View style={styles.stage} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
+      <View style={[styles.stage, lanes < 1 && { backgroundColor: 'transparent' }]} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
         onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {stage.w > 0 && (
           <GameStage taps={shown} marks={marks} presses={presses} clock={clock} at={speedrun ? cursor : undefined} span={SPAN[level]}
-            width={stage.w} height={stage.h} />
+            width={stage.w} height={stage.h} alpha={lanes} />
         )}
         {phase === 'play' && (
           <View style={[styles.feedback, { top: stage.h * HIT_SHARE * 0.22 }]} pointerEvents="none">

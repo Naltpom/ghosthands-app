@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { getProgress, type Progress } from './api'
+import { getProgress, sendPractice, type Progress } from './api'
+import type { Practice } from './meter'
 
 let current: Progress | null = null
 const listeners = new Set<() => void>()
@@ -23,6 +24,14 @@ export function refreshProgress(): Promise<void> {
   const g = gen
   pending ??= getProgress().then(p => { if (g === gen) set(p) }, () => {}).finally(() => { if (g === gen) pending = null })
   return pending
+}
+/** Envoie une séance puis relit la progression : une lecture partie avant l'envoi rendrait la série d'avant. */
+export function recordPractice(p: Practice, sheetId?: number): void {
+  void sendPractice(p, sheetId)?.then(() => {
+    gen++
+    pending = null
+    void refreshProgress()
+  }, () => {})
 }
 export const patchProgress = (patch: Partial<Progress>) => { if (current) set({ ...current, ...patch }) }
 export const clearProgress = () => { gen++; pending = null; set(null) }
