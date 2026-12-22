@@ -42,7 +42,8 @@ class WeekWidget : GhostWidget() {
   override fun draw(context: Context, state: WidgetState) = RemoteViews(context.packageName, R.layout.gh_week).apply {
     val day = state.today()
     setTextViewText(R.id.gh_count, day?.title ?: context.getString(R.string.gh_week))
-    if (day != null) status(context, state, day)
+    status(context, state, day)
+    setViewVisibility(R.id.gh_status, if (day == null) View.GONE else View.VISIBLE)
     removeAllViews(R.id.gh_days)
     day?.week?.forEachIndexed { i, kind ->
       addView(R.id.gh_days, RemoteViews(context.packageName, R.layout.gh_day).apply {
