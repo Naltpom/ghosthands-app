@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useT } from '../lib/usePrefs'
+import { track } from '../telemetry'
 import { colors, fonts } from '../ui/theme'
 import { adsLib, type NativeAd } from './sdk'
 
@@ -7,6 +9,12 @@ import { adsLib, type NativeAd } from './sdk'
 export function FeedAd({ ad, width, height, topInset }: { ad: NativeAd; width: number; height: number; topInset: number }) {
   const { t } = useT()
   const lib = adsLib()
+  useEffect(() => {
+    if (!lib) return
+    const { CLICKED, IMPRESSION } = lib.NativeAdEventType
+    const subs = [IMPRESSION, CLICKED].map(type => ad.addAdEventListener(type, () => track('screen', { detail: `feed_ad_${type}` })))
+    return () => subs.forEach(s => s.remove())
+  }, [ad, lib])
   if (!lib) return <View style={{ width, height, backgroundColor: colors.bg }} />
   const { NativeAdView, NativeAsset, NativeAssetType, NativeMediaView } = lib
   return (
@@ -39,7 +47,7 @@ export function FeedAd({ ad, width, height, topInset }: { ad: NativeAd; width: n
 
 const styles = StyleSheet.create({
   page: { backgroundColor: colors.bg, paddingHorizontal: 20, paddingBottom: 32, gap: 20 },
-  media: { flex: 1, minHeight: 160, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.card },
+  media: { width: '100%', flex: 1, minHeight: 160, aspectRatio: undefined, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.card },
   text: { gap: 8 },
   tag: { alignSelf: 'flex-start', color: colors.bg, backgroundColor: colors.mute, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
   headline: { color: colors.strong, fontSize: 22, fontFamily: fonts.title },
