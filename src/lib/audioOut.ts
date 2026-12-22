@@ -37,6 +37,21 @@ export function closeGate(ctx: AudioContext, gate: GainNode): void {
   setTimeout(() => gate.disconnect(), 200)
 }
 
+/** Voix branchée sur la sortie, et l'instant où elle a fini de sonner. */
+export interface Sounding { gain: GainNode; end: number }
+
+/**
+ * Débranche les voix finies et rend celles qui sonnent encore. Un gain resté branché est recalculé à chaque bloc tant
+ * que le ramasse-miettes ne l'a pas libéré : sur un morceau dense, des centaines de notes finies saturent le fil audio.
+ */
+export function dropEnded<T extends Sounding>(voices: T[], now: number): T[] {
+  return voices.filter(v => {
+    if (v.end > now) return true
+    v.gain.disconnect()
+    return false
+  })
+}
+
 /** Une note programmée trop tard (fil JS bloqué, app en arrière-plan) est sautée plutôt que jouée en paquet. */
 export const LATE = 0.06
 
