@@ -18,35 +18,38 @@ export function FeedAd({ ad, width, height, topInset }: { ad: NativeAd; width: n
   if (!lib) return <View style={{ width, height, backgroundColor: colors.bg }} />
   const { NativeAdView, NativeAsset, NativeAssetType, NativeMediaView } = lib
   return (
-    <NativeAdView nativeAd={ad} style={[styles.page, { width, height, paddingTop: topInset + 64 }]}>
-      <NativeMediaView resizeMode="contain" style={styles.media} />
-      <View style={styles.text}>
-        <Text style={styles.tag}>{t('ads.sponsored')}</Text>
-        <NativeAsset assetType={NativeAssetType.HEADLINE}>
-          <Text style={styles.headline} numberOfLines={2}>{ad.headline}</Text>
-        </NativeAsset>
-        {!!ad.body && (
-          <NativeAsset assetType={NativeAssetType.BODY}>
-            <Text style={styles.body} numberOfLines={3}>{ad.body}</Text>
+    <View style={[styles.page, { width, height, paddingTop: topInset + 64 }]}>
+      <NativeAdView nativeAd={ad} style={styles.ad}>
+        <NativeMediaView resizeMode="contain" style={styles.media} />
+        <View style={styles.text}>
+          <Text style={styles.tag}>{t('ads.sponsored')}</Text>
+          <NativeAsset assetType={NativeAssetType.HEADLINE}>
+            <Text style={styles.headline} numberOfLines={2}>{ad.headline}</Text>
           </NativeAsset>
-        )}
-        {!!ad.advertiser && (
-          <NativeAsset assetType={NativeAssetType.ADVERTISER}>
-            <Text style={styles.advertiser}>{ad.advertiser}</Text>
-          </NativeAsset>
-        )}
-        {!!ad.callToAction && (
-          <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
-            <Text style={styles.cta}>{ad.callToAction}</Text>
-          </NativeAsset>
-        )}
-      </View>
-    </NativeAdView>
+          {!!ad.body && (
+            <NativeAsset assetType={NativeAssetType.BODY}>
+              <Text style={styles.body} numberOfLines={3}>{ad.body}</Text>
+            </NativeAsset>
+          )}
+          {!!ad.advertiser && (
+            <NativeAsset assetType={NativeAssetType.ADVERTISER}>
+              <Text style={styles.advertiser}>{ad.advertiser}</Text>
+            </NativeAsset>
+          )}
+          {!!ad.callToAction && (
+            <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
+              <Text style={styles.cta}>{ad.callToAction}</Text>
+            </NativeAsset>
+          )}
+        </View>
+      </NativeAdView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  page: { backgroundColor: colors.bg, paddingHorizontal: 20, paddingBottom: 32, gap: 20 },
+  page: { backgroundColor: colors.bg, paddingHorizontal: 20, paddingBottom: 32 },
+  ad: { flex: 1, gap: 20 },
   media: { width: '100%', flex: 1, minHeight: 160, aspectRatio: undefined, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.card },
   text: { gap: 8 },
   tag: { alignSelf: 'flex-start', color: colors.bg, backgroundColor: colors.mute, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
