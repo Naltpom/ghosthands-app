@@ -1,5 +1,5 @@
-import { router } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { useTodo } from '../../admin/AdminGate'
 import { Actions, AdminList, AdminScreen, adminStyles, Card, Failed, Segments, useAct, useAdminList, useDay } from '../../admin/ui'
@@ -11,6 +11,7 @@ import { authHeaders } from '../../lib/api'
 import { API_URL } from '../../lib/config'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
+import { KeyboardRoom } from '../../ui/KeyboardRoom'
 import { Tap } from '../../ui/Tap'
 import { colors } from '../../ui/theme'
 
@@ -88,10 +89,17 @@ export default function Feedbacks() {
   const [average, setAverage] = useState<Awaited<ReturnType<typeof ratingAverages>> | null>(null)
   const list = useAdminList(useCallback((offset: number) => listFeedback(status, offset), [status]))
   useEffect(() => { ratingAverages().then(setAverage, () => {}) }, [list.items])
+  const reload = useRef(() => {})
+  reload.current = () => { void list.refresh(); refresh() }
+  const opened = useRef(false)
+  useFocusEffect(useCallback(() => {
+    if (opened.current) reload.current()
+    opened.current = true
+  }, []))
   const score = (n?: number | null) => (n == null ? '–' : `${n}/5`)
 
   return (
-    <AdminScreen title={t('admin.feedback')}>
+    <KeyboardRoom><AdminScreen title={t('admin.feedback')}>
       <AdminList list={list} header={(
         <View style={styles.header}>
           <Segments value={status} options={STATUSES.map(key => ({ key, label: t(`admin.feedback.${key}`) }))} onChange={setStatus} />
@@ -103,7 +111,7 @@ export default function Feedbacks() {
         else list.drop(f.id)
         refresh()
       }} />} />
-    </AdminScreen>
+    </AdminScreen></KeyboardRoom>
   )
 }
 

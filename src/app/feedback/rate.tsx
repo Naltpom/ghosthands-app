@@ -6,6 +6,7 @@ import { QUESTIONS, type Scores } from '../../feedback/model'
 import { StarPicker, TextArea } from '../../feedback/ui'
 import { useT } from '../../lib/usePrefs'
 import { Button } from '../../ui/Button'
+import { KeyboardRoom } from '../../ui/KeyboardRoom'
 import { SheetScroll } from '../../ui/SheetPanel'
 import { SheetScreen } from '../../ui/SheetScreen'
 import { colors, fonts } from '../../ui/theme'
@@ -15,6 +16,7 @@ export default function Rate() {
   const { t } = useT()
   const [scores, setScores] = useState<Scores>({})
   const [detail, setDetail] = useState('')
+  const rated = Object.keys(scores).length > 0
   const [sent, setSent] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => { ratingSeen().catch(() => {}) }, [])
@@ -26,12 +28,12 @@ export default function Rate() {
   if (sent) return (
     <SheetScreen style={styles.thanks}>
       <Text style={styles.h1} accessibilityRole="header" accessibilityLiveRegion="polite">{t('feedback.thanks')}</Text>
-      <Text style={styles.sub}>{t('feedback.laterHint')}</Text>
+      <Text style={[styles.sub, styles.center]}>{t('feedback.laterHint')}</Text>
       <Button label={t('common.close')} style={{ alignSelf: 'stretch' }} onPress={() => router.back()} />
     </SheetScreen>
   )
   return (
-    <SheetScreen>
+    <KeyboardRoom><SheetScreen dirty={rated || !!detail.trim()}>
       <SheetScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={{ gap: 8 }}>
           <Text style={styles.h1} accessibilityRole="header">{t('feedback.rateTitle')}</Text>
@@ -42,11 +44,11 @@ export default function Rate() {
         ))}
         <TextArea label={t('feedback.detail')} value={detail} onChangeText={setDetail} />
         {failed && <Text style={styles.error} accessibilityRole="alert">{t('common.error')}</Text>}
-        <Button label={t('feedback.send')} disabled={!Object.keys(scores).length} onPress={() => send()} />
+        <Button label={t('feedback.send')} disabled={!rated} onPress={() => send()} />
         <Button kind="ghost" label={t('feedback.later')} onPress={() => router.back()} />
-        <Text style={[styles.sub, { textAlign: 'center' }]}>{t('feedback.laterHint')}</Text>
+        <Text style={[styles.sub, styles.center]}>{t('feedback.laterHint')}</Text>
       </SheetScroll>
-    </SheetScreen>
+    </SheetScreen></KeyboardRoom>
   )
 }
 
@@ -55,5 +57,6 @@ const styles = StyleSheet.create({
   thanks: { justifyContent: 'center', alignItems: 'center', gap: 16 },
   h1: { color: colors.strong, fontSize: 28, lineHeight: 32, fontFamily: fonts.title },
   sub: { color: colors.mute, fontSize: 15, lineHeight: 21 },
+  center: { textAlign: 'center' },
   error: { color: colors.danger, fontSize: 14 },
 })

@@ -8,6 +8,7 @@ import { LOCALES } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
 import { originScreen } from '../../telemetry/ScreenTracker'
 import { Button } from '../../ui/Button'
+import { KeyboardRoom } from '../../ui/KeyboardRoom'
 import { SheetScroll } from '../../ui/SheetPanel'
 import { SheetScreen } from '../../ui/SheetScreen'
 import { colors, fonts } from '../../ui/theme'
@@ -26,7 +27,8 @@ export default function FeedbackSheet() {
   useEffect(() => { void load() }, [load])
 
   const pick = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible })
     if (!r.canceled) setCapture(r.assets[0])
   }
   const send = async () => {
@@ -42,7 +44,7 @@ export default function FeedbackSheet() {
   }
 
   return (
-    <SheetScreen dirty={!!text.trim()}>
+    <KeyboardRoom><SheetScreen dirty={!!text.trim()}>
       <SheetScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={styles.h1} accessibilityRole="header">{t('feedback.title')}</Text>
         <View style={styles.kinds}>
@@ -62,7 +64,7 @@ export default function FeedbackSheet() {
         {mine.length > 0 && <Text style={styles.section} accessibilityRole="header">{t('feedback.mine')}</Text>}
         {mine.map(f => <Mine key={f.id} f={f} />)}
       </SheetScroll>
-    </SheetScreen>
+    </SheetScreen></KeyboardRoom>
   )
 }
 

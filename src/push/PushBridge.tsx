@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
+import { openAdmin } from '../admin/resume'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import { inboxChanged } from '../social/useInboxCount'
@@ -32,7 +33,8 @@ async function register(lang: string): Promise<void> {
 
 function open(response: Notifications.NotificationResponse | null): void {
   const url = routeOf(response?.notification.request.content.data)
-  if (url) router.push(url)
+  if (url === '/feedbacks') openAdmin(url)
+  else if (url) router.push(url)
 }
 
 /** Une fois connecté : demande la permission, envoie le jeton Expo (et la langue des textes) ; un tap ouvre l'écran visé,

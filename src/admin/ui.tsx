@@ -85,7 +85,7 @@ export function AdminList<T extends { id: number }>({ list, render, header, dens
   const { t } = useT()
   return (
     <FlatList data={list.items ?? []} keyExtractor={x => String(x.id)} renderItem={({ item }) => <>{render(item)}</>}
-      contentContainerStyle={[styles.list, dense && { gap: 6 }]} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.list, dense && { gap: 6 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.refresh()} tintColor={colors.mute} />}
       ListHeaderComponent={<>{header}{list.error && <Text style={styles.error} accessibilityLiveRegion="polite">{t('common.error')}</Text>}</>}
       ListEmptyComponent={list.items ? <Text style={styles.empty}>{t('admin.empty')}</Text> : list.error ? undefined : <ActivityIndicator color={colors.mute} />}

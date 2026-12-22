@@ -20,11 +20,12 @@ function AdminTabs() {
       tabBarActiveTintColor: colors.text,
       tabBarInactiveTintColor: colors.mute,
       tabBarLabelStyle: styles.label,
+      tabBarItemStyle: styles.item,
       tabBarBadgeStyle: styles.badge,
       tabBarStyle: [styles.bar, { height: 64 + insets.bottom, paddingBottom: 8 + insets.bottom }],
     }}>
-      <Tabs.Screen name="reports" options={{ title: t('admin.reports'), tabBarIcon: icon('flag'), tabBarBadge: badge(todo?.reports) }} />
-      <Tabs.Screen name="checks" options={{ title: t('admin.checks'), tabBarIcon: icon('check'),
+      <Tabs.Screen name="reports" options={{ title: t('admin.tab.reports'), tabBarIcon: icon('flag'), tabBarBadge: badge(todo?.reports) }} />
+      <Tabs.Screen name="checks" options={{ title: t('admin.tab.checks'), tabBarIcon: icon('check'),
         tabBarBadge: badge(todo ? todo.checks + todo.appeals : 0) }} />
       <Tabs.Screen name="feedbacks" options={{ title: t('admin.feedback'), tabBarIcon: icon('chat'), tabBarBadge: badge(todo?.feedback) }} />
       <Tabs.Screen name="activity" options={{ title: t('admin.activity'), tabBarIcon: icon('columns') }} />
@@ -42,6 +43,7 @@ export default function AdminLayout() {
 
 const styles = StyleSheet.create({
   bar: { backgroundColor: colors.bg, borderTopColor: colors.danger, borderTopWidth: 1, paddingTop: 8, elevation: 0 },
-  label: { fontSize: 11, fontWeight: '600' },
+  item: { padding: 0 },
+  label: { fontSize: 10, fontWeight: '600' },
   badge: { backgroundColor: colors.danger, color: colors.bg, fontSize: 11, fontWeight: '700' },
 })

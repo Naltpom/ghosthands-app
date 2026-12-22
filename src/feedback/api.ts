@@ -20,7 +20,7 @@ export interface Feedback {
 export const context = {
   platform: Platform.OS === 'ios' ? 'ios' : 'android',
   version: `${Application.nativeApplicationVersion ?? '0'}+${Application.nativeBuildVersion ?? '0'}`,
-  device: deviceName(Platform.OS, Platform.Version, Platform.constants),
+  device: deviceName(Platform.OS, Platform.Version, Platform.constants ?? {}),
 }
 
 export const myFeedback = () => call<{ items: Feedback[] }>(APP).then(d => d.items)
