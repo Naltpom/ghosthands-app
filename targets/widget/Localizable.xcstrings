@@ -1,0 +1,86 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Streak": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Série"
+          }
+        }
+      }
+    },
+    "Your day streak, and whether today is done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos jours d’affilée, et si aujourd’hui est fait."
+          }
+        }
+      }
+    },
+    "My week": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma semaine"
+          }
+        }
+      }
+    },
+    "Your week of practice, and your last song.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre semaine de pratique, et votre dernier morceau."
+          }
+        }
+      }
+    },
+    "Song of the day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceau du jour"
+          }
+        }
+      }
+    },
+    "A new song to play every day.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un nouveau morceau à jouer chaque jour."
+          }
+        }
+      }
+    },
+    "Open Ghost Hands to start your streak.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Ghost Hands pour lancer votre série."
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouer"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

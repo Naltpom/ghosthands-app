@@ -1,0 +1,22 @@
+<resources>
+  <bool name="gh_widgets">false</bool>
+  <dimen name="gh_radius">24dp</dimen>
+  <color name="gh_card">#161D30</color>
+  <color name="gh_highway">#0A0F1B</color>
+  <color name="gh_text">#EEF1F8</color>
+  <color name="gh_strong">#F8FAFC</color>
+  <color name="gh_mute">#A9B4CC</color>
+  <color name="gh_ink">#0D1220</color>
+  <color name="gh_streak">#FBBF24</color>
+  <color name="gh_frozen">#38BDF8</color>
+  <color name="gh_done">#6EE7B7</color>
+  <color name="gh_missed">#2A3550</color>
+  <string name="gh_streak">Streak</string>
+  <string name="gh_streak_about">Your day streak, and whether today is done.</string>
+  <string name="gh_song">Song of the day</string>
+  <string name="gh_song_about">A new song to play every day.</string>
+  <string name="gh_week">My week</string>
+  <string name="gh_week_about">Your week of practice, and your last song.</string>
+  <string name="gh_play">Play</string>
+  <string name="gh_start">Open Ghost Hands to start your streak.</string>
+</resources>

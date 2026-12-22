@@ -34,6 +34,13 @@
       "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "appleTeamId": "HRF57Z699R",
+      "entitlements": {
+        "keychain-access-groups": [
+          "$(AppIdentifierPrefix)fr.chapote.ghosthands",
+          "$(AppIdentifierPrefix)fr.chapote.ghosthands.widgets"
+        ]
       }
     },
     "plugins": [
@@ -112,7 +119,8 @@
             "./assets/fonts/BricolageGrotesque-Bold.ttf"
           ]
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": false

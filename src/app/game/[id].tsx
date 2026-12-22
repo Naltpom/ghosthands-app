@@ -8,7 +8,6 @@ import { AdOffer } from '../../ads/AdOffer'
 import { getAdState } from '../../ads/api'
 import { track } from '../../telemetry'
 import { songKey } from '../../telemetry/queue'
-import { sendPractice } from '../../progress/api'
 import { formatScore, type Board } from '../../game/board'
 import { loadBests, saveBest } from '../../game/bests'
 import { HIT_SHARE } from '../../game/draw'
@@ -23,7 +22,7 @@ import { INSTRUMENTS, isInstrument } from '../../instruments'
 import { createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
-import { refreshProgress, useProgress } from '../../progress/store'
+import { recordPractice, refreshProgress, useProgress } from '../../progress/store'
 import { coverUri } from '../../lib/catalog'
 import { loadTracks, type SongSource } from '../../lib/songSource'
 import { TrackPills } from '../../orchestra/TrackPills'
@@ -272,7 +271,7 @@ export default function Game() {
         bestCombo: g.bestCombo, mistakes: 0, dead: g.dead, newBest: false }
     } else return
     track('game_end', { song: songKey(song.kind, song.id), detail: level, value: out.score })
-    if (user && startedAt.current && song.kind === 'sheet') sendPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
+    if (user && startedAt.current && song.kind === 'sheet') recordPractice({ seconds: Math.round((Date.now() - startedAt.current) / 1000), tempo: 100, fullPass: false }, Number(id))
     startedAt.current = 0
     out.newBest = out.score > 0 && await saveBest(bestKey, level, out.score, out.stars)
     const token = runToken.current

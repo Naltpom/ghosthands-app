@@ -1,0 +1,8 @@
+{
+  "name": "home-widgets",
+  "version": "0.1.0",
+  "description": "Widgets de l'écran d'accueil de Ghost Hands : état écrit par l'app, lu par les widgets",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "private": true
+}
