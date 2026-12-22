@@ -18,6 +18,7 @@ import { referralEn, referralFr } from '../referral/strings.ts'
 import { hearEn, hearFr } from '../hear/strings.ts'
 import { pushEn, pushFr } from '../push/strings.ts'
 import { soundsEn, soundsFr } from '../sounds/strings.ts'
+import { widgetEn, widgetFr } from '../widget/strings.ts'
 import { socialEn, socialFr } from '../social/strings.ts'
 
 export type Lang = 'en' | 'fr'
@@ -517,7 +518,7 @@ const coreEn = {
   'share.remixPro': "Remix with Creator",
 }
 
-const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...homeEn, ...adminEn, ...libraryEn, ...orchestraEn, ...practiceEn, ...adsEn }
+const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...homeEn, ...adminEn, ...libraryEn, ...orchestraEn, ...practiceEn, ...adsEn, ...widgetEn }
 
 export type Key = keyof typeof en
 
@@ -1014,7 +1015,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'share.remixPro': "Remixer avec Créateur",
 }
 
-const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...homeFr, ...adminFr, ...libraryFr, ...orchestraFr, ...practiceFr, ...adsFr }
+const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...homeFr, ...adminFr, ...libraryFr, ...orchestraFr, ...practiceFr, ...adsFr, ...widgetFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }

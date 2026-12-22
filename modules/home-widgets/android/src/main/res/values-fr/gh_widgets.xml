@@ -1,0 +1,10 @@
+<resources>
+  <string name="gh_streak">Série</string>
+  <string name="gh_streak_about">Vos jours d’affilée, et si aujourd’hui est fait.</string>
+  <string name="gh_song">Morceau du jour</string>
+  <string name="gh_song_about">Un nouveau morceau à jouer chaque jour.</string>
+  <string name="gh_week">Ma semaine</string>
+  <string name="gh_week_about">Votre semaine de pratique, et votre dernier morceau.</string>
+  <string name="gh_play">Jouer</string>
+  <string name="gh_start">Ouvrez Ghost Hands pour lancer votre série.</string>
+</resources>

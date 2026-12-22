@@ -18,9 +18,13 @@ import { ScreenTracker } from '../telemetry/ScreenTracker'
 import { CrashScreen } from '../telemetry/CrashScreen'
 import { lockDefault } from '../lib/orientation'
 import { usePrefs } from '../lib/usePrefs'
+import { WidgetBridge } from '../widget/WidgetBridge'
 import '../ui/palette'
 
 export { CrashScreen as ErrorBoundary }
+
+/** Un lien ou un widget qui lance l'app sur un écran garde l'accueil derrière lui : Retour y ramène. */
+export const unstable_settings = { anchor: '(tabs)' }
 
 const SHEET = { presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } } as const
 
@@ -59,6 +63,7 @@ export default function RootLayout() {
         <SessionProvider>
           <StatusBar style="light" />
           <PushBridge />
+          <WidgetBridge />
           <RootStack />
           <AdminResume />
           <ScreenTracker />

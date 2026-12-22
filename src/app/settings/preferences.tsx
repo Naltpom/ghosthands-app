@@ -9,6 +9,7 @@ import { BackdropPicker } from '../../ui/BackdropPicker'
 import { Button } from '../../ui/Button'
 import { Group, listStyles as s, Row } from '../../ui/SettingsList'
 import { colors } from '../../ui/theme'
+import { WidgetRow } from '../../widget/WidgetRow'
 import { TopBar } from '../../ui/TopBar'
 
 const toggle = (value: boolean, onChange: (v: boolean) => void, label: string) => (
@@ -61,6 +62,7 @@ export default function Preferences() {
               </View>
             </View>
           ))}
+          <WidgetRow />
           <Row label={t('latency.title')} value={t('latency.row')} onPress={() => router.push('/settings/latency')}
             right={<Text style={s.rowValue}>{prefs.latencyMs ?? 0} ms</Text>} />
           <View style={[s.row, s.stack]}>

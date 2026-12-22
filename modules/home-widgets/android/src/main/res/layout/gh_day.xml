@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+  android:orientation="vertical" android:gravity="center">
+  <ImageView android:id="@+id/gh_dot" android:layout_width="24dp" android:layout_height="24dp" />
+  <TextView android:id="@+id/gh_letter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:includeFontPadding="false"
+    android:textColor="@color/gh_mute" android:textSize="11sp" />
+</LinearLayout>

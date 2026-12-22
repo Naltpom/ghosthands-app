@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background"
+  android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"
+  android:background="@drawable/gh_card" android:clipToOutline="true">
+  <ImageView android:id="@+id/gh_cover" android:layout_width="0dp" android:layout_weight="46" android:layout_height="match_parent"
+    android:background="@color/gh_highway" android:scaleType="centerCrop" android:src="@drawable/gh_notes" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="0dp" android:layout_weight="54" android:layout_height="match_parent" android:orientation="vertical"
+    android:paddingHorizontal="14dp" android:paddingVertical="12dp">
+    <TextView android:id="@+id/gh_kicker" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="@color/gh_mute"
+      android:textSize="12sp" android:text="@string/gh_song" />
+    <TextView android:id="@+id/gh_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+      android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:fontFamily="@font/gh_title"
+      android:textColor="@color/gh_strong" android:textSize="17sp" android:text="Ghost Hands" />
+    <TextView android:id="@+id/gh_subtitle" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+      android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end" android:textColor="@color/gh_mute" android:textSize="13sp" />
+    <TextView android:id="@+id/gh_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="40dp" android:paddingHorizontal="20dp" android:gravity="center"
+      android:maxLines="1" android:background="@drawable/gh_button" android:textColor="@color/gh_ink" android:textStyle="bold"
+      android:textSize="15sp" android:text="@string/gh_play" />
+  </LinearLayout>
+</LinearLayout>

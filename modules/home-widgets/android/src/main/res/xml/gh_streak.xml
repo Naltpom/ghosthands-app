@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:minWidth="110dp" android:minHeight="110dp"
+  android:targetCellWidth="2" android:targetCellHeight="2"
+  android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+  android:updatePeriodMillis="3600000"
+  android:description="@string/gh_streak_about"
+  android:initialLayout="@layout/gh_streak" android:previewLayout="@layout/gh_streak" />
