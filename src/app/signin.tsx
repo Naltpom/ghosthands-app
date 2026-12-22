@@ -4,7 +4,7 @@ import { StyleSheet, Text } from 'react-native'
 import { Tap } from '../ui/Tap'
 import { SheetScroll } from '../ui/SheetPanel'
 import { ApiError, type User } from '../lib/api'
-import { emailSignIn, finishEmail, forgotPassword, resendSignupCode, resetPassword, signUp, verifySignup } from '../lib/email'
+import { emailSignIn, finishEmail, forgotPassword, resendSignupCode, resetPassword, signUp, unverifiedToken, verifySignup } from '../lib/email'
 import { emailError, emailOk, PASSWORD_MIN } from '../lib/emailForm'
 import type { Key } from '../lib/i18n'
 import type { SecondFactor } from '../lib/twofa'
@@ -65,7 +65,16 @@ export default function EmailSignIn() {
   const strong = password.length >= PASSWORD_MIN
   const actions: Record<Step, { ready: boolean; label: Key; submit: () => Promise<void> }> = {
     signIn: { ready: emailOk(mail) && !!password, label: 'email.signIn',
-      submit: async () => finish(await emailSignIn(mail, password)) },
+      submit: async () => {
+        try {
+          finish(await emailSignIn(mail, password))
+        } catch (e) {
+          const proof = unverifiedToken(e)
+          if (!proof) throw e
+          setToken(proof)
+          goTo('verify')
+        }
+      } },
     signUp: { ready: !!name.trim() && emailOk(mail) && strong, label: 'email.create',
       submit: async () => { setToken(await signUp(name.trim(), mail, password, Date.now() - openedAt.current)); goTo('verify') } },
     verify: { ready: !!digits, label: 'email.confirm',

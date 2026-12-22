@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { plansFrom, plansFromIOS, type StoreOffer } from './plans.ts'
+import { needsConfirm, plansFrom, plansFromIOS, type StoreOffer } from './plans.ts'
 
 const phase = (formattedPrice: string, priceAmountMicros: string, billingPeriod: string) => ({ formattedPrice, priceAmountMicros, billingPeriod })
 const monthly: StoreOffer = { basePlanIdAndroid: 'monthly', offerTokenAndroid: 'm', displayPrice: '4,99 €', pricingPhasesAndroid: { pricingPhaseList: [phase('4,99 €', '4990000', 'P1M')] } }
@@ -57,4 +57,11 @@ test('App Store: the personal offer is the promotional offer of the same name', 
   assert.deepEqual(plansFromIOS([product], undefined, 'winback').map(p => p.offerId), [null])
   const [plan] = plansFromIOS([product], undefined, 'downgrade')
   assert.deepEqual([plan.trial, plan.intro, plan.offerId], [null, '4,99 €/month for 3 months', 'downgrade'])
+})
+
+test('only a paid, unconfirmed Google purchase is confirmed again', () => {
+  assert.ok(needsConfirm({ purchaseState: 'purchased', isAcknowledgedAndroid: false }))
+  assert.ok(!needsConfirm({ purchaseState: 'purchased', isAcknowledgedAndroid: true }))
+  assert.ok(!needsConfirm({ purchaseState: 'pending', isAcknowledgedAndroid: false }))
+  assert.ok(!needsConfirm({ purchaseState: 'purchased', isAcknowledgedAndroid: null }))
 })

@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Platform } from 'react-native'
-import { publicCall, saveSession, type User } from './api'
+import { ApiError, publicCall, saveSession, type User } from './api'
 import { secondFactorOf, type SecondFactor } from './twofa'
 
 type Session = { refresh_token: string; access_token: string; expires_in: number; user: User }
@@ -20,6 +20,10 @@ async function open(path: string, body: Record<string, unknown>): Promise<User |
 
 const post = <T>(path: string, body: Record<string, unknown>) =>
   publicCall<T>(path, { method: 'POST', body: JSON.stringify(body) })
+
+/** Adresse jamais prouvée : le jeton à rendre avec le code que l'API vient d'envoyer (verifySignup). */
+export const unverifiedToken = (e: unknown): string | null =>
+  e instanceof ApiError && e.message === 'email_unverified' && typeof e.body.token === 'string' ? e.body.token : null
 
 export const emailSignIn = (email: string, password: string) => open('/api/music/app/login', { email, password })
 

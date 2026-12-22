@@ -1,12 +1,12 @@
 import {
-  endConnection, fetchProducts, finishTransaction, getAvailablePurchases, initConnection, purchaseErrorListener,
-  purchaseUpdatedListener, requestPurchase, type Purchase,
+  endConnection, fetchProducts, finishTransaction, getAvailablePurchases, getPendingTransactionsIOS, initConnection,
+  purchaseErrorListener, purchaseUpdatedListener, requestPurchase, type Purchase,
 } from 'expo-iap'
 import { Platform } from 'react-native'
 import { call, type Entitlement } from './api'
 import { IOS_PRODUCTS, PRODUCTS } from './config'
 import type { Translate } from './i18n'
-import { plansFrom, plansFromIOS, type OfferKind, type Plan, type StoreOffer, type StoreProductIOS } from './plans'
+import { needsConfirm, plansFrom, plansFromIOS, type OfferKind, type Plan, type StoreOffer, type StoreProductIOS } from './plans'
 import { track } from '../telemetry'
 
 export type Tier = keyof typeof PRODUCTS
@@ -34,6 +34,8 @@ export async function loadPlans(t: Translate, offer: { kind: OfferKind; tier: Ti
   }
   return { player: of(PRODUCTS.player, 'player'), creator: of(PRODUCTS.creator, 'creator') }
 }
+
+let buying = false
 
 async function confirm(purchase: Purchase): Promise<Entitlement> {
   const token = purchase.purchaseToken
@@ -68,6 +70,11 @@ interface SignedOfferIOS { identifier: string; keyIdentifier: string; nonce: str
  * l'API, qui vérifie qu'elle est en cours pour ce compte. L'achat App Store porte
  * l'`appAccountToken` du compte, qui le lie à ce compte. */
 export async function buy(plan: TierPlan): Promise<Entitlement> {
+  buying = true
+  try { return await purchase(plan) } finally { buying = false }
+}
+
+async function purchase(plan: TierPlan): Promise<Entitlement> {
   const old = IOS ? null : await replaced(plan.productId)
   const appAccountToken = IOS ? (await call<{ apple_account_token: string }>('/api/music/app/me')).apple_account_token : null
   const withOffer = IOS && plan.offerId
@@ -105,6 +112,25 @@ export async function restore(): Promise<Entitlement | null> {
   let last: Entitlement | null = null
   for (const p of purchases ?? []) if (IDS.includes(p.productId)) last = await confirm(p)
   return last
+}
+
+/** Achats payés que l'API n'a pas confirmés (paiement validé en différé, app fermée ou réseau coupé pendant l'achat) :
+ * sans cela, Google les rembourse au bout de trois jours. Vrai si l'abonnement est à relire. */
+export async function confirmPending(): Promise<boolean> {
+  if (buying) return false
+  const release = holdStore()
+  try {
+    await initConnection()
+    const all: Purchase[] = IOS ? await getPendingTransactionsIOS() as Purchase[]
+      : ((await getAvailablePurchases()) ?? []).filter(needsConfirm)
+    const mine = all.filter(p => IDS.includes(p.productId))
+    let done = false
+    for (const p of mine) {
+      if (buying) break
+      done = await confirm(p).then(() => true, () => done)
+    }
+    return done
+  } finally { release() }
 }
 
 let holders = 0
