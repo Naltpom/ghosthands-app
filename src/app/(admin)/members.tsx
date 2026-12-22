@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSeenLabel } from '../../admin/ActivityLines'
-import { appActivity, displayName, isOnline, PLATFORM_NAMES, seen } from '../../admin/activity'
+import { appActivity, appVersion, displayName, isOnline, PLATFORM_NAMES, seen } from '../../admin/activity'
 import { getMembers, type Member } from '../../admin/api'
 import { matches, type MemberFilter } from '../../admin/insights'
 import { usePlanLabel } from '../../admin/MemberActions'
@@ -28,7 +28,7 @@ function useRow() {
     const app = appActivity(m.activity)
     const s = app && seen(app.last_seen_at, now)
     const badge = !app || !s ? { label: t('admin.neverApp'), bg: colors.line, fg: colors.mute }
-      : { label: `${PLATFORM_NAMES[app.platform] ?? app.platform} · ${label(s)}`,
+      : { label: `${PLATFORM_NAMES[app.platform] ?? app.platform} ${appVersion(m.app_versions?.[app.platform]) ?? t('admin.versionUnknown')} · ${label(s)}`,
         ...(s.kind === 'online' ? { bg: colors.free, fg: colors.bg }
           : s.kind === 'minutes' || s.kind === 'hours' ? { bg: colors.accent, fg: colors.bg } : { bg: '#1E3A52', fg: '#BAE6FD' }) }
     const tag = m.status === 'blocked' ? { label: t('admin.blocked'), bg: colors.danger, fg: colors.bg }

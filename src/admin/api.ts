@@ -49,7 +49,7 @@ export interface Member {
   id: number; email: string; name: string; handle: string | null; created_at: string | null; last_login: string | null
   status: 'active' | 'blocked'; role: 'member' | 'admin'; owner: boolean; orders: number
   gift: { plan: GiftPlan; ends_at: string | null } | null
-  signup_app: string | null; activity: Activity[]; beta: boolean
+  signup_app: string | null; activity: Activity[]; beta: boolean; app_versions: Record<string, string>
 }
 export const getMembers = (q: string) =>
   call<{ total: number; items: Member[] }>(`/api/music/admin/members${q ? `?q=${encodeURIComponent(q)}` : ''}`)
