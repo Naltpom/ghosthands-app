@@ -21,6 +21,9 @@ export function takeMoment(id: number | undefined): boolean {
   return true
 }
 
+/** Un moment fort s'est affiché depuis le lancement. */
+export const momentShown = () => lastShown !== undefined
+
 export const weekday = (iso: string, lang: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(lang, { weekday: 'narrow' })
 
 export function newest<T extends { id: number }>(items: T[], n: number): T[] {

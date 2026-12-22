@@ -2,6 +2,7 @@ import * as Application from 'expo-application'
 import { useEffect, useState } from 'react'
 import { Linking, Modal, Platform, StyleSheet, Text, View } from 'react-native'
 import { call } from '../lib/api'
+import { launchChecked } from '../lib/launch'
 import { useT } from '../lib/usePrefs'
 import { Button } from '../ui/Button'
 import { colors, fonts } from '../ui/theme'
@@ -24,7 +25,8 @@ export function StoreUpdate() {
 
   useEffect(() => {
     call<Releases>('/api/music/app/release')
-      .then(r => { if (isOutdated(Application.nativeBuildVersion, STORE, r)) setShow(true) }, () => {})
+      .then(r => isOutdated(Application.nativeBuildVersion, STORE, r), () => false)
+      .then(outdated => { setShow(outdated); launchChecked('store', outdated) })
   }, [])
 
   return (

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dayState, minutesLeft, newest, takeMoment } from './logic.ts'
+import { dayState, minutesLeft, momentShown, newest, takeMoment } from './logic.ts'
 
 test('dayState : joué, gelé, aujourd’hui, manqué', () => {
   const p = { streak_seconds: 60, frozen: ['2026-12-18'] }
@@ -18,8 +18,10 @@ test('minutesLeft arrondit à la minute supérieure', () => {
 
 test('takeMoment ne montre un moment qu’une fois', () => {
   assert.equal(takeMoment(undefined), false)
+  assert.equal(momentShown(), false)
   assert.equal(takeMoment(7), true)
   assert.equal(takeMoment(7), false)
+  assert.equal(momentShown(), true)
 })
 
 test('newest garde les plus récents', () => {

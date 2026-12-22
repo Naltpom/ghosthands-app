@@ -181,6 +181,7 @@ export const adminEn = {
   'admin.screen.send': 'Send',
   'admin.screen.invite': 'Invite',
   'admin.screen.shared': 'Shared song',
+  'admin.screen.feedback': 'Feedback',
 }
 
 export const adminFr: Record<keyof typeof adminEn, string> = {
@@ -366,4 +367,5 @@ export const adminFr: Record<keyof typeof adminEn, string> = {
   'admin.screen.send': 'Envoi',
   'admin.screen.invite': 'Invitation',
   'admin.screen.shared': 'Morceau partagé',
+  'admin.screen.feedback': 'Avis',
 }

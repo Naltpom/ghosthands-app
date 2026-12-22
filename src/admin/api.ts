@@ -11,7 +11,7 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 
 export interface Page<T> { items: T[]; next_offset: number | null }
 
-export interface Todo { reports: number; checks: number; appeals: number; beta: number }
+export interface Todo { reports: number; checks: number; appeals: number; beta: number; feedback: number }
 export const getTodo = () => call<Todo>('/api/music/app/admin/todo')
 export const unlock = (code: string, kind: 'totp' | 'recovery') =>
   send<void>('POST', '/api/music/app/admin/unlock', { code, kind })

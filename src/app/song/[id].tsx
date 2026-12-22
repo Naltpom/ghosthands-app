@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { FavoriteButton } from '../../favorites/FavoriteButton'
 import { BoardLink, GameButton, openGame } from '../../game/Promote'
+import { SongFeedback } from '../../feedback/ui'
 import { AdOffer } from '../../ads/AdOffer'
 import { fetchNotes, refetchNotes } from '../../lib/catalog'
 import { notesCover } from '../../lib/cover'
@@ -143,6 +144,7 @@ export default function Song() {
             )}
             <BoardLink song={song} title={data.title} />
             {!!data.piece_slug && <Versions piece={data.piece_slug} />}
+            <SongFeedback song={`s${data.id}`} />
           </ScrollView>
           <View style={{ gap: 10 }}>
             {!data.full && (

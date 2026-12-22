@@ -26,6 +26,7 @@ function AdminTabs() {
       <Tabs.Screen name="reports" options={{ title: t('admin.reports'), tabBarIcon: icon('flag'), tabBarBadge: badge(todo?.reports) }} />
       <Tabs.Screen name="checks" options={{ title: t('admin.checks'), tabBarIcon: icon('check'),
         tabBarBadge: badge(todo ? todo.checks + todo.appeals : 0) }} />
+      <Tabs.Screen name="feedbacks" options={{ title: t('admin.feedback'), tabBarIcon: icon('chat'), tabBarBadge: badge(todo?.feedback) }} />
       <Tabs.Screen name="activity" options={{ title: t('admin.activity'), tabBarIcon: icon('columns') }} />
       <Tabs.Screen name="members" options={{ title: t('admin.members'), tabBarIcon: icon('users') }} />
       <Tabs.Screen name="beta" options={{ title: t('admin.beta'), tabBarIcon: icon('bolt'), tabBarBadge: badge(todo?.beta) }} />
