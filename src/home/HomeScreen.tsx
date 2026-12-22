@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { pickInOrder } from '../favorites/model'
-import { loadFavorites } from '../favorites/store'
+import { loadFavorites, useFavoriteIds } from '../favorites/store'
 import { ChallengesList } from '../game/ChallengesList'
 import { INSTRUMENTS, isInstrument } from '../instruments'
 import { coverUri, fetchCatalog, type SheetSummary } from '../lib/catalog'
@@ -13,6 +13,7 @@ import { imageUri } from '../listen/Cover'
 import { useStopOnBlur } from '../listen/store'
 import { refreshProgress, useProgress } from '../progress/store'
 import { hallOfFame, listPosts } from '../social/api'
+import { useLivePosts } from '../social/live'
 import type { Post } from '../social/types'
 import { MessagesButton } from '../ui/MessagesButton'
 import { ScreenTitle } from '../ui/ScreenTitle'
@@ -23,8 +24,9 @@ import { Shelf, thumb, type ShelfItem } from './Shelf'
 import { TodayCard } from './TodayCard'
 
 const SHELF = 8
+const NONE: Post[] = []
 
-interface Feed { catalog: SheetSummary[]; day: Post | null; saved: number[]; failed: boolean }
+interface Feed { catalog: SheetSummary[]; day: Post | null; failed: boolean }
 
 const sheetItem = (s: SheetSummary, sub: string): ShelfItem =>
   ({ key: `s${s.id}`, title: s.title, sub, href: `/song/${s.id}`, thumb: thumb(s.id, s.instrument) })
@@ -38,23 +40,24 @@ export function HomeScreen() {
   const prefs = usePrefs()
   const progress = useProgress()
   const [feed, setFeed] = useState<Feed | null>(null)
-  const [posts, setPosts] = useState<Post[]>([])
+  const [recentPosts, setPosts] = useState<Post[]>(NONE)
+  const posts = useLivePosts(recentPosts)
+  const { sheet: saved } = useFavoriteIds()
   const [refreshing, setRefreshing] = useState(false)
   useStopOnBlur()
   const instrument = isInstrument(prefs.instrument) ? prefs.instrument : 'batterie'
 
   const load = useCallback(async () => {
-    const [catalog, hall, fav] = await Promise.allSettled([
+    const [catalog, hall] = await Promise.allSettled([
       fetchCatalog(), hallOfFame(0), user ? loadFavorites() : Promise.resolve(null),
     ])
     const ok = <T,>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value : null)
-    setFeed({ catalog: ok(catalog) ?? [], day: ok(hall)?.items[0] ?? null, saved: ok(fav)?.sheets ?? [],
-      failed: catalog.status === 'rejected' })
+    setFeed({ catalog: ok(catalog) ?? [], day: ok(hall)?.items[0] ?? null, failed: catalog.status === 'rejected' })
   }, [user])
   const loadPosts = useCallback(() => listPosts({ sort: 'new', instrument }).then(r => setPosts(r.items.slice(0, SHELF)), () => {}),
     [instrument])
-  useEffect(() => { void load() }, [load])
-  useEffect(() => { void loadPosts() }, [loadPosts])
+  useFocusEffect(useCallback(() => { void load() }, [load]))
+  useFocusEffect(useCallback(() => { void loadPosts() }, [loadPosts]))
   useFocusEffect(useCallback(() => { if (user) void refreshProgress() }, [user]))
 
   const moment = progress?.moment
@@ -70,10 +73,10 @@ export function HomeScreen() {
         return s ? [sheetItem(s, `${label(s)} · ${p.best_tempo} %`)] : []
       }),
       fresh: newest(catalog.filter(s => s.instrument === instrument), SHELF).map(s => sheetItem(s, s.composer ?? label(s))),
-      saved: pickInOrder(feed?.saved ?? [], catalog).slice(0, SHELF).map(s => sheetItem(s, label(s))),
+      saved: pickInOrder([...saved], catalog).slice(0, SHELF).map(s => sheetItem(s, label(s))),
       posts: posts.map(postItem),
     }
-  }, [feed, progress?.songs, posts, instrument, label])
+  }, [feed, saved, progress?.songs, posts, instrument, label])
   const day = feed?.day
   const gift = feed?.catalog.find(s => s.free_today)
 

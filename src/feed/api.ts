@@ -1,4 +1,5 @@
 import { call } from '../lib/api.ts'
+import { seenCards } from '../social/live.ts'
 import type { Comment } from '../social/types.ts'
 import { feedQuery } from './logic.ts'
 import type { FeedAction, FeedCard, FeedPage, FeedTab, Liker } from './types.ts'
@@ -6,7 +7,7 @@ import type { FeedAction, FeedCard, FeedPage, FeedTab, Liker } from './types.ts'
 const APP = '/api/music/app'
 
 export const getFeed = (tab: FeedTab, loaded: FeedCard[], installId: string, instruments: string[], level?: number | null) =>
-  call<FeedPage>(`${APP}/feed?${feedQuery(tab, loaded, installId, instruments, level)}`)
+  call<FeedPage>(`${APP}/feed?${feedQuery(tab, loaded, installId, instruments, level)}`).then(page => { seenCards(page.items); return page })
 
 export const sendEvents = (installId: string, events: { item: string; action: FeedAction; ms: number }[]) =>
   call<void>(`${APP}/feed/events`, { method: 'POST', body: JSON.stringify({ install_id: installId, events }) })

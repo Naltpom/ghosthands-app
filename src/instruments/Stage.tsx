@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { VisualStyle } from '../lib/prefs'
 import type { SheetNotes } from '../lib/practice'
+import { usePalette } from '../ui/palette'
 import type { Note } from './common/notes'
 import type { Clock, Hold } from './common/useSongNow'
 import { guitarSpec } from './guitar/model'
@@ -29,8 +30,9 @@ interface Props {
 
 /** Vue de jeu d'un instrument à hauteur : clavier pour le piano, manche pour la guitare et le violon. */
 export function PitchedStage({ instrument, data, notes, ...rest }: Props) {
+  const palette = usePalette()
   const camera = useMemo(() => (instrument === 'piano' ? cameraTrack(notes, data.duration) : []), [instrument, notes, data.duration])
-  const spec = useMemo(() => (instrument === 'guitare' ? guitarSpec(notes) : violinSpec(notes)), [instrument, notes])
+  const spec = useMemo(() => (instrument === 'guitare' ? { ...guitarSpec(notes), colors: palette.guitar } : { ...violinSpec(notes), colors: palette.violin }), [instrument, notes, palette])
   const parts = useMemo(() => PITCHED[instrument].parts.map(p => p.id), [instrument])
   if (instrument === 'piano') return <PianoStage notes={notes} camera={camera} {...rest} />
   const hands = Array.isArray(data.hands) ? (data.hands as [number, number][]) : undefined

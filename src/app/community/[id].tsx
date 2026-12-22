@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { FavoriteButton } from '../../favorites/FavoriteButton'
 import { useT } from '../../lib/usePrefs'
 import { getPost } from '../../social/api'
+import { useLive } from '../../social/live'
+import { livePost } from '../../social/liveModel'
 import type { Post } from '../../social/types'
 import { Comments } from '../../social/ui/Comments'
 import { openMoreMenu } from '../../social/ui/more'
@@ -28,7 +30,9 @@ const APP_ICONS = new Set(['instagram', 'youtube', 'tiktok'])
 export default function CommunitySong() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { t } = useT()
-  const [post, setPost] = useState<Post | null>(null)
+  const [loaded, setPost] = useState<Post | null>(null)
+  const live = useLive()
+  const post = loaded && livePost(loaded, live)
   const [gone, setGone] = useState(false)
   useStopOnBlur()
 
@@ -93,13 +97,13 @@ export default function CommunitySong() {
         </Pressable>
       )}
       <View style={styles.row}>
-        <VoteButton groove={post} large onChange={g => setPost({ ...post, votes: g.votes, voted: g.voted })} />
+        <VoteButton groove={post} large />
         <Button label={t('social.sendToFriend')} kind="chip" icon={<Icon name="send" size={16} color={colors.text} />}
           onPress={() => router.push({ pathname: '/send/[id]', params: { id: String(post.id) } })} />
       </View>
       {post.playable && <BoardLink song={{ kind: 'post', id: post.id }} title={post.title} />}
       {post.mine && <PostStats id={post.id} />}
-      <Comments postId={post.id} onCount={d => setPost(p => (p ? { ...p, comments: p.comments + d } : p))} />
+      <Comments postId={post.id} />
     </GrooveDetail>
   )
 }

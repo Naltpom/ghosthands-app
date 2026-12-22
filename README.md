@@ -69,8 +69,14 @@ morceaux) si la version en cours (`ONBOARDING_VERSION`) n'a été vue ni par le 
 sur l'API) ; sans compte, la version vue est gardée sur le téléphone. Monter la version remontre
 l'accueil à tous.
 
-Accessibilité et confort (Réglages) : couleurs pour daltoniens (`src/lib/palettes.ts`, palette d'Okabe et Ito appliquée
-sur place par `src/ui/palette.ts` aux couloirs du jeu, membres, mains et cordes) ; décompte d'une mesure avant le
+Tout changement se voit aussitôt sur l'écran ouvert et sur les autres : likes, commentaires, amis, blocages et @pseudo
+passent par `src/social/live.ts` (les fonctions de `src/social/api.ts` le tiennent à jour, les listes le lisent avec
+`useLivePosts`), les favoris par `src/favorites/store.ts`, les compositions par `src/lib/mySongs.ts`, la série par
+`src/progress/store.ts`. Une couleur ou un réglage lu par un dessin du fil de l'interface lui est passé en paramètre,
+jamais par un tableau modifié sur place.
+
+Accessibilité et confort (Réglages) : couleurs pour daltoniens (`src/lib/palettes.ts`, palette d'Okabe et Ito que
+`usePalette` de `src/ui/palette.ts` donne aux couloirs du jeu, membres, mains et cordes) ; décompte d'une mesure avant le
 départ du lecteur (`src/lib/countin.ts`, pas aux boucles ni aux déplacements) ; une tablette Android (plus petit côté
 ≥ 600 dp, `src/lib/orientation.ts`) tourne librement, un téléphone reste en portrait hors du plein écran.
 

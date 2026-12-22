@@ -9,6 +9,7 @@ import { useT } from '../../lib/usePrefs'
 import { handleSocialError } from '../../social/act'
 import { answerRequest, conversation, sendMessage } from '../../social/api'
 import type { Conversation, Message } from '../../social/types'
+import { useArrived } from '../../social/useInboxCount'
 import { openMoreMenu } from '../../social/ui/more'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
@@ -22,14 +23,19 @@ export default function Chat() {
   const { t } = useT()
   const { user, signIn } = useSession()
   const [conv, setConv] = useState<Conversation | null>(null)
+  const arrived = useArrived()
   const [text, setText] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(() => conversation(handle).then(setConv, () => router.back()), [handle])
+  const load = useCallback(() => conversation(handle).then(d => setConv(c => {
+    const oldest = d.messages.at(-1)?.id
+    const older = c && oldest !== undefined ? c.messages.filter(m => m.id < oldest) : []
+    return older.length ? { ...d, messages: [...d.messages, ...older], next_before: c!.next_before } : d
+  }), () => router.back()), [handle])
   useEffect(() => {
     void (async () => { if (!user && !(await signIn())) { router.back(); return } await load() })()
-  }, [user, signIn, load])
+  }, [user, signIn, load, arrived])
 
   const older = async () => {
     if (!conv?.next_before) return

@@ -2,8 +2,11 @@ import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState, type ReactElement } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text } from 'react-native'
 import { colors } from '../../ui/theme'
+import { useLivePosts } from '../live'
 import type { Page, Post } from '../types'
 import { PostRow } from './PostRow'
+
+const NONE: Post[] = []
 
 interface Props {
   load: (offset: number) => Promise<Page<Post>>
@@ -35,10 +38,10 @@ export function PostFeed({ load, empty, error, header }: Props) {
 
   useFocusEffect(useCallback(() => { void fetchPage(0) }, [fetchPage]))
 
-  const update = (id: number, patch: Partial<Post>) => setItems(list => list?.map(x => (x.id === id ? { ...x, ...patch } : x)) ?? null)
+  const shown = useLivePosts(items ?? NONE)
 
   return (
-    <FlatList data={items ?? []} keyExtractor={p => String(p.id)} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}
+    <FlatList data={shown} keyExtractor={p => String(p.id)} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
         onRefresh={async () => { setRefreshing(true); await fetchPage(0); setRefreshing(false) }} />}
       onEndReachedThreshold={0.4} onEndReached={() => { if (next !== null) void fetchPage(next) }}
@@ -46,7 +49,7 @@ export function PostFeed({ load, empty, error, header }: Props) {
       ListEmptyComponent={items ? <Text style={styles.empty}>{failed ? error : empty}</Text>
         : <ActivityIndicator color={colors.accent} style={{ marginTop: 32 }} />}
       ListFooterComponent={next !== null && items?.length ? <ActivityIndicator color={colors.accent} style={{ marginVertical: 16 }} /> : undefined}
-      renderItem={({ item }) => <PostRow post={item} onChange={p => update(item.id, p)} />} />
+      renderItem={({ item }) => <PostRow post={item} />} />
   )
 }
 

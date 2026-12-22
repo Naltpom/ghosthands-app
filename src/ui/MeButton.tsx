@@ -4,6 +4,7 @@ import { useSession } from '../lib/session'
 import { RING_COLORS } from '../progress/rings'
 import { useProgress } from '../progress/store'
 import { useT } from '../lib/usePrefs'
+import { useMyProfile } from '../social/live'
 import { Icon } from './Icon'
 import { colors, fonts } from './theme'
 
@@ -11,8 +12,9 @@ import { colors, fonts } from './theme'
 export function MeButton() {
   const { t } = useT()
   const { user, admin } = useSession()
+  const profile = useMyProfile()
   const ring = useProgress()?.ring
-  const initial = (user?.name ?? user?.email ?? '').trim().slice(0, 1).toUpperCase()
+  const initial = (user ? profile?.handle ?? user.name ?? user.email ?? '' : '').trim().slice(0, 1).toUpperCase()
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t(user ? 'tabs.me' : 'tabs.join')} hitSlop={6}
       onPress={() => router.push(user ? '/me' : '/welcome')} onLongPress={admin ? () => router.push('/(admin)/reports') : undefined}

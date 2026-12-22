@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -37,6 +37,10 @@ export function AdminScreen({ title, children, left, right }: { title: string; c
   )
 }
 
+let edits = 0
+/** Une fiche membre a changé : la liste d'où l'on vient se relit au retour. */
+export const memberEdited = () => { edits++ }
+
 /** Liste paginée d'une file admin ; une action réussie retire l'élément traité. Seule la dernière demande compte (recherche,
  * filtre changés en route) ; la page suivante tient compte des éléments déjà retirés de la file. */
 export function useAdminList<T extends { id: number }>(load: (offset: number) => Promise<Page<T>>) {
@@ -63,6 +67,12 @@ export function useAdminList<T extends { id: number }>(load: (offset: number) =>
 
   const refresh = useCallback(async () => { setRefreshing(true); await fetchFrom(0); setRefreshing(false) }, [fetchFrom])
   useEffect(() => { setItems(null); void fetchFrom(0) }, [fetchFrom])
+  const seenEdits = useRef(edits)
+  useFocusEffect(useCallback(() => {
+    if (seenEdits.current === edits) return
+    seenEdits.current = edits
+    void fetchFrom(0)
+  }, [fetchFrom]))
 
   const drop = (id: number) => { dropped.current += 1; setItems(prev => prev && prev.filter(x => x.id !== id)) }
   const replace = (item: T) => setItems(prev => prev && prev.map(x => (x.id === item.id ? item : x)))

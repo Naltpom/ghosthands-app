@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { AppState, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useT } from '../../lib/usePrefs'
 import { getKinds, KINDS, setKind, type Kind, type Kinds } from '../../push/api'
@@ -17,8 +17,11 @@ export default function NotificationSettings() {
   const [error, setError] = useState(false)
 
   useFocusEffect(useCallback(() => {
+    const readPermission = () => { Notifications.getPermissionsAsync().then(p => setBlocked(p.status !== 'granted'), () => {}) }
     getKinds().then(setKinds, () => setError(true))
-    Notifications.getPermissionsAsync().then(p => setBlocked(p.status !== 'granted'), () => {})
+    readPermission()
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') readPermission() })
+    return () => sub.remove()
   }, []))
 
   // Une bascule ne touche que son type : deux réponses croisées ne s'écrasent pas.

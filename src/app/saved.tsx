@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { pickInOrder } from '../favorites/model'
-import { loadFavorites } from '../favorites/store'
+import { loadFavorites, useFavoriteIds } from '../favorites/store'
 import { fetchCatalog, type SheetSummary } from '../lib/catalog'
 import { useT } from '../lib/usePrefs'
+import { useLivePosts } from '../social/live'
 import type { Post } from '../social/types'
 import { PostRow } from '../social/ui/PostRow'
 import { TopBar } from '../ui/TopBar'
@@ -16,8 +17,11 @@ import { useStopOnBlur } from '../listen/store'
 /** Morceaux du catalogue et publications mis en favori, du plus récent. */
 export default function FavoritesTab() {
   const { t } = useT()
-  const [sheets, setSheets] = useState<SheetSummary[] | null>(null)
-  const [posts, setPosts] = useState<Post[]>([])
+  const [catalog, setCatalog] = useState<SheetSummary[] | null>(null)
+  const ids = useFavoriteIds()
+  const [saved, setPosts] = useState<Post[]>([])
+  const sheets = useMemo(() => catalog && pickInOrder([...ids.sheet], catalog), [catalog, ids])
+  const posts = useLivePosts(saved).filter(p => ids.post.has(p.id))
   const [failed, setFailed] = useState(false)
   useStopOnBlur()
   const [refreshing, setRefreshing] = useState(false)
@@ -25,11 +29,11 @@ export default function FavoritesTab() {
   const load = useCallback(async () => {
     try {
       const [fav, catalog] = await Promise.all([loadFavorites(), fetchCatalog()])
-      setSheets(pickInOrder(fav.sheets, catalog))
+      setCatalog(catalog)
       setPosts(fav.posts)
       setFailed(false)
     } catch {
-      setSheets(s => s ?? [])
+      setCatalog(s => s ?? [])
       setFailed(true)
     }
   }, [])
@@ -54,7 +58,7 @@ export default function FavoritesTab() {
           {posts.length > 0 && (
             <View style={{ gap: 10 }}>
               <Text style={styles.h2} accessibilityRole="header">{t('favorites.community')}</Text>
-              {posts.map(p => <PostRow key={p.id} post={p} onChange={patch => setPosts(list => list.map(x => (x.id === p.id ? { ...x, ...patch } : x)))} />)}
+              {posts.map(p => <PostRow key={p.id} post={p} />)}
             </View>
           )}
         </ScrollView>

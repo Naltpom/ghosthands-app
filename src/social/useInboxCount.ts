@@ -21,6 +21,18 @@ function refresh() {
     .finally(() => { if (g === gen) pending = null })
 }
 
+let arrived = 0
+
+/** Un message ou une demande vient d'arriver, app ouverte : recompte et prévient l'écran des messages affiché. */
+export function inboxChanged() {
+  arrived++
+  gen++
+  pending = null
+  refresh()
+  for (const l of listeners) l()
+}
+export const useArrived = (): number => useSyncExternalStore(l => { listeners.add(l); return () => { listeners.delete(l) } }, () => arrived)
+
 function reset() {
   gen++
   pending = null

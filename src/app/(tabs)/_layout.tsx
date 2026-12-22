@@ -6,6 +6,8 @@ import { clearFavorites, loadFavorites } from '../../favorites/store'
 import { useSession } from '../../lib/session'
 import { canPlayAll } from '../../lib/access'
 import { fetchNotes } from '../../lib/catalog'
+import { clearSongs } from '../../lib/mySongs'
+import { clearLive } from '../../social/live'
 import { syncOffline } from '../../offline/store'
 import { clearProgress } from '../../progress/store'
 import { useT } from '../../lib/usePrefs'
@@ -24,9 +26,8 @@ export default function TabsLayout() {
 
   useEffect(() => {
     if (signedIn) void loadFavorites().then(f => syncOffline(f.sheets, playAll, id => fetchNotes(id, playAll))).catch(() => {})
-    else clearFavorites()
   }, [signedIn, playAll])
-  useEffect(() => { if (!signedIn) clearProgress() }, [signedIn])
+  useEffect(() => { if (!signedIn) { clearFavorites(); clearProgress(); clearLive(); clearSongs() } }, [signedIn])
 
   return (
     <Tabs screenOptions={{

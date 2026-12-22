@@ -7,12 +7,13 @@ import type { CommunityGroove } from '../lib/compose'
 import { setVote } from '../lib/compositions'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
+import { touch } from '../social/live'
+import { postKey } from '../social/liveModel'
 import { Icon } from './Icon'
 import { colors } from './theme'
 
 /** Vote pour un morceau de la communauté ; mis à jour tout de suite, rétabli si l'API refuse. */
-export function VoteButton({ groove, large, onChange }: { groove: Pick<CommunityGroove, 'id' | 'votes' | 'voted'>; large?: boolean
-  onChange: (g: Pick<CommunityGroove, 'votes' | 'voted'>) => void }) {
+export function VoteButton({ groove, large }: { groove: Pick<CommunityGroove, 'id' | 'votes' | 'voted'>; large?: boolean }) {
   const { t } = useT()
   const { user, signIn } = useSession()
   const [busy, setBusy] = useState(false)
@@ -20,13 +21,14 @@ export function VoteButton({ groove, large, onChange }: { groove: Pick<Community
   const press = async () => {
     if (!user && !(await signIn())) return
     const next = !groove.voted
-    onChange({ voted: next, votes: groove.votes + (next ? 1 : -1) })
+    const show = (voted: boolean, votes: number) => touch(postKey(groove.id), { liked: voted, likes: votes })
+    show(next, groove.votes + (next ? 1 : -1))
     setBusy(true)
     try {
       const out = await setVote(groove.id, next)
-      onChange({ voted: out.voted, votes: out.votes })
+      show(out.voted, out.votes)
     } catch (e) {
-      onChange({ voted: groove.voted, votes: groove.votes })
+      show(groove.voted, groove.votes)
       if (e instanceof ApiError && e.status === 409) router.push(`/community/${groove.id}`)
     } finally { setBusy(false) }
   }

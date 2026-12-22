@@ -2,9 +2,9 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { INSTRUMENTS, isInstrument } from '../instruments'
-import type { CompositionSummary, Shares } from '../lib/compose'
-import { listCompositions } from '../lib/compositions'
+import { loadMySongs } from '../lib/compositions'
 import { LOCALES, type Translate } from '../lib/i18n'
+import { useMySongs } from '../lib/mySongs'
 import { useT } from '../lib/usePrefs'
 import { Icon } from './Icon'
 import { colors } from './theme'
@@ -22,26 +22,22 @@ function ago(iso: string, t: Translate, locale: string): string {
 /** « My songs » : les compositions du compte, les façons d'en créer et les partages du mois. */
 export function MySongs() {
   const { t, lang } = useT()
-  const [songs, setSongs] = useState<CompositionSummary[] | null>(null)
-  const [shares, setShares] = useState<Shares | null>(null)
+  const { songs, loaded, shares } = useMySongs()
   const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const d = await listCompositions()
-      setSongs(d.compositions)
-      setShares(d.shares)
+      await loadMySongs()
       setError(false)
     } catch {
-      setSongs(s => s ?? [])
       setError(true)
     }
   }, [])
 
   useFocusEffect(useCallback(() => { void load() }, [load]))
 
-  if (!songs) return <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
+  if (!loaded && !error) return <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
 
   return (
     <FlatList data={songs} keyExtractor={s => String(s.id)} contentContainerStyle={{ gap: 10, paddingBottom: 32 }}
