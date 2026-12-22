@@ -6,6 +6,7 @@ import { useT } from '../lib/usePrefs'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { ModalSheet } from '../ui/ModalSheet'
+import { SheetScroll } from '../ui/SheetPanel'
 import { colors, fonts } from '../ui/theme'
 import { getBoard, songParams, type GameSong } from './api'
 import { boardSummary, type Board } from './board'
@@ -65,14 +66,14 @@ export function PlayItSheet({ song, open, onClose }: { song: GameSong; open: boo
   const line = summaryLine(useBoard(open ? song : null), t)
   return (
     <ModalSheet open={open} onClose={onClose}>
-      <View style={{ gap: 14 }}>
+      <SheetScroll contentContainerStyle={{ gap: 14 }}>
         <Text style={styles.h2} accessibilityRole="header">{t('game.endTitle')}</Text>
         <Text style={styles.text}>{t('game.endText')}</Text>
         {!!line && <Text style={styles.sub}>{line}</Text>}
         <Button label={t('game.playIt')} icon={<Icon name="gamepad" size={22} color={colors.bg} />}
           onPress={() => { onClose(); openGame(song) }} />
         <Button label={t('game.practiceAgain')} kind="outline" onPress={onClose} />
-      </View>
+      </SheetScroll>
     </ModalSheet>
   )
 }

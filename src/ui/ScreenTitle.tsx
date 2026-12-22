@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { MeButton } from './MeButton'
 import { colors, fonts } from './theme'
 
-/** Titre d'un onglet, avec ses actions et l'avatar de Moi à droite. */
+/** Titre d'un onglet, avec ses actions et l'avatar (réglages) à droite. */
 export function ScreenTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <View style={styles.bar}>

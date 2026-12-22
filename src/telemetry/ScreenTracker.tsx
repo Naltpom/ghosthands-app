@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { track } from './index'
 import { screenName } from './queue'
 
-const PASSING = ['me', 'feedback']
+const PASSING = ['settings', 'feedback']
 let origin = 'home'
 
 /** Dernier écran ouvert hors du chemin vers « Donner mon avis ». */

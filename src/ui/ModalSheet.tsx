@@ -32,6 +32,6 @@ export function ModalSheet({ open, onClose, onDismiss, children, style, ...rest 
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '88%', paddingHorizontal: 20 },
+  sheet: { maxHeight: '90%', paddingHorizontal: 20 },
   body: { flexShrink: 1 },
 })

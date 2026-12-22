@@ -7,7 +7,8 @@ import { colors } from './theme'
 import { GRAB_H, useDragClose } from './useDragClose'
 
 const AnimatedScroll = Animated.createAnimatedComponent(ScrollView)
-const Drag = createContext<ReturnType<typeof useDragClose> | null>(null)
+/** Geste qui ferme la feuille depuis son contenu, et position de ce contenu, lus par `SheetScroll`. */
+export const Drag = createContext<Pick<ReturnType<typeof useDragClose>, 'body' | 'scrollY'> | null>(null)
 
 interface Props {
   onClosed: () => void

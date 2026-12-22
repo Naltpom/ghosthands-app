@@ -14,7 +14,7 @@ enregistrement automatique, écoute en boucle sans blanc, puis entraînement dan
 proposée pour les comptes Ghost Hands (accord explicite de l'auteur, nom à créditer) ; la sélection se fait dans
 l'admin de music.chapote.fr (onglet Propositions).
 Un morceau se partage par lien (`music.chapote.fr/g/<jeton>`, ouvert dans l'app par `ghosthands://shared/<jeton>`) et se
-remixe (copie dans « My songs », Créateur). Onglet « Community » : les publications (likes Top/New) et les élus du jour.
+remixe (copie dans « My songs », Créateur). Onglet « Feed » : les publications (likes Top/New) et les élus du jour.
 
 Forfaits (droits comptés par l'API) : sans abonnement, morceaux connus en extrait de 25 s, 1 partage par mois ; Joueur :
 tout en entier, boucle de section et « Mute my part », 3 partages par mois ; Créateur : partages illimités, remix,
@@ -41,7 +41,7 @@ lui-même (`/api/music/app/widget/song`). Sur iPhone, l'état passe par un trous
 Écoute (`src/listen/`) : bouton play sur l'image des cartes (15 s : extrait du son de la vidéo, sinon les notes à partir
 du thème) et de la fiche (tout ce que le compte peut écouter, barre de lecture déplaçable) ; son de la vidéo lu en flux
 par `expo-audio`, sinon notes rejouées par les échantillons du lecteur ; une seule écoute à la fois, coupée en quittant
-l'écran. Niveau 1 à 5 calculé par l'API (filtre et tri dans la Library et Community), ajustable d'un cran par le
+l'écran. Niveau 1 à 5 calculé par l'API (filtre et tri dans la Library et Feed), ajustable d'un cran par le
 créateur à la publication ; image carrée d'une composition (recadrage du système) ; icônes Instagram, YouTube, TikTok
 des posts de la vidéo sur la fiche.
 
@@ -59,7 +59,7 @@ Hors ligne (`src/offline/`, `expo-file-system`) : le dernier catalogue reçu et 
 gardés dans les documents de l'app (`offline/<id>-full|preview.json`), téléchargés à la connexion et à l'ajout d'un
 favori, effacés quand il est retiré ; sans réseau, le catalogue et ces morceaux s'ouvrent depuis le téléphone.
 
-Progression (`src/progress/`, carte dans Moi) : temps réellement joué dans le lecteur et le jeu (`PracticeMeter`, pauses
+Progression (`src/progress/`, ouverte depuis les Réglages) : temps réellement joué dans le lecteur et le jeu (`PracticeMeter`, pauses
 exclues), envoyé à `/api/music/app/practice` en quittant l'écran ; série de jours (60 s par jour), 7 derniers jours,
 morceaux maîtrisés (joués en entier, sans boucle, à 100 % du tempo) et meilleur tempo par morceau.
 
@@ -68,6 +68,10 @@ publié, saisi dans l'admin music, onglet « Santé de l'app ») est plus récen
 d'ouvrir le store.
 
 L'écran ne se met pas en veille tant que l'app est ouverte (`useKeepAwake` du layout racine).
+
+Navigation : Accueil, Morceaux, Créer, Feed et Moi (`/me`, sa propre page publique) dans la barre du bas ; l'avatar en haut
+à droite ouvre les Réglages (`/settings` : compte, préférences, avis, abonnement). Feuilles du bas : 90 % de l'écran au
+plus, contenu dans `SheetScroll` pour qu'il défile.
 
 Accueil guidé et pseudo (`src/onboarding/`, écrans `/handle` et `/onboarding`) : un compte connecté sans @pseudo doit
 d'abord le choisir (pas de « Plus tard », seule sortie : se déconnecter), puis voit l'accueil (instrument, niveau, trois
@@ -86,7 +90,7 @@ Accessibilité et confort (Réglages) : couleurs pour daltoniens (`src/lib/palet
 départ du lecteur (`src/lib/countin.ts`, pas aux boucles ni aux déplacements) ; une tablette Android (plus petit côté
 ≥ 600 dp, `src/lib/orientation.ts`) tourne librement, un téléphone reste en portrait hors du plein écran.
 
-Parrainage (`src/referral/`, écran `/invite` depuis Moi) : le code est le @pseudo ; un compte de moins de 30 jours
+Parrainage (`src/referral/`, écran `/invite` depuis les Réglages) : le code est le @pseudo ; un compte de moins de 30 jours
 saisit celui d'un ami, et les deux reçoivent un mois de Joueur dès que l'invité a joué une minute dans la journée.
 
 Partage du score (`src/scoreshare/`, bouton de l'écran de fin du jeu) : image 1080 × 1920 (format story) dessinée par
@@ -96,7 +100,7 @@ Plantages et usage (`src/telemetry/`) : plantages (gestionnaire global, écran d
 fatal est gardé sur le téléphone et envoyé au lancement suivant) et événements d'une liste fermée, envoyés par lots à
 `/api/music/app/telemetry` ; lus dans l'onglet « Santé de l'app » de music.chapote.fr/admin.
 
-Avis des testeurs (`src/feedback/`) : « Donner mon avis » dans Moi et sur la fiche d'un morceau (bug, idée ou autre,
+Avis des testeurs (`src/feedback/`) : « Donner mon avis » dans les Réglages et sur la fiche d'un morceau (bug, idée ou autre,
 capture facultative ; version, téléphone, écran et morceau joints), avec ses avis passés et les réponses ; onglet Avis du
 mode admin. Après une heure d'utilisation (comptée par l'API), trois notes sont demandées une seule fois, à un
 lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).

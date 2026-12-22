@@ -21,7 +21,7 @@ export function SheetScreen({ children, style, dirty = false }: { children: Reac
   })
   return (
     <View style={styles.root}>
-      <SheetPanel onClosed={back} held={dirty} style={[styles.sheet, { marginTop: insets.top + 8, paddingBottom: insets.bottom }]}>
+      <SheetPanel onClosed={back} held={dirty} style={[styles.sheet, { paddingBottom: insets.bottom }]}>
         <View style={[styles.body, style]}>{children}</View>
       </SheetPanel>
     </View>
@@ -29,7 +29,7 @@ export function SheetScreen({ children, style, dirty = false }: { children: Reac
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  sheet: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
+  root: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { height: '90%', backgroundColor: colors.bg, overflow: 'hidden' },
   body: { flex: 1, paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
 })

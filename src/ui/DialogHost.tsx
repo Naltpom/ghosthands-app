@@ -5,6 +5,7 @@ import { Button } from './Button'
 import { setDialogHost, type DialogRequest } from './dialog'
 import { Icon } from './Icon'
 import { ModalSheet } from './ModalSheet'
+import { SheetScroll } from './SheetPanel'
 import { colors, fonts } from './theme'
 
 const ICON_TINT = { primary: colors.bg, outline: colors.text, danger: colors.danger } as const
@@ -45,7 +46,7 @@ export function DialogHost() {
   return (
     <ModalSheet open={!!req} onClose={() => close(null)} onDismiss={dismissed}>
       {req && (
-        <View style={styles.content}>
+        <SheetScroll contentContainerStyle={styles.content}>
           {req.icon && <View style={styles.badge}><Icon name={req.icon} size={26} color={actions?.some(a => a.tone === 'danger') ? colors.danger : colors.accent} /></View>}
           <Text style={styles.title} accessibilityRole="header">{req.title}</Text>
           {!!req.text && <Text style={styles.text}>{req.text}</Text>}
@@ -59,7 +60,7 @@ export function DialogHost() {
             })}
             <Button kind="ghost" label={t(actions ? 'common.cancel' : 'common.done')} onPress={() => close(null)} />
           </View>
-        </View>
+        </SheetScroll>
       )}
     </ModalSheet>
   )

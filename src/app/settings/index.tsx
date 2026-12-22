@@ -4,25 +4,25 @@ import * as WebBrowser from 'expo-web-browser'
 import { useCallback, useEffect, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { privacyChoicesNeeded, showPrivacyChoices } from '../ads/sdk'
-import { useFeedback } from '../feedback/ui'
-import { canPlayAll } from '../lib/access'
-import { restore } from '../lib/billing'
-import { APPLE_SUBSCRIPTIONS_URL, CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL } from '../lib/config'
-import { LOCALES, type Lang, type Translate } from '../lib/i18n'
-import { useSession } from '../lib/session'
-import { useT } from '../lib/usePrefs'
-import { RING_COLORS } from '../progress/rings'
-import { useProgress } from '../progress/store'
-import { listSanctions, myProfile } from '../social/api'
-import { useMyProfile } from '../social/live'
-import { Button } from '../ui/Button'
-import { confirm } from '../ui/dialog'
-import { FollowLinks } from '../ui/FollowLinks'
-import { Icon } from '../ui/Icon'
-import { Group, Row } from '../ui/SettingsList'
-import { colors, fonts } from '../ui/theme'
-import { TopBar } from '../ui/TopBar'
+import { privacyChoicesNeeded, showPrivacyChoices } from '../../ads/sdk'
+import { useFeedback } from '../../feedback/ui'
+import { canPlayAll } from '../../lib/access'
+import { restore } from '../../lib/billing'
+import { APPLE_SUBSCRIPTIONS_URL, CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL } from '../../lib/config'
+import { LOCALES, type Lang, type Translate } from '../../lib/i18n'
+import { useSession } from '../../lib/session'
+import { useT } from '../../lib/usePrefs'
+import { RING_COLORS } from '../../progress/rings'
+import { useProgress } from '../../progress/store'
+import { listSanctions, myProfile } from '../../social/api'
+import { useMyProfile } from '../../social/live'
+import { Button } from '../../ui/Button'
+import { confirm } from '../../ui/dialog'
+import { FollowLinks } from '../../ui/FollowLinks'
+import { Icon } from '../../ui/Icon'
+import { Group, Row } from '../../ui/SettingsList'
+import { colors, fonts } from '../../ui/theme'
+import { TopBar } from '../../ui/TopBar'
 
 const LEGAL = ['terms', 'use', 'privacy', 'notice'] as const
 const open = (url: string) => WebBrowser.openBrowserAsync(url)
@@ -34,7 +34,7 @@ function renewal(t: Translate, lang: Lang, expires: string | null, renewing?: bo
 }
 
 /** Son compte et ses réglages sur une seule page, ouverte par l'avatar en haut à droite. */
-export default function Me() {
+export default function Settings() {
   const { t, lang } = useT()
   const { user, entitlement, admin, signIn, signOut, reload } = useSession()
   const profile = useMyProfile()
@@ -73,7 +73,7 @@ export default function Me() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <TopBar title={t('tabs.me')} />
+      <TopBar title={t('settings.title')} />
       <ScrollView contentContainerStyle={styles.content}>
         {user ? (
           <View style={styles.card}>
@@ -94,6 +94,11 @@ export default function Me() {
         )}
 
         {note && <Text style={styles.note} accessibilityLiveRegion="polite">{note}</Text>}
+
+        <Group>
+          <Row label={t('settings.preferences')} value={t('me.prefsHint')} onPress={() => router.push('/settings/preferences')} />
+          <Row label={t('feedback.title')} value={t('feedback.row')} onPress={() => giveFeedback()} last />
+        </Group>
 
         {!!user && !entitlement.pro && (
           <View style={{ gap: 12 }}>
@@ -132,10 +137,6 @@ export default function Me() {
           </Group>
         )}
 
-        <Group>
-          <Row label={t('feedback.title')} value={t('feedback.row')} onPress={() => giveFeedback()} last />
-        </Group>
-
         <Group title={t('settings.subscription')}>
           <Row label={plan} value={planValue} onPress={() => router.push('/pro')}
             right={subscribed ? undefined : <Text style={styles.goPro}>{t('common.goPro')}</Text>} />
@@ -149,10 +150,6 @@ export default function Me() {
             await reload()
             return t('settings.restored')
           })} />
-        </Group>
-
-        <Group>
-          <Row label={t('settings.preferences')} value={t('me.prefsHint')} onPress={() => router.push('/settings/preferences')} last />
         </Group>
 
         <Group title={t('settings.about')}>
