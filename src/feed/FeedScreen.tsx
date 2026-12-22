@@ -194,7 +194,9 @@ export function FeedScreen() {
     <View style={styles.screen} onLayout={e => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size.h > 0 && (
         <FlatList key={tab} data={items} keyExtractor={c => c.key} pagingEnabled snapToInterval={size.h} decelerationRate="fast"
-          showsVerticalScrollIndicator={false} windowSize={3} initialNumToRender={2} maxToRenderPerBatch={2} removeClippedSubviews
+          showsVerticalScrollIndicator={false} windowSize={3} initialNumToRender={2} maxToRenderPerBatch={2}
+          /* Une pub native montée hors écran puis détachée par le clipping n'est jamais liée par le SDK : ni média ni clic. */
+          removeClippedSubviews={false}
           getItemLayout={(_, i) => ({ length: size.h, offset: size.h * i, index: i })} onMomentumScrollEnd={onScrollEnd}
           ListEmptyComponent={<View style={{ height: size.h }}>{empty()}</View>}
           ListFooterComponent={current.loading && current.cards.length ? <ActivityIndicator style={{ margin: 16 }} color={colors.accent} /> : undefined}
