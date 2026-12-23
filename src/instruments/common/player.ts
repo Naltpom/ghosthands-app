@@ -142,16 +142,17 @@ export class NotePlayer {
 
   /**
    * Une note tout de suite (essai d'un son, toucher du jeu) : sans attente quand le contexte tourne déjà, et la même
-   * note frappée juste avant s'efface pour ne pas s'empiler.
+   * note frappée juste avant s'efface pour ne pas s'empiler. `song` : la note attend cette heure du morceau.
    */
-  async hit(pitch: number, velocity: number, d = 0.6): Promise<void> {
+  async hit(pitch: number, velocity: number, d = 0.6, song?: number): Promise<void> {
     if (this.ctx.state !== 'running') await this.ctx.resume()
     const now = this.ctx.currentTime
+    const start = this.hitAt(song)
     for (const v of this.voices) {
-      if (v.hit && v.pitch === pitch && v.end > now) this.fade(v, now, 0.02, 0.1)
+      if (v.hit && v.pitch === pitch && v.end > start) this.fade(v, start, 0.02, 0.1)
     }
     this.voices = dropEnded(this.voices, now)
-    this.voiceAt({ t: 0, d, pitch, velocity, part: '', backing: false, place: [] }, now, now + d, true)
+    this.voiceAt({ t: 0, d, pitch, velocity, part: '', backing: false, place: [] }, start, start + d, true)
   }
 
   /** Coupe tout ce qui sonne ou est déjà programmé, lecture comprise (relance d'une partie). */
@@ -184,6 +185,12 @@ export class NotePlayer {
 
   private at(song: number): number {
     return this.startCtx + (song - this.startSong) / (this.opts?.rate ?? 1)
+  }
+
+  /** Instant audio d'un toucher : à l'heure `song` de sa note s'il la devance, sinon tout de suite. */
+  private hitAt(song?: number): number {
+    const now = this.ctx.currentTime
+    return song === undefined || !this.timer ? now : Math.max(now, this.at(song))
   }
 
   private voice(n: Note): void {

@@ -21,8 +21,14 @@ export function offsetFrom(clicks: number[], taps: number[]): number | null {
   return spread > SPREAD_MAX ? null : Math.round(mid * 1000)
 }
 
-/** Temps de jeu vu par l'élève : le son joué à `song` n'est entendu qu'après le retard réglé. */
-export const heard = (song: number, latencyMs: number | null) => song - (latencyMs ?? 0) / 1000
+/**
+ * Avance (s) des tuiles sur l'horloge audio : l'image met deux à trois trames à s'afficher et le doigt autant à être lu.
+ * Sans elle, un toucher pile sur la ligne sonnerait toujours après la musique.
+ */
+export const TILE_LEAD = 0.04
+
+/** Temps de jeu vu par l'élève : la position de la musique, moins le retard qu'il a réglé, plus l'avance des tuiles. */
+export const tileTime = (song: number, latencyMs: number | null) => song - (latencyMs ?? 0) / 1000 + TILE_LEAD
 
 const MAX_LAG_MS = 250
 
