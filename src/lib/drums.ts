@@ -153,10 +153,10 @@ export class DrumPlayer {
     this.nextBeat = firstAt(beats.map(t => ({ t })), this.scheduledTo)
   }
 
-  /** Un coup tout de suite (essai d'un son). */
-  async hit(pitch: number, velocity: number): Promise<void> {
+  /** Un coup tout de suite (essai d'un son, toucher du jeu). `song` : le coup attend cette heure du morceau. */
+  async hit(pitch: number, velocity: number, song?: number): Promise<void> {
     if (this.ctx.state !== 'running') await this.ctx.resume()
-    this.sound(pitch, this.ctx.currentTime, velocity)
+    this.sound(pitch, this.hitAt(song), velocity)
   }
 
   /** Coupe tout ce qui sonne ou est déjà programmé, lecture comprise (relance d'une partie). */
@@ -174,6 +174,12 @@ export class DrumPlayer {
 
   private at(song: number): number {
     return this.startCtx + (song - this.startSong) / (this.opts?.rate ?? 1)
+  }
+
+  /** Instant audio d'un toucher : à l'heure `song` de sa note s'il la devance, sinon tout de suite. */
+  private hitAt(song?: number): number {
+    const now = this.ctx.currentTime
+    return song === undefined || !this.timer ? now : Math.max(now, this.at(song))
   }
 
   private sound(pitch: number, when: number, velocity: number): void {

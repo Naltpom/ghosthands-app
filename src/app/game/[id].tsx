@@ -31,7 +31,7 @@ import type { PlayOptions } from '../../lib/drums'
 import type { SheetNotes } from '../../lib/practice'
 import { useSession } from '../../lib/session'
 import { usePrefs, useT } from '../../lib/usePrefs'
-import { heard, touchLag } from '../../game/calibrate'
+import { tileTime, touchLag } from '../../game/calibrate'
 import { songUrl } from '../../scoreshare/card'
 import { shareScore } from '../../scoreshare/share'
 import { SITE_URL } from '../../lib/config'
@@ -75,7 +75,7 @@ export default function Game() {
   const latency = useRef(prefs.latencyMs)
   const startedAt = useRef(0)
   latency.current = prefs.latencyMs
-  const clockOf = (p: { clock: () => Clock }): Clock => { const c = p.clock(); return { ...c, song: heard(c.song, latency.current) } }
+  const clockOf = (p: { clock: () => Clock }): Clock => { const c = p.clock(); return { ...c, song: tileTime(c.song, latency.current) } }
   const [bests, setBests] = useState<Bests>({})
   const [trial, setTrial] = useState(true)
   const [hud, setHud] = useState<Hud>({ score: 0, combo: 0, grade: null, seq: 0 })
@@ -150,12 +150,13 @@ export default function Game() {
     return () => { p.release(); player.current = null }
   }, [data, score])
 
-  const sound = (tap: Tap) => {
+  /** Un Parfait en avance attend l'heure de sa note pour tomber sur la musique ; tout autre toucher sonne aussitôt. */
+  const sound = (tap: Tap, onBeat = false) => {
     const p = player.current
     if (!p) return
     for (const n of tap.notes) {
-      if (p instanceof NotePlayer) void p.hit(n.pitch, n.velocity, Math.min(2, Math.max(0.2, tap.d || n.d)))
-      else void p.hit(n.pitch, n.velocity)
+      if (p instanceof NotePlayer) void p.hit(n.pitch, n.velocity, Math.min(2, Math.max(0.2, tap.d || n.d)), onBeat ? n.t : undefined)
+      else void p.hit(n.pitch, n.velocity, onBeat ? n.t : undefined)
     }
   }
 
@@ -296,7 +297,7 @@ export default function Game() {
       const p = player.current
       const g = game.current
       if (!p || !g) return
-      const now = heard(p.songTime(), latency.current)
+      const now = tileTime(p.songTime(), latency.current)
       if (++ticks % RESYNC_TICKS === 0) setClock(clockOf(p))
       setProgress(Math.round(Math.min(1, now / end) * 100) / 100)
       const out = g.expire(now)
@@ -336,11 +337,11 @@ export default function Game() {
       const p = player.current
       const g = game.current
       if (!p || !g) return
-      const now = heard(p.songTime(), latency.current) - lag
+      const now = tileTime(p.songTime(), latency.current) - lag
       fingers.current.set(Number(point.identifier), lane)
       press(lane, now)
       const j = g.touch(lane, now)
-      if (j) sound(taps[j.index])
+      if (j) sound(taps[j.index], j.grade === 'perfect')
       show(g.marks, { score: g.score, combo: g.combo }, j?.grade ?? null)
       if (g.dead) void finish()
     }
@@ -354,7 +355,7 @@ export default function Game() {
       const lane = fingers.current.get(Number(point.identifier))
       fingers.current.delete(Number(point.identifier))
       if (lane === undefined || !g || !p || phaseRef.current !== 'play') continue
-      const j = g.release(lane, heard(p.songTime(), latency.current) - lag)
+      const j = g.release(lane, tileTime(p.songTime(), latency.current) - lag)
       if (j) show(g.marks, { score: g.score, combo: g.combo }, j.grade)
       if (g.dead) void finish()
     }
