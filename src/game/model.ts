@@ -162,9 +162,12 @@ export class GameScore {
     return this.dead || (this.perfect + this.good + this.miss === this.taps.length && !this.holding.size)
   }
 
-  /** Doigt posé sur un couloir : la plus ancienne tuile de ce couloir dans la fenêtre, sinon une erreur (la série casse). */
+  /**
+   * Doigt posé sur un couloir : la plus ancienne tuile de ce couloir dans la fenêtre, sinon une erreur (la série casse).
+   * Avant la première tuile, rien à rater : un second appui sur « Jouer » finirait la mort subite avant qu'elle commence.
+   */
   touch(lane: number, now: number): Judgement | null {
-    if (this.dead) return null
+    if (this.dead || !this.taps.length || now < this.taps[0].t - GOOD) return null
     for (let i = this.nextOpen; i < this.taps.length && this.taps[i].t <= now + GOOD; i++) {
       const tap = this.taps[i]
       if (this.marks[i] || tap.lane !== lane) continue
