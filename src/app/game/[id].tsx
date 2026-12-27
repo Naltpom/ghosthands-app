@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams, useNavigation } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
@@ -63,6 +63,8 @@ export default function Game() {
   const bestKey = song.kind === 'post' ? `post-${id}${song.track ? `-${song.track}` : ''}` : id
   const { entitlement, user, signIn } = useSession()
   const subscribed = canPlayAll(entitlement)
+  const [playAll, setPlayAll] = useState(subscribed)
+  const navigation = useNavigation()
   const { t } = useT()
   const [sheets, setSheets] = useState<SheetNotes[] | null>(null)
   const data = sheets?.[trackIdx] ?? null
@@ -111,12 +113,18 @@ export default function Game() {
   const speedrun = level === 'speedrun'
 
   useEffect(() => {
-    loadTracks(id, source === 'community' ? source : undefined, subscribed, (a, b) => t('compose.barsRange', { a, b })).then(all => {
+    loadTracks(id, source === 'community' ? source : undefined, playAll, (a, b) => t('compose.barsRange', { a, b })).then(all => {
       setSheets(all)
       setTrackIdx(i => (i < all.length ? i : 0))
     }, () => setError(true))
     void loadBests().then(setBests)
-  }, [id, source, subscribed])
+  }, [id, source, playAll])
+
+  // Un abonnement qui change recharge le morceau et son lecteur, ce qui finirait la partie en cours : il attend sa fin.
+  useEffect(() => { if (phase === 'menu' || phase === 'end') setPlayAll(subscribed) }, [phase, subscribed])
+
+  // Depuis iOS 26, glisser le doigt n'importe où sur l'écran revient en arrière : un toucher qui dérape quitterait la partie.
+  useEffect(() => { navigation.setOptions({ gestureEnabled: phase !== 'play' }) }, [navigation, phase])
 
   const loadChallenges = useCallback(() => { if (user) listChallenges().then(setChallenges, () => {}) }, [user])
   useEffect(loadChallenges, [loadChallenges])
@@ -133,10 +141,12 @@ export default function Game() {
   const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i })) : taps), [taps, speedrun])
   useEffect(() => { resetMarks(new Uint8Array(taps.length)) }, [taps])
   const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
-  const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && (!user || !trial)))
+  // L'API n'ouvre l'essai Difficile que sur un morceau entier, jamais sur un extrait.
+  const whole = !!data?.full
+  const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && (!whole || !user || !trial)))
   const locked = closed(level)
   const wallet = useProgress()
-  const canPay = locked && !!user && !!data?.full
+  const canPay = locked && !!user && whole
   useEffect(() => { if (canPay) void refreshProgress() }, [canPay])
   // Une partie payée ne se rejoue pas d'un geste : on revient aux modes, où l'on paie à nouveau.
   const again = () => { if (!locked) return void start(); player.current?.cut(); enter('menu') }
@@ -176,20 +186,26 @@ export default function Game() {
     setHud(h => ({ ...h, ...next, grade: grade ?? h.grade, seq: grade ? h.seq + 1 : h.seq }))
   }
 
+  /** Départ en cours (appel à l'API, réveil du son) : un second appui relancerait la partie par-dessus la première. */
+  const opening = useRef(false)
   const play = async (from: number) => {
     const p = player.current
-    if (!p || !opts.current) return
-    await p.play({ ...opts.current, from })
+    if (!p || !opts.current || opening.current) return
+    opening.current = true
+    try {
+      await p.play({ ...opts.current, from })
+    } finally {
+      opening.current = false
+    }
     setClock(clockOf(p))
     enter('play')
   }
 
-  const opening = useRef(false)
   const start = async (paid?: Pay) => {
     const p = player.current
     if (!p || !score || !taps.length || opening.current) return
     if (locked && !paid) {
-      if (level === 'hard' && !user) void signIn()
+      if (level === 'hard' && whole && !user) void signIn()
       else router.push('/pro?why=game')
       return
     }
@@ -366,7 +382,7 @@ export default function Game() {
 
   const mode = MODE[level]
   const modeName = t(`game.level.${level}`)
-  const note = locked ? t(level !== 'hard' ? 'game.locked' : user ? 'game.trialUsed' : 'game.trialSignIn')
+  const note = locked ? t(level !== 'hard' || !whole ? 'game.locked' : user ? 'game.trialUsed' : 'game.trialSignIn')
     : level === 'hard' && !subscribed ? t('game.trial') : null
   const openBoard = () => router.push({ pathname: '/game/board/[id]', params: { ...songParams(song), level, title: data.title } })
   const me = board?.me?.rank ? board.me : null
@@ -568,7 +584,11 @@ export default function Game() {
       {backdrop}
       <View style={styles.hud}>
         <View style={styles.top}>
-          {speedrun ? <View style={{ width: 44 }} /> : (
+          {speedrun ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('game.close')} onPress={() => enter('menu')} hitSlop={8} style={styles.round}>
+              <Icon name="close" size={18} />
+            </Pressable>
+          ) : (
             <Pressable accessibilityRole="button" accessibilityLabel={t('game.pause')} onPress={pause} hitSlop={8} style={styles.round}>
               <Icon name="pause" size={18} />
             </Pressable>

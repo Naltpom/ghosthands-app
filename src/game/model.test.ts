@@ -103,6 +103,14 @@ test('deathmatch ends on the first mistake, keeping the score', () => {
   assert.equal(game.touch(taps[1].lane, 2), null)
 })
 
+test('deathmatch: a touch before the first tile is not a mistake', () => {
+  const taps = buildTaps([note(1, 60), note(2, 62)], 'deathmatch')
+  const game = new GameScore(taps, 'deathmatch')
+  assert.equal(game.touch(taps[0].lane, 0.2), null)
+  assert.ok(!game.dead)
+  assert.equal(game.touch(taps[0].lane, 1)?.grade, 'perfect')
+})
+
 test('speedrun: single taps only, wrong lane costs a second', () => {
   const taps = buildTaps([note(0, 60), note(0, 72), note(0.05, 64), long(0.3, 62, 3)], 'speedrun')
   assert.ok(taps.every(t => t.d === 0))
