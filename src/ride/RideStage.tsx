@@ -1,10 +1,8 @@
-import { Canvas, createPicture, matchFont, Picture, type SkImage } from '@shopify/react-native-skia'
-import { useCallback, useEffect, useMemo } from 'react'
+import { Canvas, createPicture, matchFont, Picture } from '@shopify/react-native-skia'
+import { useEffect, useMemo } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
-import type { Decor } from '../game/slide/decors'
-import { useImages } from '../game/slide/useImages'
-import { ink, worldArt } from '../game/slide/world'
+import { ink } from '../game/slide/world'
 import { useDrawFailure } from '../game/useStage'
 import { PITCHED, type InstrumentKey } from '../instruments'
 import type { Note } from '../instruments/common/notes'
@@ -18,13 +16,13 @@ import { LIMBS, type Hit } from '../lib/practice'
 import { useT } from '../lib/usePrefs'
 import { usePalette } from '../ui/palette'
 import { colors as ui } from '../ui/theme'
-import { INSTRUMENT_SHEETS } from './art'
-import { drawRide, rideArt } from './draw'
+import { drawRide } from './draw'
 import { drumRide, pianoRide, stringRide } from './model'
+import type { RideArt } from './scene'
 
 interface Props {
   instrument: InstrumentKey
-  decor: Decor
+  art: RideArt | null
   notes: Note[]
   hits: Hit[]
   duration: number
@@ -40,14 +38,12 @@ interface Props {
 
 /** Vue parcours : l'instrument descend une piste dans le décor du morceau, les notes arrivent sur la ligne de jeu, comme
  * dans les vidéos « parcours ». */
-export function RideStage({ instrument, decor, notes, hits, duration, beats, beatsPerBar, clock, hold, active, viewRate, width, height }: Props) {
+export function RideStage({ instrument, art, notes, hits, duration, beats, beatsPerBar, clock, hold, active, viewRate, width, height }: Props) {
   const { t } = useT()
   const palette = usePalette()
   const now = useSongNow(clock, hold)
   const fail = useDrawFailure('ride')
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontSize: 16, fontWeight: 'bold' }), [])
-  const sources = useMemo(() => [decor.objects, decor.back, decor.road, INSTRUMENT_SHEETS[instrument]], [decor, instrument])
-  const art = useImages(sources, useCallback(([objects, back, road, sheet]: SkImage[]) => rideArt(worldArt(decor, objects, back, road), sheet), [decor]))
 
   const song = useMemo(() => {
     const parts = instrument === 'batterie' ? LIMBS
@@ -79,7 +75,7 @@ export function RideStage({ instrument, decor, notes, hits, duration, beats, bea
   }, [now, track, instrument, look, viewRate, width, height, art, font])
 
   return (
-    <View style={[stageStyle, { width, height, backgroundColor: decor.fog }]}>
+    <View style={[stageStyle, { width, height }]}>
       {art
         ? <Canvas style={{ width, height }}><Picture picture={picture} /></Canvas>
         : <ActivityIndicator style={styles.wait} color={ui.strong} />}
