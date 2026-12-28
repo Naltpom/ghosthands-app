@@ -34,6 +34,8 @@ export interface SheetNotes {
   /** Son de la vidéo (chemin sur l'API) : complet si `full`, sinon l'extrait. */
   audio?: string | null
   videos?: Video[]
+  /** Décor de la vidéo parcours du morceau, repris par la glissade. */
+  decor?: string | null
   /** Son choisi par l'auteur d'une composition (src/sounds/registry.ts) ; absent = son par défaut. */
   sound?: string | null
 }

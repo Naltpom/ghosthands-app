@@ -52,7 +52,7 @@ def hand(side):
     e = bpy.data.objects.new('g', None); bpy.context.scene.collection.objects.link(e)
     for o in parts: o.parent = e
     e.location = (side*1.1, ZHIT-1.42, .5); e.scale = (1.02,)*3; e.rotation_euler = (math.radians(40), math.radians(side*6), math.radians(side*-9)); return e
-import haunted, candy, canyon, jungle, reef, neon, volcano, space, sakura
+import haunted, candy, canyon, jungle, reef, neon, volcano, space, sakura, lac
 def bell():
     g = mat('#F2B84A', .2, .9)
     cyl(.2, .1, .2, (0, 0, .02), g); ball(.11, (0, 0, .21), g); ball(.05, (0, 0, 0), g)
@@ -68,6 +68,7 @@ THEME = {
  'neon': dict(deck='#23265A', rail='#FF2E9A', metal='#25E6FF', orn=(neon.o_holo, F, .17)),
  'volcano': dict(deck='#4A3B46', rail='#8A3A24', metal='#FF8A3A', orn=(volcano.o_cone, F, .11)),
  'space': dict(deck='#E4E7F5', rail='#6C5CE0', metal='#5CE1FF', orn=(space.o_rocket, F, .12)),
+ 'lac': dict(deck='#4C5AA8', rail='#F4EEFF', metal='#F2C46A', orn=(lambda: lac.swan(0, 0, 1, 1, -90), (0, 4.3, .92), .26)),
  'sakura': dict(deck='#B8493A', rail='#2B2A36', metal='#F2B84A', orn=(sakura.o_lantern, F, .2)),
 }
 if __name__ == '__main__':

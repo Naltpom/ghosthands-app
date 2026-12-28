@@ -17,7 +17,7 @@ import { BoardHints, BoardShort } from '../../game/Leaderboard'
 import { MODE } from '../../game/modes'
 import { buildCalls, callAt, type CallKey } from '../../game/slide/calls'
 import { DecorPicker } from '../../game/slide/DecorPicker'
-import { decorFor } from '../../game/slide/decors'
+import { randomDecor, rideDecor, type Decor } from '../../game/slide/decors'
 import { SlideHud } from '../../game/slide/SlideHud'
 import { SlideStage } from '../../game/slide/SlideStage'
 import type { LaneCount } from '../../game/slide/track'
@@ -125,8 +125,10 @@ export default function Game() {
   }
   const speedrun = level === 'speedrun'
   const sliding = isSlide(level)
-  const [decor, setDecor] = useState(() => decorFor(Number(id)))
-  const art = useSlideArt(sliding ? decor : null)
+  const [drawn] = useState(randomDecor)
+  const [picked, setPicked] = useState<Decor | null>(null)
+  const decor = picked ?? rideDecor(data?.decor) ?? drawn
+  const art = useSlideArt(sliding && data ? decor : null)
   const [call, setCall] = useState<CallKey | null>(null)
 
   useEffect(() => {
@@ -478,7 +480,7 @@ export default function Game() {
                         </Pressable>
                       ))}
                     </View>
-                    <DecorPicker current={decor} onPick={setDecor} />
+                    <DecorPicker current={decor} onPick={setPicked} />
                   </>
                 )}
               </Fragment>
