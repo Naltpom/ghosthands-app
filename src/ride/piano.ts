@@ -53,21 +53,18 @@ export function drawPianoRide(b: Brush, s: RideScene): void {
   const at = (pos: number, h: number, z: number) => {
     return place(b, spot(Math.max(-HALF_KEYS, Math.min(HALF_KEYS, ((pos - lo) / (hi - lo) * 2 - 1) * HALF_KEYS)) / SCALE, h, z))
   }
-  const slab = (p0: number, p1: number, h: number, z0: number, z1: number) => {
-    const [a, c, d, e] = [at(p0, h, z0), at(p1, h, z0), at(p1, h, z1), at(p0, h, z1)]
-    return quad([a.x, a.y, c.x, c.y, d.x, d.y, e.x, e.y])
-  }
-  const face = (p0: number, p1: number, h0: number, h1: number, z: number) => {
-    const [a, c, d, e] = [at(p0, h0, z), at(p1, h0, z), at(p1, h1, z), at(p0, h1, z)]
+  /** Face d'une touche, d'une hauteur et d'une distance à l'autre : dessus à plat, ou devant debout. */
+  const face = (p0: number, p1: number, h0: number, z0: number, h1: number, z1: number) => {
+    const [a, c, d, e] = [at(p0, h0, z0), at(p1, h0, z0), at(p1, h1, z1), at(p0, h1, z1)]
     return quad([a.x, a.y, c.x, c.y, d.x, d.y, e.x, e.y])
   }
   const [y0, y1] = [at(lo, TOP, BACK).y, at(lo, TOP, FRONT).y]
   const ivory = Skia.Paint()
   ivory.setAntiAlias(true)
   ivory.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, y0), Skia.Point(0, y1), IVORY, [0, 0.3, 1], TileMode.Clamp))
-  canvas.drawPath(slab(lo, hi, TOP, BACK, FRONT), ivory)
+  canvas.drawPath(face(lo, hi, TOP, BACK, TOP, FRONT), ivory)
   fill.setColor(IVORY_EDGE)
-  canvas.drawPath(face(lo, hi, TOP, TOP - 0.2, FRONT), fill)
+  canvas.drawPath(face(lo, hi, TOP, FRONT, TOP - 0.2, FRONT), fill)
 
   const lines = Skia.PathBuilder.Make()
   for (let p = PIANO_LOW; p <= PIANO_HIGH; p++) {
@@ -77,7 +74,7 @@ export function drawPianoRide(b: Brush, s: RideScene): void {
       const f = 0.55 + 0.45 * Math.exp(-7 * age[p])
       fill.setColor(colors[lit[p]])
       fill.setAlphaf(f)
-      canvas.drawPath(slab(pos, pos + 1, TOP, BACK, FRONT), fill)
+      canvas.drawPath(face(pos, pos + 1, TOP, BACK, TOP, FRONT), fill)
       fill.setAlphaf(1)
     }
     if (pos > lo) {
@@ -98,8 +95,8 @@ export function drawPianoRide(b: Brush, s: RideScene): void {
     if (!isBlack(p)) continue
     const mid = keyPos(p) + 0.5
     if (mid + 0.29 <= lo || mid - 0.29 >= hi) continue
-    tops.addPath(slab(mid - 0.29, mid + 0.29, BLACK_TOP, BACK, BLACK_FRONT))
-    faces.addPath(face(mid - 0.29, mid + 0.29, BLACK_TOP, TOP, BLACK_FRONT))
+    tops.addPath(face(mid - 0.29, mid + 0.29, BLACK_TOP, BACK, BLACK_TOP, BLACK_FRONT))
+    faces.addPath(face(mid - 0.29, mid + 0.29, BLACK_TOP, BLACK_FRONT, TOP, BLACK_FRONT))
   }
   fill.setColor(BLACK_FACE)
   canvas.drawPath(faces.build(), fill)
@@ -109,7 +106,7 @@ export function drawPianoRide(b: Brush, s: RideScene): void {
     const mid = keyPos(p) + 0.5
     if (lit[p] < 0 || !isBlack(p) || mid + 0.29 <= lo || mid - 0.29 >= hi) continue
     fill.setColor(colors[lit[p]])
-    canvas.drawPath(slab(mid - 0.27, mid + 0.27, BLACK_TOP - 0.05, BACK, BLACK_FRONT), fill)
+    canvas.drawPath(face(mid - 0.27, mid + 0.27, BLACK_TOP - 0.05, BACK, BLACK_TOP - 0.05, BLACK_FRONT), fill)
   }
 
   // Faisceau de chaque touche enfoncée, vers la piste.
