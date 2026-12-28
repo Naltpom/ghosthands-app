@@ -1,12 +1,12 @@
 """python rig.py <décor> : luge et cibles (rig), main gauche et main droite (handl, handr), vues du joueur.
-Repère de l'app : 390 unités de large, focale 400, œil à 2,27 m ; l'image couvre 70 à 560 unités sous l'horizon."""
+Repère de l'app : 390 unités de large, focale 400, œil à EYE m de haut et ZHIT + BACK m des cibles ; l'image couvre TOP à TOP + H unités sous l'horizon."""
 import sys, os, importlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
-ORANGE, TEAL, EYE, ZHIT, LANE = '#F2742B', '#1FC8A9', 2.27, 4.77, 1.3
-PX, TOP, H = 2.6, 70, 490
+ORANGE, TEAL, EYE, ZHIT, BACK, LANE = '#F2742B', '#1FC8A9', 4., 4.77, 2.23, 1.3
+PX, TOP, H = 2.6, 120, 370
 def view(path, samples=40):
     s = bpy.context.scene; cam = bpy.data.cameras.new('c'); o = bpy.data.objects.new('c', cam); s.collection.objects.link(o); s.camera = o
-    o.location = (0, 0, EYE); o.rotation_euler = (math.pi/2, 0, 0); cam.clip_start = .05; w, h = 390, H
+    o.location = (0, -BACK, EYE); o.rotation_euler = (math.pi/2, 0, 0); cam.clip_start = .05; w, h = 390, H
     cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 36; cam.lens = 400/h*36; cam.shift_y = -(TOP+h/2)/h
     s.render.resolution_x = round(w*PX); s.render.resolution_y = round(h*PX); s.cycles.samples = int(os.environ.get('SPP', samples)); s.cycles.adaptive_threshold = .04; s.render.filepath = path
     bpy.ops.render.render(write_still=True); glow_pass(path)
@@ -19,11 +19,11 @@ def pads():
         w = mat('#FFF8EE', .35, coat=.4); cyl(.98, .94, .1, (s*LANE, ZHIT, 0), w, n=96, bevel=.03); cyl(.8, .8, .04, (s*LANE, ZHIT, .085), mat(c, .35, coat=.5), n=96, bevel=.015)
 def sled(T):
     deck = mat(T['deck'], .6, bump=.35, bscale=5, var=.16, coat=.25); rail = mat(T['rail'], .4, coat=.6, stripes=T.get('stripes')); metal = mat(T['metal'], .22, .85)
-    for i, x in enumerate((-.36, -.18, 0, .18, .36)): box((.165, 2.9, .07), (x, 2.45, .42), deck, bevel=.02)
-    for y in (1.6, 2.6, 3.55): box((1.06, .14, .1), (0, y, .35), rail, bevel=.03)
+    for i, x in enumerate((-.36, -.18, 0, .18, .36)): box((.165, 3.7, .07), (x, 2.05, .42), deck, bevel=.02)
+    for y in (.5, 1.55, 2.6, 3.55): box((1.06, .14, .1), (0, y, .35), rail, bevel=.03)
     for s in (-1, 1):
-        tube([(s*.56, .8, .5), (s*.56, 2.4, .5), (s*.56, 3.7, .5), (s*.56, 4.15, .62), (s*.54, 4.3, .86), (s*.5, 4.12, 1.0)], .07, rail)
-        tube([(s*.56, .8, .06), (s*.56, 3.4, .06), (s*.56, 4.2, .16), (s*.56, 4.55, .5), (s*.55, 4.42, .8)], .045, metal)
+        tube([(s*.56, .1, .5), (s*.56, 2.4, .5), (s*.56, 3.7, .5), (s*.56, 4.15, .62), (s*.54, 4.3, .86), (s*.5, 4.12, 1.0)], .07, rail)
+        tube([(s*.56, .1, .06), (s*.56, 3.4, .06), (s*.56, 4.2, .16), (s*.56, 4.55, .5), (s*.55, 4.42, .8)], .045, metal)
         for y in (2.2, 3.4): cyl(.04, .04, .42, (s*.56, y, .06), metal)
         ball(.095, (s*.5, 4.08, 1.02), metal)
     tube([(-.52, 4.2, .9), (0, 4.36, .92), (.52, 4.2, .9)], .06, rail); tube([(-.3, 4.3, .9), (-.32, 3.3, .72), (-.3, 2.2, .62)], .02, mat('#F4E2C0', .8)); tube([(.3, 4.3, .9), (.32, 3.3, .72), (.3, 2.2, .62)], .02, mat('#F4E2C0', .8))

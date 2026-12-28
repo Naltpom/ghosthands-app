@@ -20,7 +20,7 @@ const PUCK_PPM = 139.6
 const RIG_PPU = 2.08
 const BACK_PPU = 2.4
 /** Haut de la vue de la luge sous l'horizon, et taille du fond peint (unités). */
-const RIG_TOP = 70
+const RIG_TOP = 120
 const BACK_W = 610
 const BACK_H = 350
 const BACK_HORIZON = 330
@@ -34,7 +34,7 @@ const BURST = 0.45
 const PRESS = 0.18
 const CHEER = 1.5
 /** Mains au repos sous les cibles, pour laisser voir le palet arriver ; un toucher les lance en avant. */
-const HAND_REST = 26
+const HAND_REST = 20
 const WEATHER_DEPTH = 26
 const ROLL = 230
 const FOG_STEPS = 6
@@ -223,18 +223,18 @@ function drawBurst(canvas: SkCanvas, x: number, y: number, color: SkColor, age: 
   const out = 1 - (1 - f) ** 2
   fill.setColor(perfect ? WHITE : color)
   fill.setAlphaf(0.75 * (1 - f) ** 2)
-  canvas.drawOval(Skia.XYWHRect(x - 68, y - 33, 136, 66), fill)
+  canvas.drawOval(Skia.XYWHRect(x - 46, y - 26, 92, 52), fill)
   stroke.setColor(perfect ? WHITE : color)
   stroke.setAlphaf(1 - f)
   stroke.setStrokeWidth(perfect ? 5 * (1 - f) + 1 : 3 * (1 - f) + 1)
-  const r = 74 + 46 * out
-  canvas.drawOval(Skia.XYWHRect(x - r, y - r * 0.49, r * 2, r * 0.98), stroke)
+  const r = 50 + 32 * out
+  canvas.drawOval(Skia.XYWHRect(x - r, y - r * 0.56, r * 2, r * 1.12), stroke)
   for (let i = 0; i < 12; i++) {
     const a = pick(seed * 13 + i, 21) * Math.PI * 2
-    const v = 50 + pick(seed * 13 + i, 22) * 80
+    const v = 35 + pick(seed * 13 + i, 22) * 55
     fill.setColor(i % 3 === 0 ? CREAM : color)
     fill.setAlphaf(1 - f)
-    canvas.drawCircle(x + Math.cos(a) * v * out * 1.1, y + Math.sin(a) * v * 0.4 * out - 90 * f * (1 - f) * (0.5 + pick(i, 23)), 4.2 * (1 - f) + 0.6, fill)
+    canvas.drawCircle(x + Math.cos(a) * v * out * 1.1, y + Math.sin(a) * v * 0.4 * out - 65 * f * (1 - f) * (0.5 + pick(i, 23)), 3.2 * (1 - f) + 0.6, fill)
   }
   fill.setAlphaf(1)
   stroke.setAlphaf(1)
@@ -337,7 +337,7 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
     }
     const age = now - pressed[lane]
     const push = held[lane] ? 1 : age >= 0 && age < PRESS ? 1 - (age / PRESS) ** 2 : 0
-    rigAt(lane ? 'handr' : 'handl', (lane ? 5 : -5) * push, HAND_REST - 34 * push + 1.6 * Math.sin(now * 2.4 + lane * 2))
+    rigAt(lane ? 'handr' : 'handl', (lane ? 4 : -4) * push, HAND_REST - 26 * push + 1.6 * Math.sin(now * 2.4 + lane * 2))
   }
 
   const veil = Skia.Paint()
