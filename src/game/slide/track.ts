@@ -4,9 +4,9 @@
 /** Vitesse de la luge : un palet parcourt la piste à cette allure, donc arrive sur sa cible à l'heure de la note. */
 export const SPEED = 14
 export const FOCAL = 400
-export const EYE = 2.27
+export const EYE = 4
 /** Cibles : distance devant l'œil et écart au milieu de la piste. */
-export const HIT_Z = 4.77
+export const HIT_Z = 7
 export const LANE_X = 1.3
 export const FAR = 115
 /** Remontée du sol au loin : le relief passe derrière la piste, jamais l'inverse. */
@@ -55,5 +55,5 @@ export function frameOf(width: number, height: number): { unit: number; w: numbe
   'worklet'
   const unit = Math.min(width / 390, height / 680)
   const h = height / unit
-  return { unit, w: width / unit, h, horizon: Math.max(h * 0.37, h - 555) }
+  return { unit, w: width / unit, h, horizon: Math.max(h * 0.42, h - 490) }
 }

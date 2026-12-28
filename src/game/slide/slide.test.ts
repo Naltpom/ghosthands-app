@@ -54,7 +54,7 @@ test('a puck is on its target exactly at its note, and the ground never folds ov
 test('the frame fits phones and tablets, the sled always reaches the bottom', () => {
   for (const [w, h] of [[360, 640], [390, 844], [412, 915], [360, 880], [800, 1280], [768, 1024]]) {
     const f = frameOf(w, h)
-    assert.ok(f.w >= 389.9 && f.h - f.horizon <= 560, `${w}x${h}`)
+    assert.ok(f.w >= 389.9 && f.h - f.horizon <= 491, `${w}x${h}`)
   }
   assert.ok(Array.from({ length: 200 }, (_, i) => pick(i, 2)).every(x => x >= 0 && x < 1))
 })
