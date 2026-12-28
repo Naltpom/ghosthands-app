@@ -115,9 +115,15 @@ lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).
   placement de secours, logique pure testée ; `sounds.ts` : échantillons `assets/sounds/`, rendus par
   `tools/sounds/render.py`). Le piano a son clavier (`piano/`, notes qui tombent sur les touches, cadrage qui suit les
   notes ; une couleur par main, et autant de mains que la partition en donne : pianiste 2, 3…) ; guitare et violon partagent le manche (`strings/`, notes de la couleur de leur corde, doigt posé, archet).
-  Chaque vue a deux styles (1 réaliste, 2 épuré), choisis par instrument dans Réglages. Le dessin d'une image est une
-  fonction pure (`draw.ts`) appelée par la vue. Placement des notes donné par l'API (`docs/MUSIC.md` de ChatBot_SASS),
+  Trois vues par instrument (1 3D, 2 épuré, 3 parcours), choisies dans Préférences ou dans les réglages d'entraînement du
+  lecteur, le même réglage (`src/ui/ViewPicker.tsx`). Le dessin d'une image est une fonction pure (`draw.ts`) appelée par la vue. Placement des notes donné par l'API (`docs/MUSIC.md` de ChatBot_SASS),
   calculé par le modèle quand il manque. L'accompagnement d'un morceau est joué au piano, plus bas.
+- Vue parcours (`src/ride/`), celle des vidéos « parcours » : l'instrument descend une piste dans un décor de la Glissade
+  (celui de la vidéo du morceau, sinon tiré au hasard ; choix dans les réglages d'entraînement), chaque note arrive sur la
+  ligne de jeu. Le monde (fond, sol, objets) est partagé avec la Glissade (`src/game/slide/world.ts`) ; batterie, guitare
+  et violon sont des calques rendus d'avance (`tools/ride/`), le clavier du piano est dessiné en direct. `view.ts` et
+  `tools/ride/calques.js` décrivent la même caméra : changer l'une oblige à changer l'autre. Dans l'aperçu du fil et pour
+  les pistes d'accompagnement de la vue orchestre, la 3D la remplace.
 - Abonnement : Google Play Billing (`expo-iap`), produit `ghosthands_pro`, offres de base `monthly` et `yearly` ;
   l'API vérifie et acquitte chaque achat.
 - Langues : anglais et français (`src/lib/i18n.ts`), langue du téléphone par défaut, choix dans Réglages. Tout texte

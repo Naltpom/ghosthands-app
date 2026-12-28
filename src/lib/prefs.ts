@@ -1,7 +1,10 @@
 import type { LangPref } from './i18n.ts'
 
-/** Style visuel d'un instrument : 1 (par défaut, rendu 3D) ou 2 (épuré). */
-export type VisualStyle = 1 | 2
+/** Vue d'un instrument : 1 (par défaut, rendu 3D), 2 (épuré) ou 3 (parcours dans un décor, `src/ride/`). */
+export type VisualStyle = 1 | 2 | 3
+export const RIDE = 3
+/** Vues dessinées par l'instrument lui-même. */
+export type PanelStyle = Exclude<VisualStyle, typeof RIDE>
 
 /** Fond du morceau à l'écran de jeu : derrière la page, aussi derrière les notes, ou aucun. */
 export type BackdropPref = 'page' | 'notes' | 'off'
@@ -19,7 +22,7 @@ export interface Prefs {
 
 export const TEMPOS = [50, 75, 100] as const
 export const LANG_PREFS: LangPref[] = ['system', 'en', 'fr']
-export const VISUAL_STYLES: VisualStyle[] = [1, 2]
+export const VISUAL_STYLES: VisualStyle[] = [1, 2, RIDE]
 export const BACKDROPS: BackdropPref[] = ['page', 'notes', 'off']
 export const MAX_LATENCY_MS = 400
 export const MAX_INSTRUMENTS = 8
@@ -58,4 +61,10 @@ export function chosenInstruments(prefs: Pick<Prefs, 'instrument' | 'instruments
 
 export function styleOf(prefs: Pick<Prefs, 'styles'>, instrument: string): VisualStyle {
   return prefs.styles[instrument] ?? 1
+}
+
+/** Vue d'un aperçu (fil) : le parcours, trop lourd à charger à chaque carte, y laisse la place à la 3D. */
+export function panelStyleOf(prefs: Pick<Prefs, 'styles'>, instrument: string): PanelStyle {
+  const style = styleOf(prefs, instrument)
+  return style === RIDE ? 1 : style
 }

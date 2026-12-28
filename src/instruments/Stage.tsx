@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { VisualStyle } from '../lib/prefs'
+import type { PanelStyle } from '../lib/prefs'
 import type { SheetNotes } from '../lib/practice'
 import { usePalette } from '../ui/palette'
 import type { Note } from './common/notes'
@@ -23,7 +23,7 @@ interface Props {
   viewRate: number
   width: number
   height: number
-  look: VisualStyle
+  look: PanelStyle
   /** Opacité du fond des couloirs : moins de 1 laisse voir le fond du morceau. */
   alpha?: number
 }

@@ -8,7 +8,7 @@ import { PitchedStage } from '../instruments/Stage'
 import { canPlayAll } from '../lib/access'
 import { fetchNotes } from '../lib/catalog'
 import { beatsPerBar, beatTimes, buildHits, LIMBS, sectionsOf, type SheetNotes } from '../lib/practice'
-import { styleOf } from '../lib/prefs'
+import { panelStyleOf } from '../lib/prefs'
 import { useSession } from '../lib/session'
 import { usePrefs } from '../lib/usePrefs'
 import { previewStart, windowEnd } from '../listen/logic'
@@ -109,7 +109,7 @@ export function FeedStage({ card, active, paused, width, height, onClock, onLoop
   }, [ready, paused, range.from, range.to])
 
   if (!data || width <= 0) return <View style={styles.wait}><ActivityIndicator color={colors.accent} /></View>
-  const look = styleOf(prefs, key)
+  const look = panelStyleOf(prefs, key)
   return pitched
     ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={beatsPerBar(data.time_signature)}
         clock={clock} hold={hold} active={parts as string[]} viewRate={1} width={width} height={height} look={look} />

@@ -9,17 +9,11 @@ import { VIOLIN_MODES, violinNotes } from './violin/model.ts'
 export type InstrumentKey = 'batterie' | 'piano' | 'guitare' | 'violon'
 export const INSTRUMENT_KEYS: InstrumentKey[] = ['batterie', 'piano', 'guitare', 'violon']
 
-export interface InstrumentInfo {
-  label: Key
-  /** Noms des deux styles visuels (1 réaliste, 2 épuré) dans les préférences. */
-  styles: [Key, Key]
-}
-
-export const INSTRUMENTS: Record<InstrumentKey, InstrumentInfo> = {
-  batterie: { label: 'instrument.batterie', styles: ['settings.style.kit', 'settings.style.pads'] },
-  piano: { label: 'instrument.piano', styles: ['settings.style.grand', 'settings.style.flat'] },
-  guitare: { label: 'instrument.guitare', styles: ['settings.style.wood', 'settings.style.flat'] },
-  violon: { label: 'instrument.violon', styles: ['settings.style.wood', 'settings.style.flat'] },
+export const INSTRUMENTS: Record<InstrumentKey, { label: Key }> = {
+  batterie: { label: 'instrument.batterie' },
+  piano: { label: 'instrument.piano' },
+  guitare: { label: 'instrument.guitare' },
+  violon: { label: 'instrument.violon' },
 }
 
 export function isInstrument(key: string): key is InstrumentKey {

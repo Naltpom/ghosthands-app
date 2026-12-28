@@ -9,7 +9,7 @@ import { usePalette } from './palette'
 import { colors } from './theme'
 import { useT } from '../lib/usePrefs'
 import type { Key } from '../lib/i18n'
-import type { VisualStyle } from '../lib/prefs'
+import type { PanelStyle } from '../lib/prefs'
 
 export interface Clock { wallMs: number; song: number; rate: number }
 
@@ -23,7 +23,7 @@ interface Props {
   viewRate: number
   width: number
   height: number
-  look: VisualStyle
+  look: PanelStyle
   /** Opacité du fond des couloirs : moins de 1 laisse voir le fond du morceau. */
   alpha?: number
 }

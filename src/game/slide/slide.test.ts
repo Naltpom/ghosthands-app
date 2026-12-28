@@ -46,8 +46,8 @@ test('calls announce holds, both hands and fast runs without cutting each other'
 test('a puck is on its target exactly at its note, and the ground never folds over itself', () => {
   assert.equal(noteZ(12, 12), HIT_Z)
   assert.ok(noteZ(13, 12) > HIT_Z)
-  for (let z = 1.5; z < FAR; z++) assert.ok(dropAt(z, 0) > dropAt(z + 1, 0))
-  assert.ok(Math.abs(dropAt(HIT_Z, 0) - (FOCAL * EYE) / HIT_Z) < 1)
+  for (let z = 1.5; z < FAR; z++) assert.ok(dropAt(z, 0, EYE) > dropAt(z + 1, 0, EYE))
+  assert.ok(Math.abs(dropAt(HIT_Z, 0, EYE) - (FOCAL * EYE) / HIT_Z) < 1)
   for (let s = -50; s < 3000; s += 7) assert.ok(Math.abs((bendAt(s, HIT_Z) * FOCAL) / HIT_Z) < 9)
 })
 
