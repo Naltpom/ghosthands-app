@@ -104,4 +104,7 @@ export const DECORS: Decor[] = [
 /** Décor de la vidéo parcours d'un morceau, donné par l'API ; un décor que cette version ne connaît pas est ignoré. */
 export const rideDecor = (key?: string | null): Decor | undefined => DECORS.find(d => d.key === key)
 
+/** Décor d'un morceau sans vidéo : tiré au sort par son identifiant, donc toujours le même. */
+export const decorFor = (song: number): Decor => DECORS[(Math.imul(song, 2654435761) >>> 0) % DECORS.length]
+
 export const randomDecor = (): Decor => DECORS[Math.floor(Math.random() * DECORS.length)]

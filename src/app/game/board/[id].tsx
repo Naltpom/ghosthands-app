@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { gameSong, getBoard } from '../../../game/api'
 import { boardRows, formatScore, type Board, type BoardEntry } from '../../../game/board'
 import { BoardHints, BoardList, PODIUM } from '../../../game/Leaderboard'
+import { LevelTabs } from '../../../game/LevelPicker'
 import { LEVELS, type Level } from '../../../game/model'
 import { useSession } from '../../../lib/session'
 import { useT } from '../../../lib/usePrefs'
@@ -40,14 +41,7 @@ export default function GameBoard() {
           </Text>
         </View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.tabs}>
-        {LEVELS.map(l => (
-          <Pressable key={l} accessibilityRole="tab" accessibilityState={{ selected: l === level }} onPress={() => setLevel(l)}
-            style={[styles.tab, l === level && styles.tabOn]}>
-            <Text style={[styles.tabText, l === level && styles.tabTextOn]}>{t(`game.level.${l}`)}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <LevelTabs level={level} onPick={setLevel} />
       <ScrollView contentContainerStyle={styles.body}>
         {!board && !failed && <ActivityIndicator color={colors.accent} />}
         {failed && <Text style={styles.sub}>{t('common.error')}</Text>}
@@ -91,11 +85,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   h1: { color: colors.strong, fontSize: 22, fontFamily: fonts.title, letterSpacing: -0.3 },
   sub: { color: colors.mute, fontSize: 13, lineHeight: 18 },
-  tabs: { gap: 6 },
-  tab: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: colors.border, justifyContent: 'center' },
-  tabOn: { backgroundColor: colors.text, borderColor: colors.text },
-  tabText: { color: colors.mute, fontSize: 14, fontWeight: '700' },
-  tabTextOn: { color: colors.bg },
   body: { gap: 14, paddingBottom: 24 },
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingTop: 8 },
   step: { flex: 1, alignItems: 'center', gap: 4 },

@@ -1,4 +1,4 @@
-import type { Level } from './model'
+import { isSpeedrun, type Level } from './model.ts'
 
 export interface BoardEntry { rank: number | null; handle: string | null; score: number; stars: number | null; mine: boolean }
 export interface Board {
@@ -33,7 +33,7 @@ export function boardRows(board: Board, head: number): BoardRow[] {
 
 /** Score affiché : chrono en secondes au speedrun, points ailleurs. */
 export function formatScore(level: Level, score: number): string {
-  return level === 'speedrun' ? `${(score / 1000).toFixed(2)} s` : score.toLocaleString()
+  return isSpeedrun(level) ? `${(score / 1000).toFixed(2)} s` : score.toLocaleString()
 }
 
 /** Résumé d'un classement : le premier et le meilleur score du compte, null quand personne n'a encore joué. */
