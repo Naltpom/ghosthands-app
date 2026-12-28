@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,15 +14,15 @@ import { HIT_SHARE } from '../../game/draw'
 import { autoPart, gameEvents, scoreOf } from '../../game/events'
 import { GameStage } from '../../game/GameStage'
 import { BoardHints, BoardShort } from '../../game/Leaderboard'
+import { GameSwitch } from '../../game/LevelPicker'
 import { MODE } from '../../game/modes'
 import { buildCalls, callAt, type CallKey } from '../../game/slide/calls'
-import { DecorPicker } from '../../game/slide/DecorPicker'
-import { randomDecor, rideDecor, type Decor } from '../../game/slide/decors'
+import { decorFor, rideDecor } from '../../game/slide/decors'
 import { SlideHud } from '../../game/slide/SlideHud'
 import { SlideStage } from '../../game/slide/SlideStage'
 import type { LaneCount } from '../../game/slide/track'
 import { useSlideArt } from '../../game/slide/useSlideArt'
-import { buildTaps, GameScore, LANE_COUNT, lanesOf, LEVELS, multiplier, SLIDES, Speedrun, type Bests, type Grade, type Level, type Tap } from '../../game/model'
+import { buildTaps, GameScore, isHard, isSlide, isSpeedrun, LANE_COUNT, lanesOf, LEVELS, multiplier, SLIDES, Speedrun, switchTo, TILES, type Bests, type Grade, type Level, type Tap } from '../../game/model'
 import type { Clock } from '../../instruments/common/useSongNow'
 import { NotePlayer } from '../../instruments/common/player'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
@@ -54,19 +54,20 @@ interface Hud { score: number; combo: number; grade: Grade | 'penalty' | null; s
 interface Result { level: Level; score: number; stars: number; accuracy: number; perfect: number; good: number; miss: number; bestCombo: number; mistakes: number; dead: boolean; newBest: boolean }
 interface Run { s: Speedrun; startMs: number | null }
 
-const SPAN: Record<Level, number> = { slide: 2.6, slide3: 2.6, slide4: 2.6, easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
+const SPAN: Record<Level, number> = { slide: 2.6, slide3: 2.6, slide4: 2.6, slide_death: 2.6, slide_speed: 2.6, easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
 const TICK_MS = 40
-/** Glissade : un feu d'artifice toutes les tant de touches réussies d'affilée. */
+/** Glisse : un feu d'artifice toutes les tant de touches réussies d'affilée. */
 const CHEER_EVERY = 20
 /** L'affichage extrapole l'heure du morceau ; on le recale sur l'horloge audio quelques fois par seconde. */
 const RESYNC_TICKS = 6
 const GRADE_COLOR: Record<Grade | 'penalty', string> = {
   perfect: colors.strong, good: colors.accent, hold: colors.free, miss: colors.danger, broken: colors.danger, penalty: colors.danger,
 }
-const isSlide = (l: Level) => (SLIDES as readonly Level[]).includes(l)
-/** Cartes du menu : la glissade n'en a qu'une, le nombre de mains se choisit dessous. */
-const CARDS = LEVELS.filter((l): l is Exclude<Level, 'slide3' | 'slide4'> => l === 'slide' || !isSlide(l))
-const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun']
+const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun', 'slide_death', 'slide_speed']
+/** Speedrun en Glisse : écart entre deux palets, en secondes de piste. */
+const SLIDE_STEP = 0.35
+/** Le palet à toucher attend un peu devant sa cible : dessus, la main le cacherait. */
+const SLIDE_LEAD = 0.18
 
 export default function Game() {
   const { id, level: asked, source, track: askedTrack } = useLocalSearchParams<{ id: string; level?: string; source?: SongSource; track?: string }>()
@@ -91,7 +92,9 @@ export default function Game() {
   latency.current = prefs.latencyMs
   const clockOf = (p: { clock: () => Clock }): Clock => { const c = p.clock(); return { ...c, song: tileTime(c.song, latency.current) } }
   const [bests, setBests] = useState<Bests>({})
-  const [trial, setTrial] = useState(true)
+  /** Niveaux Difficile dont l'essai gratuit du jour est joué. */
+  const [tried, setTried] = useState<Level[]>([])
+  const setTrial = (hard: Level, left: boolean) => setTried(all => [...all.filter(l => l !== hard), ...(left ? [] : [hard])])
   const [hud, setHud] = useState<Hud>({ score: 0, combo: 0, grade: null, seq: 0 })
   const [elapsed, setElapsed] = useState(0)
   const [progress, setProgress] = useState(0)
@@ -112,6 +115,7 @@ export default function Game() {
   const cursor = useSharedValue(0)
   const clock = useSharedValue<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
   const cheer = useSharedValue(-99)
+  const struck = useSharedValue(-99)
   const setClock = (c: Clock) => { clock.value = c }
   const pressAt = useRef<number[]>(new Array(LANE_COUNT).fill(-99))
   const press = (lane: number, at: number) => {
@@ -123,11 +127,10 @@ export default function Game() {
     sent.current = Uint8Array.from(m)
     marks.value = Array.from(m)
   }
-  const speedrun = level === 'speedrun'
+  const speedrun = isSpeedrun(level)
   const sliding = isSlide(level)
-  const [drawn] = useState(randomDecor)
-  const [picked, setPicked] = useState<Decor | null>(null)
-  const decor = picked ?? rideDecor(data?.decor) ?? drawn
+  const step = sliding ? SLIDE_STEP : 1
+  const decor = rideDecor(data?.decor) ?? decorFor(Number(id))
   const art = useSlideArt(sliding && data ? decor : null)
   const [call, setCall] = useState<CallKey | null>(null)
 
@@ -153,17 +156,17 @@ export default function Game() {
     getBoard(song, level).then(setBoard, () => {})
   }, [song, level, user])
 
-  useEffect(() => { if (board?.hard_trial_left !== undefined) setTrial(board.hard_trial_left) }, [board])
+  useEffect(() => { if (board?.hard_trial_left !== undefined) setTrial(switchTo('hard', isSlide(board.level)), board.hard_trial_left) }, [board])
 
   const score = useMemo(() => (data ? scoreOf(data) : null), [data])
   const taps = useMemo(() => (score ? buildTaps(gameEvents(score), level) : []), [score, level])
-  const calls = useMemo(() => (sliding ? buildCalls(taps, lanesOf(level)) : []), [taps, sliding, level])
-  const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i })) : taps), [taps, speedrun])
+  const calls = useMemo(() => (sliding && !speedrun ? buildCalls(taps, lanesOf(level)) : []), [taps, sliding, speedrun, level])
+  const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i * step + (sliding ? SLIDE_LEAD : 0) })) : taps), [taps, speedrun, sliding, step])
   useEffect(() => { resetMarks(new Uint8Array(taps.length)) }, [taps])
   const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
   // L'API n'ouvre l'essai Difficile que sur un morceau entier, jamais sur un extrait.
   const whole = !!data?.full
-  const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (l === 'hard' && (!whole || !user || !trial)))
+  const closed = (l: Level) => !subscribed && (SUBSCRIBERS.includes(l) || (isHard(l) && (!whole || !user || tried.includes(l))))
   const locked = closed(level)
   const wallet = useProgress()
   const canPay = locked && !!user && whole
@@ -225,7 +228,7 @@ export default function Game() {
     const p = player.current
     if (!p || !score || !taps.length || opening.current) return
     if (locked && !paid) {
-      if (level === 'hard' && whole && !user) void signIn()
+      if (isHard(level) && whole && !user) void signIn()
       else router.push('/pro?why=game')
       return
     }
@@ -236,18 +239,18 @@ export default function Game() {
         runToken.current = await startRun(song, level, paid)
       } catch (e) {
         if (e instanceof ApiError && e.status === 403) {
-          if (e.message === 'hard_trial_used') setTrial(false)
+          if (e.message === 'hard_trial_used') setTrial(level, false)
           else if (e.message === 'not_enough_points' || e.message === 'no_ad_run') void refreshProgress()
           else router.push('/pro?why=game')
           return
         }
         // L'essai Difficile gratuit n'existe que compté par l'API.
-        if (paid || (level === 'hard' && !subscribed)) return
+        if (paid || (isHard(level) && !subscribed)) return
       } finally {
         opening.current = false
       }
       if (paid === 'points') void refreshProgress()
-      else if (level === 'hard' && !subscribed) setTrial(false)
+      else if (isHard(level) && !subscribed) setTrial(level, false)
     }
     p.cut()
     track('game_start', { song: songKey(song.kind, song.id), detail: level })
@@ -258,11 +261,15 @@ export default function Game() {
     setProgress(0)
     setCall(null)
     cheer.value = -99
+    struck.value = -99
+    pressAt.current = new Array(LANE_COUNT).fill(-99)
+    presses.value = pressAt.current
     if (speedrun) {
       const s = new Speedrun(taps)
       run.current = { s, startMs: null }
       game.current = null
       cursor.value = 0
+      setClock({ wallMs: startedAt.current, song: 0, rate: 1 })
       setElapsed(0)
       resetMarks(s.marks)
       enter('play')
@@ -357,11 +364,14 @@ export default function Game() {
 
   const touchSpeedrun = (r: Run, lane: number) => {
     r.startMs ??= Date.now()
-    press(lane, r.s.index)
+    const time = (Date.now() - startedAt.current) / 1000
+    press(lane, sliding ? time : r.s.index)
     const tap = taps[r.s.index]
     if (r.s.touch(lane)) {
       sound(tap)
-      cursor.value = withTiming(r.s.index, { duration: 90 })
+      struck.value = time
+      if (r.s.index % CHEER_EVERY === 0) cheer.value = time
+      cursor.value = withTiming(r.s.index * step, { duration: 90 })
       show(r.s.marks, {}, null)
       setProgress(r.s.index / taps.length)
       if (r.s.done) void finish()
@@ -413,8 +423,8 @@ export default function Game() {
   const playable = ready && taps.length > 0 && (!sliding || !!art)
   const mode = MODE[level]
   const modeName = t(`game.level.${level}`)
-  const note = locked ? t(level !== 'hard' || !whole ? 'game.locked' : user ? 'game.trialUsed' : 'game.trialSignIn')
-    : level === 'hard' && !subscribed ? t('game.trial') : null
+  const note = locked ? t(!isHard(level) || !whole ? 'game.locked' : user ? 'game.trialUsed' : 'game.trialSignIn')
+    : isHard(level) && !subscribed ? t('game.trial') : null
   const openBoard = () => router.push({ pathname: '/game/board/[id]', params: { ...songParams(song), level, title: data.title } })
   const me = board?.me?.rank ? board.me : null
   const leader = board?.top[0]
@@ -445,45 +455,30 @@ export default function Game() {
         {sheets && sheets.length > 1 && (
           <TrackPills instruments={sheets.map(s => s.instrument)} current={trackIdx} onPick={setTrackIdx} />
         )}
+        <GameSwitch level={level} onPick={setLevel} />
         <View style={{ gap: 8 }} accessibilityRole="radiogroup">
-          {CARDS.map(card => {
-            const l = card === 'slide' && sliding ? level : card
+          {(sliding ? SLIDES : TILES).map((l, i) => {
             const on = l === level
             const m = MODE[l]
             const best = bests[`${bestKey}:${l}`]
             return (
-              <Fragment key={card}>
-                <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setLevel(l)}
-                  style={({ pressed }) => [styles.mode, on && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
-                  <View style={[styles.modeIcon, { backgroundColor: `${m.color}${on ? '33' : '1A'}` }]}>
-                    <Icon name={m.icon} size={20} color={m.color} />
+              <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setLevel(l)}
+                style={({ pressed }) => [styles.mode, on && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
+                <View style={[styles.modeIcon, { backgroundColor: `${m.color}${on ? '33' : '1A'}` }]}>
+                  <Icon name={m.icon} size={20} color={m.color} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={styles.modeName}>
+                    <Text style={styles.modeTitle}>{t(`game.level.${TILES[i]}`)}</Text>
+                    {closed(l) && <Icon name="lock" size={14} color={colors.pro} />}
                   </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={styles.modeName}>
-                      <Text style={styles.modeTitle}>{t(`game.level.${l}`)}</Text>
-                      {closed(l) && <Icon name="lock" size={14} color={colors.pro} />}
-                    </View>
-                    <Text style={styles.modeAbout}>{t(`game.about.${card}`)}</Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={styles.small}>{t('game.bestShort')}</Text>
-                    <Text style={styles.modeBest}>{best ? formatScore(l, best.score) : '—'}</Text>
-                  </View>
-                </Pressable>
-                {on && sliding && (
-                  <>
-                    <View style={styles.hands} accessibilityRole="radiogroup">
-                      {SLIDES.map(s => (
-                        <Pressable key={s} accessibilityRole="radio" accessibilityState={{ checked: s === level }} onPress={() => setLevel(s)}
-                          style={({ pressed }) => [styles.handsChip, s === level && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
-                          <Text style={[styles.handsText, s === level && { color: colors.strong }]}>{t('slide.hands', { n: lanesOf(s) })}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                    <DecorPicker current={decor} onPick={setPicked} />
-                  </>
-                )}
-              </Fragment>
+                  <Text style={styles.modeAbout}>{t(`game.about.${l}`)}</Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={styles.small}>{t('game.bestShort')}</Text>
+                  <Text style={styles.modeBest}>{best ? formatScore(l, best.score) : '—'}</Text>
+                </View>
+              </Pressable>
             )
           })}
         </View>
@@ -557,7 +552,7 @@ export default function Game() {
               </Text>
             </View>
             <View style={styles.statsCard}>
-              {r.level === 'speedrun' ? (
+              {isSpeedrun(r.level) ? (
                 <View style={styles.statsRow}>
                   <Stat label={t('game.mistakes')} value={String(r.mistakes)} />
                   <Stat label={t('game.penaltyTotal')} value={`+${r.mistakes} s`} />
@@ -661,7 +656,7 @@ export default function Game() {
     <View style={sliding ? StyleSheet.absoluteFill : [styles.stage, lanes < 1 && { backgroundColor: 'transparent' }]} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
       onLayout={e => setStage({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {stage.w > 0 && sliding && art && (
-        <SlideStage taps={taps} marks={marks} presses={presses} clock={clock} cheer={cheer} count={laneCount as LaneCount} width={stage.w} height={stage.h} art={art} />
+        <SlideStage taps={shown} marks={marks} presses={presses} clock={clock} cheer={cheer} at={speedrun ? cursor : undefined} struck={struck} count={laneCount as LaneCount} width={stage.w} height={stage.h} art={art} />
       )}
       {stage.w > 0 && !sliding && (
         <GameStage taps={shown} marks={marks} presses={presses} clock={clock} at={speedrun ? cursor : undefined} span={SPAN[level]}
@@ -735,9 +730,6 @@ const styles = StyleSheet.create({
   help: { color: colors.text, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 4 },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18,
     backgroundColor: '#121829', borderWidth: 1.5, borderColor: colors.line },
-  hands: { flexDirection: 'row', gap: 8 },
-  handsChip: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  handsText: { color: colors.mute, fontSize: 14, fontWeight: '700' },
   modeIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   modeName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   modeTitle: { color: colors.strong, fontSize: 16, fontWeight: '700' },

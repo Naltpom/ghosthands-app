@@ -7,10 +7,18 @@ export interface GameEvent { t: number; pitch: number; velocity: number; d: numb
 /** Tuile à toucher : un groupe de notes attaquées ensemble, posé sur un des couloirs ; `d` > 0 : note à tenir. */
 export interface Tap { t: number; lane: number; d: number; notes: GameEvent[] }
 
-export type Level = 'slide' | 'slide3' | 'slide4' | 'easy' | 'normal' | 'hard' | 'deathmatch' | 'speedrun'
-export const LEVELS: Level[] = ['slide', 'slide3', 'slide4', 'easy', 'normal', 'hard', 'deathmatch', 'speedrun']
-/** Glissade à 2, 3 et 4 mains. */
-export const SLIDES = ['slide', 'slide3', 'slide4'] as const satisfies Level[]
+export type Level = 'easy' | 'normal' | 'hard' | 'deathmatch' | 'speedrun' | 'slide' | 'slide3' | 'slide4' | 'slide_death' | 'slide_speed'
+export const TILES: Level[] = ['easy', 'normal', 'hard', 'deathmatch', 'speedrun']
+/** Mêmes niveaux en Glisse, dans l'ordre des tuiles : 2, 3, puis 4 mains. */
+export const SLIDES: Level[] = ['slide', 'slide3', 'slide4', 'slide_death', 'slide_speed']
+export const LEVELS: Level[] = [...TILES, ...SLIDES]
+
+export const isSlide = (level: Level): boolean => SLIDES.includes(level)
+export const isHard = (level: Level): boolean => level === 'hard' || level === 'slide4'
+export const isSpeedrun = (level: Level): boolean => level === 'speedrun' || level === 'slide_speed'
+/** Le même niveau, en Glisse ou en Tuiles. */
+export const switchTo = (level: Level, slide: boolean): Level =>
+  (slide ? SLIDES : TILES)[(isSlide(level) ? SLIDES : TILES).indexOf(level)]
 export const LANE_COUNT = 4
 
 /**
@@ -21,10 +29,13 @@ export const LANE_COUNT = 4
 export interface LevelRule {
   gap: number; holds: boolean; chords: boolean; overlap: boolean; suddenDeath: boolean; lanes?: number; chordGap?: number
 }
+const SLIDE_HARD: LevelRule = { gap: 0.2, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 4, chordGap: 0.9 }
 export const RULES: Record<Level, LevelRule> = {
   slide: { gap: 0.3, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 2, chordGap: 1.6 },
   slide3: { gap: 0.25, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 3, chordGap: 1.2 },
-  slide4: { gap: 0.2, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 4, chordGap: 0.9 },
+  slide4: SLIDE_HARD,
+  slide_death: { ...SLIDE_HARD, suddenDeath: true },
+  slide_speed: { gap: 0, holds: false, chords: false, overlap: false, suddenDeath: false },
   easy: { gap: 0.42, holds: true, chords: false, overlap: false, suddenDeath: false },
   normal: { gap: 0.24, holds: true, chords: false, overlap: false, suddenDeath: false },
   hard: { gap: 0.16, holds: true, chords: true, overlap: true, suddenDeath: false },
@@ -76,7 +87,7 @@ export function buildTaps(events: GameEvent[], level: Level): Tap[] {
     const before = kept[kept.length - 2]
     if (weightOf(g) > weightOf(last) && (!before || g[0].t - before[0].t >= rule.gap - 1e-6)) kept[kept.length - 1] = g
   }
-  const list = level === 'speedrun' ? kept.slice(0, SPEEDRUN_TILES) : kept
+  const list = isSpeedrun(level) ? kept.slice(0, SPEEDRUN_TILES) : kept
   const taps: Tap[] = []
   let lane = 1
   let prevTop = -1
@@ -300,8 +311,6 @@ export function starsFor(accuracy: number): number {
   return accuracy >= 0.95 ? 3 : accuracy >= 0.8 ? 2 : accuracy >= 0.6 ? 1 : 0
 }
 
-/** Le chrono du speedrun gagne quand il est plus bas ; les autres modes, au score. */
-export const lowerIsBetter = (level: Level): boolean => level === 'speedrun'
 
 /** Meilleurs scores gardés sur le téléphone, par morceau et mode (`<id>:<mode>`). */
 export type Bests = Record<string, { score: number; stars: number }>

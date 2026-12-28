@@ -22,12 +22,14 @@ imports photo/PDF/audio modifiables (aperçu sinon). Les morceaux de la communau
 
 Jeu de rythme (`src/game/`, écran `/game/[id]`, icône manette sur la fiche d'un morceau) : les notes de l'élève
 deviennent des fantômes qui tombent sur quatre couloirs (batterie : par famille d'élément ; autres instruments : le
-couloir suit le contour de la mélodie). Modes : Glissade (`src/game/slide/`, ouvert à tous : une piste vue à la
-première personne, un couloir par main, 2, 3 ou 4 mains, onze décors au choix ou tirés au hasard, celui de la vidéo
-pour un morceau qui a la sienne), Facile et Normal (ouverts à tous, connecté ou non), Difficile (accords à deux
-doigts, touches pendant une note tenue ; abonnés, sinon une partie gratuite par jour pour un compte connecté, comptée
-par l'API), Deathmatch (Difficile, la première erreur termine la partie) et Speedrun (jusqu'à 100 tuiles sans tempo,
-elles descendent à chaque touche, au chrono, +1 s par erreur), ces deux derniers pour les abonnés. Une note longue
+couloir suit le contour de la mélodie). Le menu fait choisir le jeu, Tuiles ou Glisse, puis le
+niveau ; les deux ont les mêmes niveaux et les mêmes règles d'accès, avec des classements et un essai du jour séparés :
+Facile et Normal (ouverts à tous, connecté ou non), Difficile (accords à deux doigts, touches pendant une note tenue ;
+abonnés, sinon une partie gratuite par jour pour un compte connecté, comptée par l'API), Deathmatch (Difficile, la
+première erreur termine la partie) et Speedrun (jusqu'à 100 tuiles sans tempo, elles avancent à chaque touche, au
+chrono, +1 s par erreur), ces deux derniers pour les abonnés. Glisse (`src/game/slide/`) : une piste vue à la première
+personne, un couloir par main, 2 mains en Facile, 3 en Normal, 4 ensuite ; un décor fixe par morceau parmi onze, celui
+de sa vidéo s'il en a une. Une note longue
 devient une tuile à tenir. Chaque touche réussie joue la vraie note, le reste du morceau est joué par l'app. Score,
 séries (jusqu'à ×4), étoiles, record sur le téléphone, classement par morceau et mode
 (`/api/music/app/sheets/{id}/game`, contrat dans `docs/GHOSTHANDS_SOCIAL.md` de ChatBot_SASS). Synchro du son
@@ -121,9 +123,9 @@ lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).
 - Réglages d'entraînement : cinq onglets (passage, vitesse, ma partie, son, vue) dans la feuille du lecteur. Passage
   (`src/practice/PassageBar.tsx`) : A et B se glissent sur la frise du morceau, accrochés aux mesures et aux parties ;
   lâcher joue le passage en boucle. Toucher une partie y pose A et B.
-- Vue parcours (`src/ride/`), celle des vidéos « parcours » : l'instrument descend une piste dans un décor de la Glissade
+- Vue parcours (`src/ride/`), celle des vidéos « parcours » : l'instrument descend une piste dans un décor de la Glisse
   (celui de la vidéo du morceau, sinon tiré au hasard ; choix dans les réglages d'entraînement), chaque note arrive sur la
-  ligne de jeu. Le monde (fond, sol, objets) est partagé avec la Glissade (`src/game/slide/world.ts`) ; batterie, guitare
+  ligne de jeu. Le monde (fond, sol, objets) est partagé avec la Glisse (`src/game/slide/world.ts`) ; batterie, guitare
   et violon sont des calques rendus d'avance (`tools/ride/`), le clavier du piano est dessiné en direct. `view.ts` et
   `tools/ride/calques.js` décrivent la même caméra : changer l'une oblige à changer l'autre. Dans l'aperçu du fil et pour
   les pistes d'accompagnement de la vue orchestre, la 3D la remplace.

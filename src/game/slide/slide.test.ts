@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTaps, lanesOf, parseBests, type GameEvent } from '../model.ts'
+import { buildTaps, lanesOf, parseBests, switchTo, type GameEvent } from '../model.ts'
 import { buildCalls, callAt } from './calls.ts'
 import { bendAt, dropAt, EYE, FAR, FOCAL, frameOf, HIT_Z, noteZ, pick } from './track.ts'
 
@@ -57,6 +57,20 @@ test('the frame fits phones and tablets, the sled always reaches the bottom', ()
     assert.ok(f.w >= 389.9 && f.h - f.horizon <= 491, `${w}x${h}`)
   }
   assert.ok(Array.from({ length: 200 }, (_, i) => pick(i, 2)).every(x => x >= 0 && x < 1))
+})
+
+test('switching game keeps the difficulty', () => {
+  assert.equal(switchTo('easy', true), 'slide')
+  assert.equal(switchTo('hard', true), 'slide4')
+  assert.equal(switchTo('speedrun', true), 'slide_speed')
+  assert.equal(switchTo('slide3', false), 'normal')
+  assert.equal(switchTo('speedrun', false), 'speedrun')
+})
+
+test('slide speedrun: single short pucks on four lanes', () => {
+  const taps = buildTaps(Array.from({ length: 150 }, (_, i) => [note(i * 0.3, 60 + ((i * 5) % 12), 1), note(i * 0.3, 40)]).flat(), 'slide_speed')
+  assert.equal(taps.length, 100)
+  assert.ok(taps.every((t, i) => t.d === 0 && (!i || t.t > taps[i - 1].t)))
 })
 
 test('slide scores are kept on the phone', () => {

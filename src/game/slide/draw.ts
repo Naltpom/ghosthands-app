@@ -34,9 +34,14 @@ const GROUND = groundShader(EYE, 'uniform float4 lanes;\nuniform float size;\nun
 
 export interface SlideArt extends WorldArt { rig: SkImage; pucks: SkImage }
 
-/** Une image de la glissade ; mêmes tableaux que GameScene (draw.ts), avec deux couloirs. */
+/** Une image de la glisse ; mêmes tableaux que GameScene (draw.ts), avec deux couloirs. */
 interface SlideScene {
+  /** Position de la luge, dans l'unité de `ts`. */
   now: number
+  /** Heure des effets (touchers, éclats, météo), égale à `now` quand la luge suit la musique. */
+  time: number
+  /** Speedrun : heure du dernier palet touché, le seul qui éclate ; null quand la luge suit la musique. */
+  struck: number | null
   ts: number[]
   ls: number[]
   ms: number[]
@@ -74,7 +79,7 @@ function drawCheer(canvas: SkCanvas, age: number, seed: number, w: number, horiz
 
 export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): void {
   'worklet'
-  const { now, ts, ls, ms, ds, maxD, pressed, cheer } = scene
+  const { now, time, struck, ts, ls, ms, ds, maxD, pressed, cheer } = scene
   const { unit, w, h, horizon } = frameOf(scene.width, scene.height)
   const cx = w / 2
   const s = now * SPEED
@@ -91,13 +96,13 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
   canvas.save()
   canvas.rotate(Math.max(-1.6, Math.min(1.6, (bendAt(s, 10) / 100) * ROLL)), cx, padY)
   drawBack(canvas, art, turn, cx, horizon, w, img)
-  drawCheer(canvas, now - cheer, Math.round(cheer * 10), w, horizon, stroke)
+  drawCheer(canvas, time - cheer, Math.round(cheer * 10), w, horizon, stroke)
 
   const at = [0, 1, 2, 3].map(i => laneX[i] ?? OFF_ROAD)
   const tints = [0, 1, 2, 3].flatMap(i => { const c = TINT[hues[i] ?? 0]; return [c[0], c[1], c[2]] })
   drawGround(canvas, GROUND, art, s, cx, horizon, w, h, [...at, half, ...tints])
   drawObjects(canvas, art, s, cx, horizon, w, EYE, img)
-  drawWeather(canvas, art, now, s, cx, horizon, EYE, fill)
+  drawWeather(canvas, art, time, s, cx, horizon, EYE, fill)
   canvas.restore()
 
   piece(canvas, art.rig, art.decor.hands.rig, cx - 195, horizon + RIG_TOP + sled, 1 / RIG_PPU, 1 / RIG_PPU, img)
@@ -144,21 +149,21 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
   img.setAlphaf(1)
 
   for (let i = lo; i < end; i++) {
-    if (ms[i] !== 1 && ms[i] !== 2) continue
+    if ((ms[i] !== 1 && ms[i] !== 2) || (struck !== null && ms[i + 1])) continue
     const lane = ls[i]
     // Un toucher en avance éclate à l'heure du doigt, pas à celle de la note.
-    const age = now - Math.min(ts[i], pressed[lane] >= ts[i] - 0.2 ? pressed[lane] : ts[i])
+    const age = time - (struck ?? Math.min(ts[i], pressed[lane] >= ts[i] - 0.2 ? pressed[lane] : ts[i]))
     if (age >= 0 && age < BURST) drawBurst(canvas, padX[lane], padY, TINT[hues[lane]], age, ms[i] === 1, i, fill, stroke)
   }
   for (let lane = 0; lane < padX.length; lane++) {
     if (held[lane]) {
-      const beat = (now * 3) % 1
-      drawBurst(canvas, padX[lane], padY, TINT[hues[lane]], beat * BURST, false, Math.floor(now * 3) + lane, fill, stroke)
+      const beat = (time * 3) % 1
+      drawBurst(canvas, padX[lane], padY, TINT[hues[lane]], beat * BURST, false, Math.floor(time * 3) + lane, fill, stroke)
     }
-    const age = now - pressed[lane]
+    const age = time - pressed[lane]
     const push = held[lane] ? 1 : age >= 0 && age < PRESS ? 1 - (age / PRESS) ** 2 : 0
     const k = size / RIG_PPU
-    piece(canvas, art.rig, art.decor.hands[HUES[hues[lane]]], padX[lane], padY + HAND_REST - 26 * push + 1.6 * Math.sin(now * 2.4 + lane * 2), k, k, img)
+    piece(canvas, art.rig, art.decor.hands[HUES[hues[lane]]], padX[lane], padY + HAND_REST - 26 * push + 1.6 * Math.sin(time * 2.4 + lane * 2), k, k, img)
   }
 
   const veil = Skia.Paint()
