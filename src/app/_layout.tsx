@@ -11,7 +11,7 @@ import { MoreSheetHost } from '../social/ui/MoreSheet'
 import { DialogHost } from '../ui/DialogHost'
 import { colors } from '../ui/theme'
 import { StoreUpdate } from '../updates/StoreUpdate'
-import { UpdateBanner } from '../updates/UpdateBanner'
+import { UpdatePrompt } from '../updates/UpdatePrompt'
 import { Gates } from '../onboarding/Gates'
 import { startTelemetry } from '../telemetry'
 import { ScreenTracker } from '../telemetry/ScreenTracker'
@@ -74,7 +74,7 @@ export default function RootLayout() {
           <Gates />
           <MoreSheetHost />
           <DialogHost />
-          <UpdateBanner />
+          <UpdatePrompt />
           <StoreUpdate />
         </SessionProvider>
       </SafeAreaProvider>

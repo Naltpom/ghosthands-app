@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useCountSheet } from './openSheets'
 import { SheetPanel } from './SheetPanel'
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
 /** Feuille du bas posée sur l'écran courant, qui reste visible au-dessus ; le retour Android la ferme aussi. */
 export function ModalSheet({ open, onClose, onDismiss, children, style, ...rest }: Props) {
   const insets = useSafeAreaInsets()
+  useCountSheet(open)
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose} onDismiss={onDismiss}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>

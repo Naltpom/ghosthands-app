@@ -1,5 +1,7 @@
 export const updatesEn = {
-  'update.ready': 'Update ready. Tap to reload.',
+  'update.title': 'Update ready',
+  'update.body': 'A new version of Ghost Hands is ready. Reload to keep going, it takes a few seconds.',
+  'update.reload': 'Reload',
   'storeUpdate.title': 'New version available',
   'storeUpdate.bodyIos': 'A new version of Ghost Hands is on the App Store.',
   'storeUpdate.update': 'Update',
@@ -13,7 +15,9 @@ export const updatesEn = {
 }
 
 export const updatesFr: Record<keyof typeof updatesEn, string> = {
-  'update.ready': 'Mise à jour prête. Touchez pour recharger.',
+  'update.title': 'Mise à jour prête',
+  'update.body': 'Une nouvelle version de Ghost Hands est prête. Recharge pour continuer, ça prend quelques secondes.',
+  'update.reload': 'Recharger',
   'storeUpdate.title': 'Nouvelle version disponible',
   'storeUpdate.bodyIos': 'Une nouvelle version de Ghost Hands est sur l’App Store.',
   'storeUpdate.update': 'Mettre à jour',
