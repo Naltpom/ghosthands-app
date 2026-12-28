@@ -137,7 +137,8 @@ export interface Section { name: string; start: number; end: number }
 export function sectionsOf(data: Pick<SheetNotes, 'sections' | 'duration'>): Section[] {
   const raw = (data.sections ?? []).filter(([t]) => t < data.duration)
   if (!raw.length) return [{ name: 'Whole song', start: 0, end: data.duration }]
-  const list = raw[0][0] > 0.5 ? [[0, 'Intro'] as [number, string], ...raw] : raw
+  const intro: [number, string] = [0, 'Intro']
+  const list = raw[0][0] <= 0.5 ? raw : raw[0][1] === 'Intro' ? [intro, ...raw.slice(1)] : [intro, ...raw]
   return list.map(([start, name], i) => ({ name: name || `Part ${i + 1}`, start, end: i + 1 < list.length ? list[i + 1][0] : data.duration }))
 }
 
@@ -166,10 +167,10 @@ export function bpmAt(base: number, pct: number): number {
   return Math.round((base * pct) / 100)
 }
 
-/** Instant visé sur une barre qui va de `origin` à `total`, borné à la partie jouable `start`–`end`. */
-export function seekTime(fraction: number, start: number, end: number, total: number, origin = start): number {
+/** Instant visé sur la barre d'un morceau de `total` secondes, borné à la partie jouable `start`–`end`. */
+export function seekTime(fraction: number, start: number, end: number, total: number): number {
   'worklet'
-  const t = origin + Math.min(1, Math.max(0, fraction)) * (total - origin)
+  const t = Math.min(1, Math.max(0, fraction)) * total
   return Math.min(end, Math.max(start, t))
 }
 
