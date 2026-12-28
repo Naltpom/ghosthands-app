@@ -52,6 +52,7 @@ import { FREE_TAKE_SECONDS, useTake } from '../../practice/useTake'
 import { noteName, targetsOf } from '../../hear/wait'
 import { Ensemble } from '../../orchestra/ensemble'
 import { RideStage } from '../../ride/RideStage'
+import { useRideArt } from '../../ride/useRideArt'
 import { TrackPills } from '../../orchestra/TrackPills'
 
 export default function Play() {
@@ -129,6 +130,7 @@ export default function Play() {
   }, [sheets])
 
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
+  const rideArt = useRideArt(key, data && styleOf(prefs, key) === RIDE ? decor : null)
   const pitched = isPitched(key) ? key : null
   const notes = parts[trackIdx]?.notes ?? []
   const hits = parts[trackIdx]?.hits ?? []
@@ -429,7 +431,7 @@ export default function Play() {
               return (
                 <View key={i} style={i === trackIdx || !orchestra ? null : styles.dim}>
                   {i === trackIdx && styleOf(prefs, instrument) === RIDE
-                    ? <RideStage instrument={instrument} decor={decor} notes={x.notes} hits={x.hits} duration={x.sheet.duration} beats={x.beats}
+                    ? <RideStage instrument={instrument} art={rideArt} notes={x.notes} hits={x.hits} duration={x.sheet.duration} beats={x.beats}
                         beatsPerBar={barLength} clock={clock} hold={hold} active={on} viewRate={pct / 100} width={w} height={stage.h} />
                     : x.pitched
                     ? <PitchedStage instrument={x.pitched} data={x.sheet} notes={x.notes} beats={x.beats} beatsPerBar={barLength} clock={clock} hold={hold}
