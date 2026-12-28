@@ -1,0 +1,23 @@
+"""Couleurs et relief de chaque décor : ciel (haut vers horizon), brume d'horizon, relief lointain, piste."""
+T = {
+ 'winter': dict(sky=['#2A2668', '#4C4AA6', '#8683D6', '#B9B4EE'], fog='#A9A8E6', stars=260, moon=(.74, .2, 34, '#FFF3D0'), clouds=('#8E8CD8', .3),
+   relief='alps', rock='#6A70A8', top='#EEF2FF', near='#D5DCFA', ground='#DCE4FF', track='#B4C6F8', groove='#8FA6EA', edge='#F6F8FF', kind='snow'),
+ 'haunted': dict(sky=['#120E2C', '#2B1F58', '#5A3A8A', '#8A62A8'], fog='#6A5596', stars=140, moon=(.7, .27, 74, '#F6F0C8'), clouds=('#2A2050', .55),
+   relief='spooky', rock='#3A2F62', top='#4D4480', near='#3C4B5A', ground='#4B6A5E', track='#7A6A8E', groove='#5B4C74', edge='#5F8068', kind='grass'),
+ 'candy': dict(sky=['#7FC8FF', '#A9DCFF', '#FFD3EC', '#FFE8F2'], fog='#FFD9EC', clouds=('#FFFFFF', .75), sun=(.24, .2, 40, '#FFFBE0'),
+   relief='bumps', rock='#FF9CC8', top='#FFF0F6', near='#FFC4DC', ground='#FFC9DF', track='#FFF0DE', groove='#F9D3B4', edge='#FFFFFF', kind='sprinkles'),
+ 'canyon': dict(sky=['#4A3A86', '#B85A92', '#FF9A6A', '#FFD79A'], fog='#F7B084', sun=(.6, .8, 46, '#FFF2C4'), clouds=('#FFB0A0', .4), stars=40,
+   relief='mesa', rock='#A8553C', top='#D08A5A', near='#C87848', ground='#DB9458', track='#F0BE82', groove='#D79A5E', edge='#C9764A', kind='sand'),
+ 'jungle': dict(sky=['#3FA6D8', '#7FD0E0', '#C6F0D0', '#F2FBD0'], fog='#C2EBCB', clouds=('#FFFFFF', .55), sun=(.25, .28, 34, '#FFFDE0'),
+   relief='jungle', rock='#4E8A5A', top='#5FAE58', near='#4FA04C', ground='#62AE48', track='#C9C3A2', groove='#A39E80', edge='#79B84E', kind='stone'),
+ 'reef': dict(sky=['#5FE0F0', '#2FB4E0', '#1C82C4', '#1A66AC'], fog='#2A83C0', rays=1, relief='reef', rock='#2A62A0', top='#3C8CC0', near='#3A7FB8',
+   ground='#BFD0B0', track='#F0E2B8', groove='#D2C294', edge='#7FC0BE', kind='caustic'),
+ 'neon': dict(sky=['#0B0828', '#2A0F5C', '#8A1E8E', '#FF5FA0'], fog='#7A2A90', stars=160, synth=(.5, .66, 92), relief='city', rock='#1A1440', top='#2A1E66', near='#1A1440',
+   ground='#151238', track='#23205A', groove='#1B1848', edge='#3A2F80', kind='grid'),
+ 'volcano': dict(sky=['#1E1220', '#4E1F2C', '#A83A24', '#FF8A3C'], fog='#8E3C2C', clouds=('#2E1C26', .75), relief='volcano', rock='#3E2C36', top='#54404A', near='#3C2C34',
+   ground='#4A3A42', track='#6E5C66', groove='#54444E', edge='#5E4A52', kind='lava'),
+ 'space': dict(sky=['#05061A', '#0D1038', '#231C5E', '#3E2E84'], fog='#33296E', stars=700, nebula=1, planet=1, relief='moon', rock='#7C70A8', top='#A79BC8', near='#8A7EB4',
+   ground='#9084B8', track='#B8AEDC', groove='#978CC0', edge='#7A6EA6', kind='dust'),
+ 'sakura': dict(sky=['#6FB4F0', '#A8D6F8', '#FFE0E8', '#FFF0E6'], fog='#FAD8E0', clouds=('#FFFFFF', .7), sun=(.22, .22, 36, '#FFFDEE'),
+   relief='fuji', rock='#6C86B8', top='#FFFFFF', near='#9CC48A', ground='#97C870', track='#E6D8C4', groove='#C8B69E', edge='#A9D07E', kind='petals'),
+}

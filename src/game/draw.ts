@@ -29,7 +29,7 @@ export interface GameScene {
 
 interface Paints { fill: SkPaint; stroke: SkPaint; fx: SkPaint }
 
-function makePaints(): Paints {
+export function makePaints(): Paints {
   'worklet'
   const fill = Skia.Paint()
   fill.setAntiAlias(true)
