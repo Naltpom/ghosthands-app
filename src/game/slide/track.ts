@@ -5,9 +5,18 @@
 export const SPEED = 14
 export const FOCAL = 400
 export const EYE = 4
-/** Cibles : distance devant l'œil et écart au milieu de la piste. */
+/** Distance des cibles devant l'œil. */
 export const HIT_Z = 7
-export const LANE_X = 1.3
+
+export type LaneCount = 2 | 3 | 4
+/** Couloirs : écart de chacun au milieu de la piste, demi-largeur, teintes (rang dans HUES) et recul de la luge à l'écran. */
+export interface Lanes { x: number[]; half: number; hues: number[]; sled: number }
+/** À 3 et 4 mains, la luge recule : son nez cacherait les cibles du milieu. */
+export const LANES: Record<LaneCount, Lanes> = {
+  2: { x: [-1.3, 1.3], half: 0.84, hues: [0, 3], sled: 0 },
+  3: { x: [-1.9, 0, 1.9], half: 0.84, hues: [0, 2, 3], sled: 105 },
+  4: { x: [-2.4, -0.8, 0.8, 2.4], half: 0.74, hues: [0, 1, 2, 3], sled: 105 },
+}
 export const FAR = 115
 /** Remontée du sol au loin : le relief passe derrière la piste, jamais l'inverse. */
 export const VALLEY = 0.00028

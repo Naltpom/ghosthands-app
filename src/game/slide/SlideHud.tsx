@@ -3,7 +3,7 @@ import { useT } from '../../lib/usePrefs'
 import { fonts } from '../../ui/theme'
 import type { CallKey } from './calls'
 
-const BANNER: Record<CallKey, string> = { left: '#E0601A', right: '#0E9C82', both: '#C4303A', quick: '#C4303A' }
+const BANNER: Record<CallKey, string> = { left: '#E0601A', right: '#0E9C82', hold: '#6D4FD0', both: '#C4303A', quick: '#C4303A' }
 
 /** Grande série, annonce du prochain geste en ruban, puis le jugement du dernier toucher. */
 export function SlideHud({ combo, call, grade }: { combo: number; call: CallKey | null; grade: { text: string; color: string; seq: number } | null }) {

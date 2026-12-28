@@ -20,8 +20,9 @@ import { DecorPicker } from '../../game/slide/DecorPicker'
 import { decorFor } from '../../game/slide/decors'
 import { SlideHud } from '../../game/slide/SlideHud'
 import { SlideStage } from '../../game/slide/SlideStage'
+import type { LaneCount } from '../../game/slide/track'
 import { useSlideArt } from '../../game/slide/useSlideArt'
-import { buildTaps, GameScore, LANE_COUNT, lanesOf, LEVELS, multiplier, Speedrun, type Bests, type Grade, type Level, type Tap } from '../../game/model'
+import { buildTaps, GameScore, LANE_COUNT, lanesOf, LEVELS, multiplier, SLIDES, Speedrun, type Bests, type Grade, type Level, type Tap } from '../../game/model'
 import type { Clock } from '../../instruments/common/useSongNow'
 import { NotePlayer } from '../../instruments/common/player'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
@@ -53,7 +54,7 @@ interface Hud { score: number; combo: number; grade: Grade | 'penalty' | null; s
 interface Result { level: Level; score: number; stars: number; accuracy: number; perfect: number; good: number; miss: number; bestCombo: number; mistakes: number; dead: boolean; newBest: boolean }
 interface Run { s: Speedrun; startMs: number | null }
 
-const SPAN: Record<Level, number> = { slide: 2.6, easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
+const SPAN: Record<Level, number> = { slide: 2.6, slide3: 2.6, slide4: 2.6, easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
 const TICK_MS = 40
 /** Glissade : un feu d'artifice toutes les tant de touches réussies d'affilée. */
 const CHEER_EVERY = 20
@@ -62,6 +63,9 @@ const RESYNC_TICKS = 6
 const GRADE_COLOR: Record<Grade | 'penalty', string> = {
   perfect: colors.strong, good: colors.accent, hold: colors.free, miss: colors.danger, broken: colors.danger, penalty: colors.danger,
 }
+const isSlide = (l: Level) => (SLIDES as readonly Level[]).includes(l)
+/** Cartes du menu : la glissade n'en a qu'une, le nombre de mains se choisit dessous. */
+const CARDS = LEVELS.filter((l): l is Exclude<Level, 'slide3' | 'slide4'> => l === 'slide' || !isSlide(l))
 const SUBSCRIBERS: Level[] = ['deathmatch', 'speedrun']
 
 export default function Game() {
@@ -120,7 +124,7 @@ export default function Game() {
     marks.value = Array.from(m)
   }
   const speedrun = level === 'speedrun'
-  const sliding = level === 'slide'
+  const sliding = isSlide(level)
   const [decor, setDecor] = useState(() => decorFor(Number(id)))
   const art = useSlideArt(sliding ? decor : null)
   const [call, setCall] = useState<CallKey | null>(null)
@@ -151,7 +155,7 @@ export default function Game() {
 
   const score = useMemo(() => (data ? scoreOf(data) : null), [data])
   const taps = useMemo(() => (score ? buildTaps(gameEvents(score), level) : []), [score, level])
-  const calls = useMemo(() => (sliding ? buildCalls(taps) : []), [taps, sliding])
+  const calls = useMemo(() => (sliding ? buildCalls(taps, lanesOf(level)) : []), [taps, sliding, level])
   const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i })) : taps), [taps, speedrun])
   useEffect(() => { resetMarks(new Uint8Array(taps.length)) }, [taps])
   const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
@@ -366,6 +370,7 @@ export default function Game() {
     if (phaseRef.current !== 'play' || !stage.w) return
     const r = run.current
     const lag = touchLag(e.nativeEvent.timestamp, performance.now())
+    if (e.nativeEvent.touches.length <= 1) fingers.current.clear()
     for (const point of e.nativeEvent.changedTouches) {
       const lane = laneAt(point.pageX)
       if (r) { touchSpeedrun(r, lane); continue }
@@ -373,7 +378,10 @@ export default function Game() {
       const g = game.current
       if (!p || !g) return
       const now = tileTime(p.songTime(), latency.current) - lag
-      fingers.current.set(Number(point.identifier), lane)
+      const finger = Number(point.identifier)
+      // Un doigt déjà posé ne frappe pas une seconde fois quand un autre se pose.
+      if (fingers.current.has(finger)) continue
+      fingers.current.set(finger, lane)
       press(lane, now)
       const j = g.touch(lane, now)
       if (j) sound(taps[j.index], j.grade === 'perfect')
@@ -436,12 +444,13 @@ export default function Game() {
           <TrackPills instruments={sheets.map(s => s.instrument)} current={trackIdx} onPick={setTrackIdx} />
         )}
         <View style={{ gap: 8 }} accessibilityRole="radiogroup">
-          {LEVELS.map(l => {
+          {CARDS.map(card => {
+            const l = card === 'slide' && sliding ? level : card
             const on = l === level
             const m = MODE[l]
             const best = bests[`${bestKey}:${l}`]
             return (
-              <Fragment key={l}>
+              <Fragment key={card}>
                 <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setLevel(l)}
                   style={({ pressed }) => [styles.mode, on && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
                   <View style={[styles.modeIcon, { backgroundColor: `${m.color}${on ? '33' : '1A'}` }]}>
@@ -452,14 +461,26 @@ export default function Game() {
                       <Text style={styles.modeTitle}>{t(`game.level.${l}`)}</Text>
                       {closed(l) && <Icon name="lock" size={14} color={colors.pro} />}
                     </View>
-                    <Text style={styles.modeAbout}>{t(`game.about.${l}`)}</Text>
+                    <Text style={styles.modeAbout}>{t(`game.about.${card}`)}</Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={styles.small}>{t('game.bestShort')}</Text>
                     <Text style={styles.modeBest}>{best ? formatScore(l, best.score) : '—'}</Text>
                   </View>
                 </Pressable>
-                {on && sliding && <DecorPicker current={decor} onPick={setDecor} />}
+                {on && sliding && (
+                  <>
+                    <View style={styles.hands} accessibilityRole="radiogroup">
+                      {SLIDES.map(s => (
+                        <Pressable key={s} accessibilityRole="radio" accessibilityState={{ checked: s === level }} onPress={() => setLevel(s)}
+                          style={({ pressed }) => [styles.handsChip, s === level && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
+                          <Text style={[styles.handsText, s === level && { color: colors.strong }]}>{t('slide.hands', { n: lanesOf(s) })}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <DecorPicker current={decor} onPick={setDecor} />
+                  </>
+                )}
               </Fragment>
             )
           })}
@@ -638,7 +659,7 @@ export default function Game() {
     <View style={sliding ? StyleSheet.absoluteFill : [styles.stage, lanes < 1 && { backgroundColor: 'transparent' }]} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
       onLayout={e => setStage({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {stage.w > 0 && sliding && art && (
-        <SlideStage taps={taps} marks={marks} presses={presses} clock={clock} cheer={cheer} width={stage.w} height={stage.h} art={art} />
+        <SlideStage taps={taps} marks={marks} presses={presses} clock={clock} cheer={cheer} count={laneCount as LaneCount} width={stage.w} height={stage.h} art={art} />
       )}
       {stage.w > 0 && !sliding && (
         <GameStage taps={shown} marks={marks} presses={presses} clock={clock} at={speedrun ? cursor : undefined} span={SPAN[level]}
@@ -712,6 +733,9 @@ const styles = StyleSheet.create({
   help: { color: colors.text, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 4 },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18,
     backgroundColor: '#121829', borderWidth: 1.5, borderColor: colors.line },
+  hands: { flexDirection: 'row', gap: 8 },
+  handsChip: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  handsText: { color: colors.mute, fontSize: 14, fontWeight: '700' },
   modeIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   modeName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   modeTitle: { color: colors.strong, fontSize: 16, fontWeight: '700' },

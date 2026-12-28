@@ -36,7 +36,7 @@ test('a tap during a hold falls on the free hand', () => {
 
 test('calls announce holds, both hands and fast runs without cutting each other', () => {
   const tap = (t: number, lane = 0, d = 0) => ({ t, lane, d, notes: [] })
-  const calls = buildCalls([tap(3, 0, 1), tap(8), tap(8, 1), ...[12, 12.3, 12.6, 12.9, 13.2, 13.5].map(t => tap(t))])
+  const calls = buildCalls([tap(3, 0, 1), tap(8), tap(8, 1), ...[12, 12.3, 12.6, 12.9, 13.2, 13.5].map(t => tap(t))], 2)
   assert.deepEqual(calls.map(c => c.key), ['left', 'both', 'quick'])
   assert.equal(callAt(calls, 3.5), 'left')
   assert.equal(callAt(calls, 5), null)
@@ -61,4 +61,22 @@ test('the frame fits phones and tablets, the sled always reaches the bottom', ()
 
 test('slide scores are kept on the phone', () => {
   assert.deepEqual(parseBests('{"12:slide":{"score":900,"stars":2}}'), { '12:slide': { score: 900, stars: 2 } })
+})
+
+test('three and four hands: every lane is used, two taps at once never share a thumb', () => {
+  const tune = Array.from({ length: 60 }, (_, i) => [note(i * 0.5, 60 + ((i * 7) % 12), i % 9 === 0 ? 1.4 : 0.2), note(i * 0.5, 50 + (i % 5))]).flat()
+  for (const [level, lanes] of [['slide3', 3], ['slide4', 4]] as const) {
+    const taps = buildTaps(tune, level)
+    assert.deepEqual([...new Set(taps.map(t => t.lane))].sort(), Array.from({ length: lanes }, (_, i) => i))
+    const thumb = (l: number) => (l < lanes / 2 ? 0 : 1)
+    taps.forEach((t, i) => taps.slice(i + 1).filter(u => u.t < t.t + Math.max(t.d, 0.01)).forEach(u => {
+      assert.notEqual(u.lane, t.lane)
+      if (lanes === 4) assert.notEqual(thumb(u.lane), thumb(t.lane))
+    }))
+  }
+})
+
+test('a held note in the middle is announced without a side', () => {
+  const tap = (lane: number) => ({ t: 3, lane, d: 1, notes: [] })
+  assert.deepEqual([0, 1, 2].map(l => buildCalls([tap(l)], 3)[0].key), ['left', 'hold', 'right'])
 })
