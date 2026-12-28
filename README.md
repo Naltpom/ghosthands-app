@@ -4,7 +4,7 @@ App d'entraînement à la batterie, au piano, à la guitare et au violon sur les
 
 Batterie : notes qui tombent par élément (charley,
 caisse claire, toms, grosse caisse…), couleur par membre (main gauche, main droite, pied gauche, pied droit), choix de
-ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 10 % à 190 % (barre), boucle sur une section, métronome,
+ce qu'on joue (tout, mains, pieds, un seul membre), tempo de 10 % à 190 % (barre), boucle sur une section ou de A à B, métronome,
 « Mute my part » pour jouer sa partie par-dessus l'app.
 
 Éditeur de morceaux (« My songs », tout compte connecté) pour les quatre instruments — grille où le temps descend et chaque colonne est

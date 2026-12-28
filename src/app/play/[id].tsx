@@ -16,7 +16,7 @@ import { laneAlpha } from '../../instruments/common/stage'
 import { changeSound, createPlayer, trackPlayer } from '../../instruments/players'
 import { SOUNDS, soundOf } from '../../sounds/registry'
 import { PitchedStage } from '../../instruments/Stage'
-import { baseBpm, beatsPerBar, beatTimes, bpmAt, clampPct, PCT_STEP, LIMBS, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
+import { baseBpm, beatsPerBar, beatTimes, bpmAt, clampPct, formatTime, PCT_STEP, LIMBS, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
 import { scoreOf } from '../../game/events'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
@@ -41,7 +41,8 @@ import { recordMiss } from '../../progress/misses'
 import { barAt } from '../../progress/passages'
 import { useMeter } from '../../progress/useMeter'
 import { useWaitMode } from '../../hear/useWaitMode'
-import { abStep, nextTempo, wrapped, type AB, type Span } from '../../practice/loop'
+import { LoopBar } from '../../practice/LoopBar'
+import { nextTempo, setPoint, type AB, type Span } from '../../practice/loop'
 import { gameSong } from '../../game/api'
 import { PlayItSheet } from '../../game/Promote'
 import { FREE_TAKE_SECONDS, useTake } from '../../practice/useTake'
@@ -186,19 +187,28 @@ export default function Play() {
     setBacking(!backing)
   }
 
+  /** Reprise de la boucle, au tempo et sur le passage du dernier départ. */
+  const loopEnd = useRef((_pct: number, _span: Span) => {})
   /** `span` remplace la boucle en cours quand elle vient de changer dans ce même rendu ; `record` à faux pour réécouter
-   * sa prise sans en enregistrer une nouvelle. */
+   * sa prise ou reprendre la boucle sans en enregistrer une nouvelle. */
   const start = useCallback(async (from: number, nextPct = pct, lead = false, span: Span = range, record = true) => {
     const p = player.current
     if (!p) return
     waitSeek(from)
     await p.play({ from, loopStart: span.start, to: span.end, rate: nextPct / 100, muted: muteMine || waitOn ? active : [],
-      metronome, loop: span.loop, countIn: lead ? countInFor(beats, from, data?.time_signature) : undefined })
+      metronome, loop: span.loop, onLoop: () => loopEnd.current(nextPct, span), countIn: lead ? countInFor(beats, from, data?.time_signature) : undefined })
     meter.start(from, nextPct / 100, span.loop)
     setPlaying(true)
     setClock(p.clock())
     if (record) void take.onPlay(from, nextPct / 100)
   }, [pct, range, muteMine, waitOn, active, metronome, meter, waitSeek, beats, data?.time_signature, take])
+
+  loopEnd.current = (at, span) => {
+    const next = autoTempo && canLoop ? nextTempo(at, stops.current) : at
+    stops.current = 0
+    if (next !== at) setPct(next)
+    void start(span.start, next, false, span, false)
+  }
 
   const stop = useCallback(() => {
     const p = player.current
@@ -214,7 +224,6 @@ export default function Play() {
   useEffect(() => {
     if (!playing) return
     const p = player.current
-    let last = p?.songTime() ?? 0
     const watch = setInterval(() => {
       if (p && !p.playing) {
         meter.stop(p.songTime())
@@ -224,29 +233,24 @@ export default function Play() {
           endShown.current = true
           setEndOpen(true)
         }
-        return
       }
-      const now = p?.songTime() ?? 0
-      if (autoTempo && canLoop && looping && wrapped(last, now, range.start)) {
-        const next = nextTempo(pct, stops.current)
-        stops.current = 0
-        if (next !== pct) { setPct(next); void start(range.start, next) }
-      }
-      last = now
     }, 250)
     return () => clearInterval(watch)
-  }, [playing, meter, autoTempo, canLoop, looping, range.start, range.end, pct, start])
+  }, [playing, meter, looping, range.end])
 
-  const markAb = () => {
-    if (!canLoop) { router.push('/pro?why=practice'); return }
-    const now = player.current?.songTime() ?? 0
-    const next = abStep(ab, now)
+  const setLoop = (next: AB | null) => {
+    const at = player.current?.songTime() ?? 0
     const idx = next?.b != null ? null : sectionIdx
     setSectionIdx(idx)
     setAb(next)
-    if (!playing) return
+    if (!ready) return
     if (next?.b != null) void start(next.a, pct, false, spanOf(next, null))
-    else if (!next) void start(now, pct, false, spanOf(null, idx))
+    else if (!next && playing) void start(at, pct, false, spanOf(null, idx))
+  }
+  const markPoint = (point: 'a' | 'b') => {
+    if (!canLoop) { router.push('/pro?why=practice'); return }
+    const next = setPoint(ab, point, player.current?.songTime() ?? 0)
+    if (next !== ab) setLoop(next)
   }
 
   const listenTake = async () => {
@@ -398,11 +402,11 @@ export default function Play() {
   const current = modes.find(m => m.id === mode)
   const modeLabel = current ? t(current.label, current.params) : t('mode.all')
   const summary = [
-    ab?.b != null ? t('play.abLoop') : sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
+    ab?.b != null ? t('loop.on', { a: formatTime(ab.a), b: formatTime(ab.b) }) : sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
     `${pct}%`,
     mode === 'all' ? null : modeLabel,
   ].filter(Boolean).join(' · ')
-  const total = sectionIdx === null ? data.full_duration ?? data.duration : range.end
+  const total = ab || sectionIdx === null ? data.full_duration ?? data.duration : range.end
 
   const lanes = laneAlpha(prefs.backdrop)
   const stageView = (
@@ -442,7 +446,8 @@ export default function Play() {
       {!ready ? <ActivityIndicator color={colors.bg} /> : <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.bg} />}
     </Pressable>
   )
-  const scrubber = <Scrubber clock={clock} hold={hold} start={range.start} end={range.end} total={total} onSeek={seekTo} />
+  const scrubber = <Scrubber clock={clock} hold={hold} start={range.start} end={range.end} total={total} ab={ab} onSeek={seekTo} />
+  const loopBar = <LoopBar ab={ab} onSet={markPoint} onClear={() => setLoop(null)} />
   const fullButton = (
     <Pressable accessibilityRole="button" accessibilityLabel={t(full ? 'play.exitFullScreen' : 'play.fullScreen')} onPress={toggleFull}
       hitSlop={8} style={({ pressed }) => [styles.round44, pressed && styles.pressed]}>
@@ -501,6 +506,7 @@ export default function Play() {
             {top}
             <View style={{ flex: 1 }} />
             {preview}
+            {ab && loopBar}
             <View style={styles.bar}>
               {playButton}
               {fullButton}
@@ -513,6 +519,7 @@ export default function Play() {
           {top}
           {stageView}
           {preview}
+          {ab && loopBar}
           <View style={styles.bar}>
             {playButton}
             {scrubber}
@@ -524,12 +531,14 @@ export default function Play() {
           <Text style={styles.label}>{t('play.section')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
             <Button label={t('play.wholeSong')} kind={sectionIdx === null && ab?.b == null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
-            <Button label={t(!ab ? 'play.abSetA' : ab.b === null ? 'play.abSetB' : 'play.abClear')} kind={ab?.b != null ? 'chipOn' : 'chip'}
-              accessibilityLabel={t('play.abHint')} onPress={markAb} />
             {sections.length > 1 && sections.map((s, i) => (
               <Button key={`${s.start}-${i}`} label={s.name} kind={sectionIdx === i && ab?.b == null ? 'chipOn' : 'chip'} onPress={() => pickSection(i)} />
             ))}
           </ScrollView>
+        </View>
+        <View style={[styles.group, landscape && styles.half]}>
+          <Text style={styles.label}>{t('loop.title')}</Text>
+          {loopBar}
         </View>
         {modes.length > 1 && (
           <View style={[styles.group, landscape && styles.half]}>

@@ -1,5 +1,4 @@
-/** Boucle A-B choisie par l'élève : un appui pose A, le suivant pose B (au moins `MIN_LOOP` plus loin), le troisième
- * l'efface. */
+/** Boucle A-B choisie par l'élève ; elle joue dès que B est posé. */
 export interface AB { a: number; b: number | null }
 export interface Span { start: number; end: number; loop: boolean }
 
@@ -7,14 +6,13 @@ export const MIN_LOOP = 0.5
 export const AUTO_STEP = 5
 export const AUTO_MAX = 100
 
-export function abStep(ab: AB | null, t: number): AB | null {
-  if (!ab) return { a: t, b: null }
-  if (ab.b === null) return t >= ab.a + MIN_LOOP ? { a: ab.a, b: t } : { a: t, b: null }
-  return null
+/** Pose A ou B à `t`. Un B posé avant A échange les deux ; un point à moins de `MIN_LOOP` de l'autre ne change rien. */
+export function setPoint(ab: AB | null, point: 'a' | 'b', t: number): AB | null {
+  const other = point === 'a' ? ab?.b : ab?.a
+  if (other == null) return point === 'a' ? { a: t, b: null } : ab
+  if (Math.abs(t - other) < MIN_LOOP) return ab
+  return { a: Math.min(t, other), b: Math.max(t, other) }
 }
-
-/** Le lecteur est revenu au début de la boucle entre deux relevés de son temps. */
-export const wrapped = (before: number, now: number, start: number): boolean => now < before - MIN_LOOP && now < start + 1
 
 /** Tempo auto : chaque tour de boucle joué sans arrêt du mode attente monte le tempo, un tour avec arrêts le baisse. */
 export function nextTempo(pct: number, stops: number): number {

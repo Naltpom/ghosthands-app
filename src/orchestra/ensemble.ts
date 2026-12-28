@@ -28,11 +28,12 @@ export class Ensemble {
     return this.leader.clock()
   }
 
+  /** Avec `onLoop`, la piste de l'élève mène aussi les reprises : les autres s'arrêtent à la fin et repartent avec elle. */
   async play(opts: PlayOptions): Promise<void> {
     await Promise.all(this.players.map((p, i) => {
       if (i === this.lead) return p.play(opts)
       if (!this.backing) return p.stop()
-      return p.play({ ...opts, muted: [], metronome: false, quiet: true })
+      return p.play({ ...opts, muted: [], metronome: false, quiet: true, loop: opts.loop && !opts.onLoop, onLoop: undefined })
     }))
   }
 

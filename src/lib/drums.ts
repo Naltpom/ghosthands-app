@@ -59,6 +59,8 @@ export interface PlayOptions {
   muted: string[]
   metronome: boolean
   loop: boolean
+  /** Fin d'une boucle avec blanc : l'appelant relance lui-même (affichage, tempo) ; sans lui, le lecteur reprend seul. */
+  onLoop?: () => void
   /** Boucle sans blanc : la reprise est programmée sur l'horloge audio, juste après la fin. */
   gapless?: boolean
   /** Une mesure de clics avant le départ, à ce départ seulement (ni aux boucles, ni après un déplacement). */
@@ -213,7 +215,8 @@ export class DrumPlayer {
       this.schedule(o, Math.min(horizon, o.to))
     }
     if (!o.gapless && this.songTime() >= o.to) {
-      if (o.loop) void this.play({ ...o, from: o.loopStart })
+      if (o.loop && o.onLoop) o.onLoop()
+      else if (o.loop) void this.play({ ...o, from: o.loopStart })
       else { this.stop(); this.startSong = o.to }
     }
   }

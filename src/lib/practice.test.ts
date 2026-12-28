@@ -35,6 +35,8 @@ test('seeking on the bar stays inside the playable part (preview limit)', () => 
   assert.equal(seekTime(-1, 10, 30, 30), 10)
   assert.equal(seekTime(0.5, 10, 30, 30), 20)
   assert.equal(seekTime(2, 10, 30, 30), 30)
+  assert.equal(seekTime(0.1, 40, 60, 200, 0), 40)
+  assert.equal(seekTime(0.25, 40, 60, 200, 0), 50)
 })
 
 test('bar length from the time signature, 4 by default', () => {
