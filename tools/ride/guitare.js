@@ -5,11 +5,10 @@ import { PI, V, alea, toile } from "/moteur3d/outils.js";
 
 /** Cordes : rang 0 = mi aigu (à droite). Du sillet (z 2.5) au chevalet (z 8.1). */
 export const SILLET = { e: .27, h: 1.06, z: 2.5 }, CHEVALET = { e: .34, h: 1.3, z: 8.1 }, CASES = 19;
-const COULEURS = ["#F472B6", "#FBBF24", "#34D399", "#38BDF8", "#A78BFA", "#FB923C"];
 
 export default ({ CH, std, ajoute, OR, env, large }) => {
   const LV = large / 6;
-  for (let i = 0; i < 6; i++) { const g = new THREE.Group(); g.position.set((2.5 - i) * LV, .1, .1); CH.add(g); ajoute(new RoundedBoxGeometry(LV * .95, .16, .95, 4, .08), std({ color: "#d9d0c4" }), null, g); const c = new THREE.Color(COULEURS[i]); ajoute(new RoundedBoxGeometry(LV * .8, .16, .74, 4, .08), std({ color: c.clone().multiplyScalar(.5), emissive: c, emissiveIntensity: .05 }), [0, .05, 0], g); }
+  for (let i = 0; i < 6; i++) { const g = new THREE.Group(); g.position.set((2.5 - i) * LV, .1, .1); CH.add(g); ajoute(new RoundedBoxGeometry(LV * .95, .16, .95, 4, .08), std({ color: "#d9d0c4" }), null, g); ajoute(new RoundedBoxGeometry(LV * .8, .16, .74, 4, .08), std({ color: new THREE.Color().setScalar(.5), emissive: "#ffffff", emissiveIntensity: .05 }), [0, .05, 0], g); }
   const G = new THREE.Group(); CH.add(G);
   const E = 1.55, ZB = 5.75, contour = [[0, 0], [.9, .02], [1.5, .35], [1.72, 1.0], [1.6, 1.6], [1.36, 2.1], [1.4, 2.6], [1.85, 3.3], [2.1, 4.1], [1.8, 5.0], [1.0, 5.5], [0, 5.6]].map(([a, b]) => [a * E, b * E]);
   const forme = new THREE.Shape(); forme.moveTo(0, 0); forme.splineThru([...contour.slice(1).map(([a, b]) => new THREE.Vector2(a, -b)), ...contour.slice(1, -1).reverse().map(([a, b]) => new THREE.Vector2(-a, -b)), new THREE.Vector2(0, 0)]);

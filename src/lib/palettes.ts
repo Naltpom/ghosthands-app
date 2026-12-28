@@ -11,6 +11,8 @@ const WHITE = '#F5F5F5'
 
 export interface Palette {
   lanes: string[]
+  /** Éléments de la batterie de gauche à droite, puis la grosse caisse. */
+  drums: string[]
   limbs: { LH: string; RH: string; LF: string; RF: string }
   hands: string[]
   guitar: string[]
@@ -19,6 +21,7 @@ export interface Palette {
 
 export const STANDARD: Palette = {
   lanes: ['#7DD3FC', '#A78BFA', '#F472B6', '#FBBF24'],
+  drums: ['#FFC928', '#FF7A2B', '#1FD8C0', '#4F9BFF', '#A06BFF', '#FF4FB4', '#FFE9A0', '#FF3B3B'],
   limbs: { LH: '#22D3EE', RH: '#FBBF24', LF: '#A78BFA', RF: '#FB7185' },
   hands: ['#22D3EE', '#FBBF24', '#A78BFA', '#FB7185', '#34D399', '#F472B6', '#60A5FA', '#FDBA74'],
   guitar: ['#F472B6', '#A78BFA', '#38BDF8', '#34D399', '#FBBF24', '#FB923C'],
@@ -27,6 +30,7 @@ export const STANDARD: Palette = {
 
 export const COLOR_SAFE: Palette = {
   lanes: [SKY, ORANGE, YELLOW, PURPLE],
+  drums: [YELLOW, VERMILLION, GREEN, PURPLE, SKY, ORANGE, WHITE, BLUE],
   limbs: { LH: SKY, RH: ORANGE, LF: PURPLE, RF: YELLOW },
   hands: [SKY, ORANGE, PURPLE, YELLOW, GREEN, VERMILLION, BLUE, WHITE],
   guitar: [PURPLE, ORANGE, SKY, GREEN, YELLOW, VERMILLION],

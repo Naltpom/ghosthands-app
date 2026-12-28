@@ -2,10 +2,13 @@ import { FOCAL } from '../game/slide/track'
 import { WHITE } from '../game/slide/world'
 import { fingerAt, stopAt } from '../instruments/strings/model'
 import { drawRibbons } from './ribbons'
-import { label, layer, place, roadY, type Brush, type RideScene } from './scene'
+import { label, layer, place, roadY, tinted, type Brush, type RideScene } from './scene'
 import { SHEETS } from './sheets'
 import { GUITAR_STRINGS, HIT_Z, laneX, stringSpot, VIOLIN_STRINGS, spot } from './view'
 
+const { guitare: G, violon: V } = SHEETS
+const GUITAR_TOPS = [G.top0, G.top1, G.top2, G.top3, G.top4, G.top5]
+const VIOLIN_TOPS = [V.top0, V.top1, V.top2, V.top3]
 /** Archet : point de contact sur les cordes, course, et penché d'une corde à l'autre (degrés). */
 const CONTACT = [0, 1.5, 5.03]
 const TRAVEL = 1.43
@@ -21,7 +24,10 @@ export function drawStringRide(b: Brush, s: RideScene, frets: boolean): void {
   const lane = (row: number) => {
     return laneX(count - 1 - row, count)
   }
-  layer(b, frets ? SHEETS.guitare.pads : SHEETS.violon.pads)
+  const sheet = frets ? SHEETS.guitare : SHEETS.violon
+  layer(b, sheet.pads)
+  for (let i = 0; i < count; i++) tinted(b, frets ? GUITAR_TOPS[i] : VIOLIN_TOPS[i], colors[count - 1 - i])
+  layer(b, sheet.cadre)
   const ringing = new Array<number>(count).fill(-1)
   const ages = new Array<number>(count).fill(9)
   const half = laneX(1, count) - laneX(0, count)
@@ -49,7 +55,7 @@ export function drawStringRide(b: Brush, s: RideScene, frets: boolean): void {
   }
   stroke.setAlphaf(1)
   for (let i = 0; i < count; i++) label(b, s.names[i], cx + (laneX(i, count) * FOCAL) / HIT_Z, y + 4, 11, 1)
-  layer(b, frets ? SHEETS.guitare.body : SHEETS.violon.body)
+  layer(b, sheet.body)
 
   let last = -1
   for (let row = count - 1; row >= 0; row--) {

@@ -18,7 +18,7 @@ import { LIMBS, type Hit } from '../lib/practice'
 import { useT } from '../lib/usePrefs'
 import { usePalette } from '../ui/palette'
 import { colors as ui } from '../ui/theme'
-import { DRUM_COLORS, INSTRUMENT_SHEETS } from './art'
+import { INSTRUMENT_SHEETS } from './art'
 import { drawRide, rideArt } from './draw'
 import { drumRide, pianoRide, stringRide } from './model'
 
@@ -61,8 +61,8 @@ export function RideStage({ instrument, decor, notes, hits, duration, beats, bea
   useEffect(() => { track.value = song }, [song, track])
 
   const look = useMemo(() => ({
-    colors: { batterie: DRUM_COLORS, piano: palette.hands, guitare: palette.guitar, violon: palette.violin }[instrument].map(ink),
-    names: instrument === 'batterie' ? DRUM_COLORS.map((_, i) => t(`lane.${i + 1}` as Key))
+    colors: { batterie: palette.drums, piano: palette.hands, guitare: palette.guitar, violon: palette.violin }[instrument].map(ink),
+    names: instrument === 'batterie' ? palette.drums.map((_, i) => t(`lane.${i + 1}` as Key))
       : instrument === 'piano' ? [] : [...(instrument === 'guitare' ? guitarSpec : violinSpec)(notes).names].reverse(),
   }), [instrument, palette, notes, t])
 

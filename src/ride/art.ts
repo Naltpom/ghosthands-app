@@ -21,6 +21,3 @@ export const ROADS: Record<DecorKey, { ground: string; edge: string; wood: strin
   lac: { ground: '#1A2050', edge: '#E9D9FF', wood: '#EAE4F6' },
   sakura: { ground: '#3A2440', edge: '#FFE0EC', wood: '#C98468' },
 }
-
-/** Couleur de chaque élément de la batterie, celle des vidéos ; la dernière est la grosse caisse. */
-export const DRUM_COLORS = ['#FFC928', '#FF7A2B', '#1FD8C0', '#4F9BFF', '#A06BFF', '#FF4FB4', '#FFE9A0', '#FF3B3B']

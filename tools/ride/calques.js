@@ -6,7 +6,7 @@ import { PI, mesh } from "/moteur3d/outils.js";
 
 const nom = new URLSearchParams(location.search).get("instrument");
 /** Vue : œil à 4,75 au-dessus et 9,5 derrière la ligne de jeu, focale 400 ; image en unités d'écran autour de l'axe, sous l'horizon. */
-const OEIL = [4.75, 9.5], F = 400, VUE = { x: 270, haut: 130, bas: 480 }, PPU = 3.2;
+const OEIL = [4.75, 9.5], F = 400, VUE = { x: 430, haut: 130, bas: 480 }, PPU = 3.2;
 const w = VUE.x * 2 * PPU, h = (VUE.bas - VUE.haut) * PPU;
 const rd = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), alpha: true, antialias: true, preserveDrawingBuffer: true });
 rd.setSize(w, h, false); rd.setClearColor(0, 0); rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = .82; rd.localClippingEnabled = true;
@@ -25,32 +25,35 @@ const CADRE = new THREE.Group(); CH.add(CADRE); ajoute(new RoundedBoxGeometry(6.
 
 const base = CH.children.length, loin = { t: 1e3, d: 1, v: 90 };
 const ligne = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0), monde = { sc: new THREE.Scene(), CH, std, ajoute, env, OR, CHR, ligne, FIN: 1010, mesureS: 1005 };
-const CALQUES = { pont: [PONT] };
+const CALQUES = { pont: [PONT], cadre: [CADRE] };
+/** Éléments que l'app teinte à la couleur de leur note : rendus en gris, à part, avec les caches de leur calque. */
+const TEINTES = {}, teinte = (c, o) => o.traverse((m) => { if (!m.isMesh || !((m.material.emissive?.getHex() && m.material.emissiveIntensity) || m.geometry.parameters?.openEnded)) return; const v = Math.max(...m.material.color.toArray()); m.material = m.material.clone(); m.material.color.setScalar(v); m.material.emissive.set("#ffffff"); TEINTES[c] = m; });
 if (nom === "batterie") {
   const E = ["charleston", "crash", "ride", "caisse_claire", "tom_basse", "tom_aigu", "tom_medium", "grosse_caisse"], TOUT = E.map((element) => ({ ...loin, element, membre: "D" }));
   const I = (await import("/parcours/instruments/batterie.js")).default({ ...monde, TOUT }); I.dessine(0);
   const L = CH.children.slice(base), p = [...L.slice(0, 7)], r = L.slice(8);
-  CALQUES.pads = [CADRE, ...p]; CALQUES.hihat = [r[0], r[1]]; CALQUES.crash = [r[2], r[3]]; CALQUES.ride = [r[4], r[5]]; CALQUES.snare = [r[6]]; CALQUES.floor = [r[7]]; CALQUES.tom1 = [r[8]]; CALQUES.tom2 = [r[9]]; CALQUES.kick = [r[10]];
+  CALQUES.pads = p; CALQUES.hihat = [r[0], r[1]]; CALQUES.crash = [r[2], r[3]]; CALQUES.ride = [r[4], r[5]]; CALQUES.snare = [r[6]]; CALQUES.floor = [r[7]]; CALQUES.tom1 = [r[8]]; CALQUES.tom2 = [r[9]]; CALQUES.kick = [r[10]];
+  p.forEach((o, i) => teinte("top" + i, o)); ["snare", "floor", "tom1", "tom2", "kick"].forEach((c) => teinte(c + "Shell", CALQUES[c][0]));
   r.slice(11).forEach((o) => (o.visible = false));
 } else if (nom === "violon") {
   const I = (await import("/parcours/instruments/violon.js")).default({ ...monde, TOUT: [{ ...loin, corde: 1, demi: 0, p: 62, archet: 1 }] }); I.dessine(0);
   const L = CH.children.slice(base), VI = L[4], AR = VI.children.find((o) => o.type === "Group"); AR.position.x = .3; AR.rotation.set(0, .06, 0);
-  CALQUES.pads = [CADRE, ...L.slice(0, 4)]; CALQUES.body = VI.children.filter((o) => o !== AR); CALQUES.bow = [AR];
+  CALQUES.pads = L.slice(0, 4); CALQUES.pads.forEach((o, i) => teinte("top" + i, o)); CALQUES.body = VI.children.filter((o) => o !== AR); CALQUES.bow = [AR];
   // cordes du violon dans le repère du chariot, pour src/ride/view.ts
   CH.updateMatrixWorld(true); const f = VI.children.filter((o) => o.geometry?.type === "CylinderGeometry" && Math.abs(o.geometry.parameters.radiusTop - .02) < .006); window.cordes = f.map((o) => [-.5, .5].map((y) => o.localToWorld(new THREE.Vector3(0, y, 0)).toArray().map((v) => +v.toFixed(3))));
 } else if (nom === "piano") {
   const n = CH.children.length; (await import("/parcours/instruments/piano.js")).default({ ...monde, TOUT: [{ ...loin, p: 60, main: "D" }] });
   // Meuble descendu au ras de la piste : son clavier, dessiné par l'app, ne cache pas l'arrivée des notes.
-  CALQUES.pads = [CADRE]; CALQUES.body = CH.children.slice(n).filter((o) => o.isMesh); for (const o of CALQUES.body) { o.position.y -= .62; o.position.z -= .6; }
+  CALQUES.body = CH.children.slice(n).filter((o) => o.isMesh); for (const o of CALQUES.body) { o.position.y -= .62; o.position.z -= .6; }
 } else {
   (await import("/ride/guitare.js")).default({ ...monde, large: 6.9 }); const L = CH.children.slice(base);
-  CALQUES.pads = [CADRE, ...L.slice(0, 6)]; CALQUES.body = [L[6]];
+  CALQUES.pads = L.slice(0, 6); CALQUES.pads.forEach((o, i) => teinte("top" + (5 - i), o)); CALQUES.body = [L[6]];
 }
 
 // Les autres calques ne s'écrivent pas mais gardent leur ombre ; reflets additifs et traits lumineux sont dessinés par l'app.
 const MAILLES = new Map();
 for (const [c, L] of Object.entries(CALQUES)) for (const o of L) o.traverse((m) => { if (!m.isMesh && !m.isSprite) return; const mat = [m.material].flat()[0]; if (m.isSprite || (mat.transparent)) { m.visible = false; return; } if (c === "bow") m.castShadow = false; m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone(); MAILLES.set(m, c); });
 CH.traverse((m) => { if (m.isMesh && !MAILLES.has(m)) m.visible = false; });
-window.calques = Object.keys(CALQUES); window.vue = { ...VUE, ppu: PPU };
-window.rend = (c) => { for (const [m, k] of MAILLES) for (const x of [m.material].flat()) { x.colorWrite = x.depthWrite = !c || k === c; } rd.render(sc, cam); return rd.domElement.toDataURL("image/png"); };
+window.calques = [...Object.keys(CALQUES), ...Object.keys(TEINTES)]; window.vue = { ...VUE, ppu: PPU };
+window.rend = (c) => { const seule = TEINTES[c], calque = seule ? MAILLES.get(seule) : c; for (const [m, k] of MAILLES) for (const x of [m.material].flat()) { x.depthWrite = !c || k === calque; x.colorWrite = seule ? m === seule : x.depthWrite; } rd.render(sc, cam); return rd.domElement.toDataURL("image/png"); };
 window.pret = true;

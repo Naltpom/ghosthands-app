@@ -4,19 +4,20 @@ from pathlib import Path
 from PIL import Image
 
 SRC, OUT, TS = map(Path, sys.argv[1:4])
-PPU, X, TOP, LARGE = 3.2, 270, 130, 2048
-# Planches de bois sans détail : moitié moins de pixels.
-FIN = {'pont': .5}
+PPU, X, TOP, LARGE = 3.2, 430, 130, 2048
+# Bois et cadre sans détail : moitié moins de pixels ; la guitare, coupée par le bord d'un écran couché, tient dans la planche.
+FIN = {'pont': .5, 'cadre': .5, 'guitare-body': .7}
+TOPS = lambda n: ''.join(f' top{i}' for i in range(n))
 LAYERS = {
-    'batterie': 'pont pads hihat crash ride snare floor tom1 tom2 kick',
-    'piano': 'pont pads body', 'guitare': 'pont pads body', 'violon': 'pont pads body bow',
+    'batterie': 'pont cadre pads hihat crash ride snare floor tom1 tom2 kick snareShell floorShell tom1Shell tom2Shell kickShell' + TOPS(7),
+    'piano': 'pont cadre body', 'guitare': 'pont cadre pads body' + TOPS(6), 'violon': 'pont cadre pads body bow' + TOPS(4),
 }
 OUT.mkdir(parents=True, exist_ok=True)
 lines = []
 for name, layers in LAYERS.items():
     crops = []
     for key in layers.split():
-        k = FIN.get(key, 1)
+        k = FIN.get(f'{name}-{key}', FIN.get(key, 1))
         img = Image.open(SRC / f'{name}-{key}.png').convert('RGBA')
         img = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
         box = img.getchannel('A').point(lambda a: 255 if a > 6 else 0).getbbox()

@@ -48,7 +48,6 @@ export function drawPianoRide(b: Brush, s: RideScene): void {
     lit[p] = s.hues[i]
     age[p] = Math.min(age[p], a)
   })
-  layer(b, SHEETS.piano.pads)
   layer(b, SHEETS.piano.body)
 
   const at = (pos: number, h: number, z: number) => {

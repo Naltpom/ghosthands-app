@@ -76,6 +76,7 @@ export function drawRide(canvas: SkCanvas, instrument: InstrumentKey, scene: Rid
   img.setColorFilter(art.wood)
   layer(b, SHEETS[instrument].pont)
   img.setColorFilter(null)
+  if (piano) layer(b, SHEETS.piano.cadre)
 
   if (piano) drawPianoRide(b, scene)
   else if (drums) drawDrums(b, scene)

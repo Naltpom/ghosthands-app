@@ -41,7 +41,7 @@ export function heading(s: number): number {
 }
 
 /** Unités sous l'horizon d'un point à `z` mètres et `h` mètres au-dessus du sol. */
-export function dropAt(z: number, h: number, eye = EYE): number {
+export function dropAt(z: number, h: number, eye: number): number {
   'worklet'
   return FOCAL * ((eye - h) / z - VALLEY * z)
 }

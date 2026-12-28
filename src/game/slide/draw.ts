@@ -84,7 +84,7 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
   canvas.scale(unit, unit)
 
   const turn = heading(s)
-  const padY = horizon + dropAt(HIT_Z, 0.1)
+  const padY = horizon + dropAt(HIT_Z, 0.1, EYE)
   const { x: laneX, half, hues, sled } = LANES[scene.lanes]
   const size = half / LANES[2].half
   const padX = laneX.map(x => cx + (x * FOCAL) / HIT_Z)
@@ -101,7 +101,7 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
   canvas.restore()
 
   piece(canvas, art.rig, art.decor.hands.rig, cx - 195, horizon + RIG_TOP + sled, 1 / RIG_PPU, 1 / RIG_PPU, img)
-  for (let lane = 0; lane < padX.length; lane++) piece(canvas, art.pucks, COMMON.pads[HUES[hues[lane]]], padX[lane], horizon + dropAt(HIT_Z, 0), size / RIG_PPU, size / RIG_PPU, img)
+  for (let lane = 0; lane < padX.length; lane++) piece(canvas, art.pucks, COMMON.pads[HUES[hues[lane]]], padX[lane], horizon + dropAt(HIT_Z, 0, EYE), size / RIG_PPU, size / RIG_PPU, img)
 
   const lo = lowerBound(ts, now - 0.6 - maxD)
   let end = lo
@@ -129,7 +129,7 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
     const ppm = FOCAL / z
     const bend = bendAt(s, z)
     const x = cx + (side + bend) * ppm
-    const y = horizon + dropAt(z, 0.12)
+    const y = horizon + dropAt(z, 0.12, EYE)
     if (i > 0 && ts[i - 1] === ts[i] && !lost && !ms[i - 1]) {
       fill.setColor(CREAM)
       canvas.drawRect(Skia.XYWHRect(cx + (bend + Math.min(side, laneX[ls[i - 1]])) * ppm, y - 0.07 * ppm, Math.abs(side - laneX[ls[i - 1]]) * ppm, 0.14 * ppm), fill)

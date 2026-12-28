@@ -2,20 +2,22 @@ import { FOCAL } from '../game/slide/track'
 import { BURST, ink } from '../game/slide/world'
 import { lowerBound } from '../instruments/common/time'
 import { DRUM_LANES, KICK } from './model'
-import { band, burst, FADED, fadeIn, label, layer, NOTE_FAR, place, quad, RIM, roadX, roadY, shadowOval, zOf, type Brush, type RideScene } from './scene'
+import { band, burst, FADED, fadeIn, flash, label, layer, NOTE_FAR, place, quad, RIM, roadX, roadY, shadowOval, tinted, zOf, type Brush, type RideScene } from './scene'
 import { SHEETS } from './sheets'
 import { HALF, HIT_Z, laneX, SCALE, spot } from './view'
 
+const B = SHEETS.batterie
+const TOPS = [B.top0, B.top1, B.top2, B.top3, B.top4, B.top5, B.top6]
 /** Où frapper chaque élément (repère de l'instrument), et son calque ; du fond vers l'élève. */
 const KIT = [
-  { lane: 1, layer: SHEETS.batterie.crash, at: [-1.6, 0.93, 3.53] },
-  { lane: 3, layer: SHEETS.batterie.tom1, at: [-0.55, 1.07, 3.2] },
-  { lane: 4, layer: SHEETS.batterie.tom2, at: [0.55, 1.07, 3.2] },
-  { lane: 6, layer: SHEETS.batterie.ride, at: [1.73, 0.96, 3.83] },
-  { lane: KICK, layer: SHEETS.batterie.kick, at: [0, 0.8, 4.3] },
-  { lane: 0, layer: SHEETS.batterie.hihat, at: [-2.2, 1.03, 4.73] },
-  { lane: 2, layer: SHEETS.batterie.snare, at: [-1.15, 1.07, 4.67] },
-  { lane: 5, layer: SHEETS.batterie.floor, at: [1.25, 1.05, 4.67] },
+  { lane: 1, layer: B.crash, at: [-1.6, 0.93, 3.53] },
+  { lane: 3, layer: B.tom1, shell: B.tom1Shell, at: [-0.55, 1.07, 3.2] },
+  { lane: 4, layer: B.tom2, shell: B.tom2Shell, at: [0.55, 1.07, 3.2] },
+  { lane: 6, layer: B.ride, at: [1.73, 0.96, 3.83] },
+  { lane: KICK, layer: B.kick, shell: B.kickShell, at: [0, 0.8, 4.3] },
+  { lane: 0, layer: B.hihat, at: [-2.2, 1.03, 4.73] },
+  { lane: 2, layer: B.snare, shell: B.snareShell, at: [-1.15, 1.07, 4.67] },
+  { lane: 5, layer: B.floor, shell: B.floorShell, at: [1.25, 1.05, 4.67] },
 ]
 const TARGETS = [0, 1, 2, 3, 4, 5, 6].map(lane => KIT.find(k => k.lane === lane)!.at)
 /** Appui de chaque main, longueur et inclinaison de la baguette. */
@@ -76,7 +78,9 @@ export function drawDrums(b: Brush, s: RideScene): void {
   'worklet'
   const { canvas, fill, slow } = b
   const { ts, xs, parts, now, colors } = s
-  layer(b, SHEETS.batterie.pads)
+  layer(b, B.pads)
+  for (let i = 0; i < DRUM_LANES; i++) tinted(b, TOPS[i], colors[i])
+  layer(b, B.cadre)
   const lit = [0, 0, 0, 0, 0, 0, 0, 0]
   const lo = lowerBound(ts, now - BURST * slow)
   let end = lo
@@ -131,7 +135,9 @@ export function drawDrums(b: Brush, s: RideScene): void {
     canvas.save()
     if (cymbal) canvas.rotate(5 * f * Math.sin((now * 26) / slow), p.x, p.y)
     else canvas.translate(0, 2.5 * f)
-    layer(b, part.layer, f, colors[part.lane])
+    layer(b, part.layer)
+    if (part.shell) tinted(b, part.shell, colors[part.lane])
+    flash(b, part.layer, f, colors[part.lane])
     canvas.restore()
   }
   for (let lane = 0; lane < DRUM_LANES; lane++) label(b, s.names[lane], b.cx + (laneX(lane, DRUM_LANES) * FOCAL) / HIT_Z, roadY(b, HIT_Z, 0.1), 8.2, 1)

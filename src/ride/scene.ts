@@ -69,18 +69,31 @@ export const fadeIn = (z: number): number => {
   return Math.min(1, (NOTE_FAR - z) / 14)
 }
 
-/** Calque de l'instrument, à sa place dans la vue ; `glow` : couleur du coup qu'il vient de recevoir, `f` sa force. */
-export function layer(b: Brush, l: Layer, f = 0, glow: SkColor = WHITE): void {
+/** Calque de l'instrument, à sa place dans la vue, avec le pinceau des images ou celui donné. */
+export function layer(b: Brush, l: Layer, paint?: SkPaint): void {
   'worklet'
   const { canvas, art, cx, horizon, img } = b
   const src = { x: l[0], y: l[1], width: l[2], height: l[3] }
   const dst = { x: cx - l[4] / l[6], y: horizon - l[5] / l[6], width: l[2] / l[6], height: l[3] / l[6] }
-  canvas.drawImageRectOptions(art.sheet, src, dst, FilterMode.Linear, MipmapMode.None, img)
+  canvas.drawImageRectOptions(art.sheet, src, dst, FilterMode.Linear, MipmapMode.None, paint ?? img)
+}
+
+/** Éclair de couleur sur un élément qui vient d'être frappé ; `f` : sa force. */
+export function flash(b: Brush, l: Layer, f: number, color: SkColor): void {
+  'worklet'
   if (f <= 0.02) return
-  const tint = Skia.Paint()
-  tint.setColorFilter(Skia.ColorFilter.MakeBlend(glow, BlendMode.SrcIn))
-  tint.setAlphaf(0.5 * f)
-  canvas.drawImageRectOptions(art.sheet, src, dst, FilterMode.Linear, MipmapMode.None, tint)
+  const paint = Skia.Paint()
+  paint.setColorFilter(Skia.ColorFilter.MakeBlend(color, BlendMode.SrcIn))
+  paint.setAlphaf(0.5 * f)
+  layer(b, l, paint)
+}
+
+/** Calque rendu en gris, teinté de la couleur de sa note : il suit la palette de l'élève. */
+export function tinted(b: Brush, l: Layer, color: SkColor): void {
+  'worklet'
+  b.img.setColorFilter(Skia.ColorFilter.MakeBlend(color, BlendMode.Modulate))
+  layer(b, l)
+  b.img.setColorFilter(null)
 }
 
 /** Quadrilatère dont les coins sont donnés à l'écran. */
