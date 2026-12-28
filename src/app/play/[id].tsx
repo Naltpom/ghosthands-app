@@ -21,7 +21,7 @@ import { scoreOf } from '../../game/events'
 import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import type { Key } from '../../lib/i18n'
-import { chosenInstruments, styleOf } from '../../lib/prefs'
+import { chosenInstruments, panelStyleOf, RIDE, styleOf } from '../../lib/prefs'
 import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { coverUri } from '../../lib/catalog'
 import { BackButton } from '../../ui/BackButton'
@@ -31,6 +31,7 @@ import { Icon } from '../../ui/Icon'
 import { Scrubber } from '../../ui/Scrubber'
 import { SongBackdrop } from '../../ui/SongBackdrop'
 import { SwitchRow } from '../../ui/SwitchRow'
+import { ViewPicker } from '../../ui/ViewPicker'
 import { TempoBar } from '../../ui/TempoBar'
 import { PEEK_H, Sheet } from '../../ui/Sheet'
 import { colors } from '../../ui/theme'
@@ -44,10 +45,13 @@ import { useWaitMode } from '../../hear/useWaitMode'
 import { LoopBar } from '../../practice/LoopBar'
 import { nextTempo, setPoint, type AB, type Span } from '../../practice/loop'
 import { gameSong } from '../../game/api'
+import { DecorPicker } from '../../game/slide/DecorPicker'
+import { randomDecor, rideDecor, type Decor } from '../../game/slide/decors'
 import { PlayItSheet } from '../../game/Promote'
 import { FREE_TAKE_SECONDS, useTake } from '../../practice/useTake'
 import { noteName, targetsOf } from '../../hear/wait'
 import { Ensemble } from '../../orchestra/ensemble'
+import { RideStage } from '../../ride/RideStage'
 import { TrackPills } from '../../orchestra/TrackPills'
 
 export default function Play() {
@@ -62,6 +66,9 @@ export default function Play() {
   const [backing, setBacking] = useState(true)
   const [orchestra, setOrchestra] = useState(false)
   const data = sheets?.[trackIdx] ?? null
+  const [drawnDecor] = useState(randomDecor)
+  const [pickedDecor, setPickedDecor] = useState<Decor | null>(null)
+  const decor = pickedDecor ?? rideDecor(data?.decor) ?? drawnDecor
   const [error, setError] = useState(false)
   const [ready, setReady] = useState(false)
   const [mode, setMode] = useState<string>('all')
@@ -418,13 +425,17 @@ export default function Play() {
               const x = parts[i]
               const w = Math.floor(stage.w / shownTracks.length)
               const on = i === trackIdx ? active : x.all
+              const instrument = x.pitched ?? 'batterie'
               return (
                 <View key={i} style={i === trackIdx || !orchestra ? null : styles.dim}>
-                  {x.pitched
+                  {i === trackIdx && styleOf(prefs, instrument) === RIDE
+                    ? <RideStage instrument={instrument} decor={decor} notes={x.notes} hits={x.hits} duration={x.sheet.duration} beats={x.beats}
+                        beatsPerBar={barLength} clock={clock} hold={hold} active={on} viewRate={pct / 100} width={w} height={stage.h} />
+                    : x.pitched
                     ? <PitchedStage instrument={x.pitched} data={x.sheet} notes={x.notes} beats={x.beats} beatsPerBar={barLength} clock={clock} hold={hold}
-                        active={on} viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, x.pitched)} alpha={lanes} />
+                        active={on} viewRate={pct / 100} width={w} height={stage.h} look={panelStyleOf(prefs, x.pitched)} alpha={lanes} />
                     : <Highway hits={x.hits} beats={x.beats} beatsPerBar={barLength} clock={clock} hold={hold} active={on as Limb[]}
-                        viewRate={pct / 100} width={w} height={stage.h} look={styleOf(prefs, 'batterie')} alpha={lanes} />}
+                        viewRate={pct / 100} width={w} height={stage.h} look={panelStyleOf(prefs, 'batterie')} alpha={lanes} />}
                 </View>
               )
             })}
@@ -527,6 +538,11 @@ export default function Play() {
         </SafeAreaView>
       )}
       <Sheet title={t('play.settings')} summary={summary} bodyStyle={landscape && styles.sheetWide}>
+        <View style={[styles.group, landscape && styles.half]}>
+          <Text style={styles.label}>{t('view.label')}</Text>
+          <ViewPicker instrument={key} />
+          {styleOf(prefs, key) === RIDE && <DecorPicker current={decor} onPick={setPickedDecor} />}
+        </View>
         <View style={[styles.group, landscape && styles.half]}>
           <Text style={styles.label}>{t('play.section')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>

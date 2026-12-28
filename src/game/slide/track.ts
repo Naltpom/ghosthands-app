@@ -41,9 +41,9 @@ export function heading(s: number): number {
 }
 
 /** Unités sous l'horizon d'un point à `z` mètres et `h` mètres au-dessus du sol. */
-export function dropAt(z: number, h: number): number {
+export function dropAt(z: number, h: number, eye = EYE): number {
   'worklet'
-  return FOCAL * ((EYE - h) / z - VALLEY * z)
+  return FOCAL * ((eye - h) / z - VALLEY * z)
 }
 
 /** Distance d'un palet : pile sur la cible à l'heure de sa note. */

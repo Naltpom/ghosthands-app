@@ -2,7 +2,7 @@ import { Canvas, createPicture, matchFont, Picture } from '@shopify/react-native
 import { useEffect, useMemo } from 'react'
 import { View } from 'react-native'
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
-import type { VisualStyle } from '../../lib/prefs'
+import type { PanelStyle } from '../../lib/prefs'
 import type { Note } from '../common/notes'
 import { stageBox } from '../common/stage'
 import { useSongNow, type Clock, type Hold } from '../common/useSongNow'
@@ -23,7 +23,7 @@ interface Props {
   viewRate: number
   width: number
   height: number
-  look: VisualStyle
+  look: PanelStyle
   /** Opacité du fond des couloirs : moins de 1 laisse voir le fond du morceau. */
   alpha?: number
 }

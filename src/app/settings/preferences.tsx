@@ -3,13 +3,14 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { INSTRUMENT_KEYS, INSTRUMENTS } from '../../instruments'
 import { LANG_NAMES } from '../../lib/i18n'
-import { LANG_PREFS, styleOf, TEMPOS, VISUAL_STYLES } from '../../lib/prefs'
+import { LANG_PREFS, TEMPOS } from '../../lib/prefs'
 import { savePrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { BackdropPicker } from '../../ui/BackdropPicker'
 import { Button } from '../../ui/Button'
 import { Group, listStyles as s, Row } from '../../ui/SettingsList'
 import { colors } from '../../ui/theme'
 import { WidgetRow } from '../../widget/WidgetRow'
+import { ViewPicker } from '../../ui/ViewPicker'
 import { TopBar } from '../../ui/TopBar'
 
 const toggle = (value: boolean, onChange: (v: boolean) => void, label: string) => (
@@ -54,12 +55,7 @@ export default function Preferences() {
                 <Text style={s.rowLabel}>{t('settings.instrumentStyle', { name: t(INSTRUMENTS[key].label) })}</Text>
                 <Text style={s.rowValue}>{t('settings.instrumentStyleHint')}</Text>
               </View>
-              <View style={s.chips} accessibilityRole="radiogroup">
-                {VISUAL_STYLES.map(v => (
-                  <Button key={v} label={t(INSTRUMENTS[key].styles[v - 1])} kind={styleOf(prefs, key) === v ? 'chipOn' : 'chip'}
-                    style={{ flex: 1 }} onPress={() => savePrefs({ styles: { ...prefs.styles, [key]: v } })} />
-                ))}
-              </View>
+              <ViewPicker instrument={key} />
             </View>
           ))}
           <WidgetRow />

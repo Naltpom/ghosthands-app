@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chosenInstruments, DEFAULT_PREFS, parsePrefs, styleOf } from './prefs.ts'
+import { chosenInstruments, DEFAULT_PREFS, panelStyleOf, parsePrefs, styleOf } from './prefs.ts'
 
 test('stored preferences, defaults for anything missing or unknown', () => {
   assert.deepEqual(parsePrefs(null), DEFAULT_PREFS)
@@ -23,4 +23,7 @@ test('visual style 1 for any instrument not chosen yet', () => {
   assert.equal(styleOf({ styles: {} }, 'batterie'), 1)
   assert.equal(styleOf({ styles: { batterie: 2 } }, 'batterie'), 2)
   assert.equal(styleOf({ styles: { batterie: 2 } }, 'piano'), 1)
+  assert.deepEqual(parsePrefs('{"styles":{"piano":3}}').styles, { piano: 3 })
+  assert.equal(panelStyleOf({ styles: { piano: 3 } }, 'piano'), 1)
+  assert.equal(panelStyleOf({ styles: { piano: 2 } }, 'piano'), 2)
 })
