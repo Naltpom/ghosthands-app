@@ -148,8 +148,9 @@ groupe externe « Bêta » (clé API App Store Connect en base64 dans `ASC_API_K
 Un changement de JavaScript ou d'assets (sons, images) part sans build :
 `eas update --channel production --platform android --message "<résumé>"` puis la même commande avec
 `--platform ios` (sans `--platform`, l'export web échoue). L'app la télécharge au lancement et au retour au premier
-plan, puis propose un bandeau « Update ready » qui recharge au toucher (`src/updates/`) ; sinon elle s'applique au
-lancement suivant. Le canal `production` est celui des builds du store, `preview` celui des APK de test. La version
+plan, puis ouvre une fenêtre au centre dont la seule issue est « Reload » (`src/updates/`). Pendant une partie, un
+entraînement, une saisie ou un achat, la fenêtre attend le retour à un écran calme (`interrupt.ts`),
+sans feuille ouverte. Le canal `production` est celui des builds du store, `preview` celui des APK de test. La version
 d'exécution suit `version` d'`app.json` : un changement natif (paquet natif, plugin, permission, config) exige un build
 et une nouvelle `version`, sinon une mise à jour pourrait viser des builds qui n'ont pas le code natif attendu.
 
