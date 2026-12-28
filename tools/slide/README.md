@@ -10,7 +10,7 @@ Pour un décor (`OUT` : dossier des rendus, `/tmp/slide` par défaut ; `SPP` : �
 for f in relief rig sprites fonds; do SPP=18 python tools/slide/$f.py winter; done
 ```
 
-`puck.py` rend les palets communs. Puis, avec tous les décors rendus, `pack.py` ajoute les halos, range les planches et
+`puck.py` rend les palets et les cibles communs. Puis, avec tous les décors rendus, `pack.py` ajoute les halos, tire les mains jaune et violette des deux autres, range les planches et
 écrit leurs repères :
 
 ```

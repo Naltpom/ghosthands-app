@@ -23,8 +23,8 @@ imports photo/PDF/audio modifiables (aperçu sinon). Les morceaux de la communau
 Jeu de rythme (`src/game/`, écran `/game/[id]`, icône manette sur la fiche d'un morceau) : les notes de l'élève
 deviennent des fantômes qui tombent sur quatre couloirs (batterie : par famille d'élément ; autres instruments : le
 couloir suit le contour de la mélodie). Modes : Glissade (`src/game/slide/`, ouvert à tous : une piste vue à la première
-personne, deux couloirs, dix décors au choix), Facile et Normal (ouverts à tous, connecté ou non), Difficile (accords à
-deux doigts, touches pendant une note tenue ; abonnés, sinon une partie gratuite par jour pour un compte connecté,
+personne, un couloir par main, 2, 3 ou 4 mains, dix décors au choix), Facile et Normal (ouverts à tous, connecté ou
+non), Difficile (accords à deux doigts, touches pendant une note tenue ; abonnés, sinon une partie gratuite par jour pour un compte connecté,
 comptée par l'API), Deathmatch (Difficile, la
 première erreur termine la partie) et Speedrun (jusqu'à 100 tuiles sans tempo, elles descendent à chaque touche, au
 chrono, +1 s par erreur), ces deux derniers pour les abonnés. Une note longue devient une tuile à tenir. Chaque touche

@@ -1,12 +1,12 @@
 import { BlendMode, FilterMode, MipmapMode, Skia, TileMode, VertexMode, type SkCanvas, type SkColor, type SkColorFilter, type SkImage, type SkPaint, type SkShader } from '@shopify/react-native-skia'
 import { lowerBound } from '../../instruments/common/time'
 import { makePaints } from '../draw'
-import { COMMON, type Decor, type ObjectKey, type Piece, type RigKey } from './decors'
-import { bendAt, BENDS, dropAt, EYE, FAR, FOCAL, frameOf, heading, HIT_Z, LANE_X, noteZ, pick, SPEED, VALLEY } from './track'
+import { COMMON, HUES, type Decor, type ObjectKey, type Piece } from './decors'
+import { bendAt, BENDS, dropAt, EYE, FAR, FOCAL, frameOf, heading, HIT_Z, LANES, noteZ, pick, SPEED, VALLEY, type LaneCount } from './track'
 
 /** Couleur lue une fois : lire le texte à chaque image, pour chaque flocon, coûterait des milliers d'objets par seconde. */
 const ink = (css: string) => Array.from(Skia.Color(css)) as unknown as SkColor
-const SIDE = [ink('#F2742B'), ink('#1FC8A9')]
+const TINT = [ink('#F2742B'), ink('#F7C52E'), ink('#8B5CF6'), ink('#1FC8A9')]
 const GOLD = ink('#FFE27A')
 const WHITE = ink('#FFFFFF')
 const CREAM = ink('#FFF8EE')
@@ -30,6 +30,8 @@ const SLOT = 4.4
 const GATE_EVERY = 84
 const PUCK_R = 0.8
 const NOTE_FAR = 80
+/** Couloir absent, hors de la vue. */
+const OFF_ROAD = 999
 const BURST = 0.45
 const PRESS = 0.18
 const CHEER = 1.5
@@ -51,8 +53,9 @@ uniform float2 sines;
 uniform float2 cosines;
 uniform float along;
 uniform float3 fog;
-uniform float3 left;
-uniform float3 right;
+uniform float4 lanes;
+uniform float size;
+uniform float3 tints[4];
 const float F = ${FOCAL.toFixed(1)};
 const float EYE = ${EYE.toFixed(3)};
 const float K = ${VALLEY.toFixed(6)};
@@ -67,10 +70,11 @@ half4 main(float2 p) {
   float u = d < 3.6 ? 0.26 * d / 3.6 : d < 8.0 ? 0.26 + 0.14 * (d - 3.6) / 4.4 : 0.4 + 0.1 * (22.0 - abs(mod(d - 8.0, 44.0) - 22.0)) / 22.0;
   float3 c = road.eval(float2(0.5 + (x < 0.0 ? -u : u), (along + z) / 24.0) * 1024.0).rgb;
   float w = z / F * 1.3;
-  float3 lane = x < 0.0 ? left : right;
-  float e = abs(d - ${LANE_X.toFixed(2)}) - 0.84;
-  c = mix(c, lane, smoothstep(w, -w, e) * 0.3);
-  c = mix(c, lane, smoothstep(0.045 + w, 0.045 - w, abs(e)) * 0.9);
+  for (int i = 0; i < 4; i++) {
+    float e = abs(x - lanes[i]) - size;
+    c = mix(c, tints[i], smoothstep(w, -w, e) * 0.3);
+    c = mix(c, tints[i], smoothstep(0.045 + w, 0.045 - w, abs(e)) * 0.9);
+  }
   c = mix(c, fog, smoothstep(14.0, 95.0, z) * 0.88);
   float alpha = 1.0 - smoothstep(95.0, 135.0, z);
   return half4(half3(c * alpha), half(alpha));
@@ -110,6 +114,7 @@ interface SlideScene {
   pressed: number[]
   /** Heure du dernier palier de série : feu d'artifice. */
   cheer: number
+  lanes: LaneCount
   width: number
   height: number
 }
@@ -189,7 +194,7 @@ function drawCheer(canvas: SkCanvas, age: number, seed: number, w: number, horiz
     const x = w * (0.2 + 0.3 * k + (pick(seed + k, 11) - 0.5) * 0.12)
     const y = horizon * (0.42 + pick(seed + k, 12) * 0.3)
     const r = 62 * (1 - (1 - local) ** 3)
-    stroke.setColor([SIDE[0], GOLD, SIDE[1]][k])
+    stroke.setColor([TINT[0], GOLD, TINT[3]][k])
     stroke.setStrokeWidth(2.4 * (1 - local) + 0.4)
     stroke.setAlphaf(1 - local)
     for (let i = 0; i < 18; i++) {
@@ -253,7 +258,9 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
 
   const turn = heading(s)
   const padY = horizon + dropAt(HIT_Z, 0.1)
-  const padX = [cx - (LANE_X * FOCAL) / HIT_Z, cx + (LANE_X * FOCAL) / HIT_Z]
+  const { x: laneX, half, hues, sled } = LANES[scene.lanes]
+  const size = half / LANES[2].half
+  const padX = laneX.map(x => cx + (x * FOCAL) / HIT_Z)
   canvas.save()
   canvas.rotate(Math.max(-1.6, Math.min(1.6, (bendAt(s, 10) / 100) * ROLL)), cx, padY)
   const cover = Math.max((w + 200) / BACK_W, (horizon + 16) / BACK_HORIZON)
@@ -266,11 +273,13 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
 
   if (GROUND) {
     const [p1, p2] = [s / BENDS[1], s / BENDS[3]]
-    const [f, l, r] = [art.fog, SIDE[0], SIDE[1]]
+    const f = art.fog
+    const at = [0, 1, 2, 3].map(i => laneX[i] ?? OFF_ROAD)
+    const tints = [0, 1, 2, 3].flatMap(i => { const c = TINT[hues[i] ?? 0]; return [c[0], c[1], c[2]] })
     const ground = Skia.Paint()
     ground.setShader(GROUND.makeShaderWithChildren(
       [cx, horizon, Math.sin(p1), Math.sin(p2), Math.cos(p1), Math.cos(p2), ((s % 24) + 24) % 24,
-        f[0], f[1], f[2], l[0], l[1], l[2], r[0], r[1], r[2]],
+        f[0], f[1], f[2], ...at, half, ...tints],
       [art.road]))
     canvas.drawRect(Skia.XYWHRect(-30, horizon - 12, w + 60, h - horizon + 40), ground)
   }
@@ -278,19 +287,16 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
   drawWeather(canvas, art, now, s, cx, horizon, fill)
   canvas.restore()
 
-  const rigAt = (key: RigKey, dx: number, dy: number) => {
-    const k = 1 / RIG_PPU
-    piece(canvas, art.rig, art.decor.hands[key], cx - 195 + dx, horizon + RIG_TOP + dy, k, k, img)
-  }
-  rigAt('rig', 0, 0)
+  piece(canvas, art.rig, art.decor.hands.rig, cx - 195, horizon + RIG_TOP + sled, 1 / RIG_PPU, 1 / RIG_PPU, img)
+  for (let lane = 0; lane < padX.length; lane++) piece(canvas, art.pucks, COMMON.pads[HUES[hues[lane]]], padX[lane], horizon + dropAt(HIT_Z, 0), size / RIG_PPU, size / RIG_PPU, img)
 
   const lo = lowerBound(ts, now - 0.6 - maxD)
   let end = lo
   while (end < ts.length && noteZ(ts[end], now) < NOTE_FAR) end++
-  const held = [0, 0]
+  const held = [0, 0, 0, 0]
   for (let i = end - 1; i >= lo; i--) {
-    const lane = ls[i] ? 1 : 0
-    const side = lane ? LANE_X : -LANE_X
+    const lane = ls[i]
+    const side = laneX[lane]
     const mark = ms[i] ?? 0
     const hit = mark === 1 || mark === 2
     const lost = mark === 3 || mark === 4
@@ -300,9 +306,9 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
       const to = Math.min(NOTE_FAR, noteZ(ts[i] + ds[i], now))
       if (to > from) {
         fill.setColor(lost ? MISSED : CREAM)
-        drawRibbon(canvas, from, to, side, 0.44, s, cx, horizon, fill)
-        fill.setColor(lost ? MISSED : SIDE[lane])
-        drawRibbon(canvas, from, to, side, 0.36, s, cx, horizon, fill)
+        drawRibbon(canvas, from, to, side, 0.44 * size, s, cx, horizon, fill)
+        fill.setColor(lost ? MISSED : TINT[hues[lane]])
+        drawRibbon(canvas, from, to, side, 0.36 * size, s, cx, horizon, fill)
       }
       if (hit) held[lane] = 1
     }
@@ -313,31 +319,33 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
     const y = horizon + dropAt(z, 0.12)
     if (i > 0 && ts[i - 1] === ts[i] && !lost && !ms[i - 1]) {
       fill.setColor(CREAM)
-      canvas.drawRect(Skia.XYWHRect(cx + (bend - LANE_X) * ppm, y - 0.07 * ppm, LANE_X * 2 * ppm, 0.14 * ppm), fill)
+      canvas.drawRect(Skia.XYWHRect(cx + (bend + Math.min(side, laneX[ls[i - 1]])) * ppm, y - 0.07 * ppm, Math.abs(side - laneX[ls[i - 1]]) * ppm, 0.14 * ppm), fill)
     }
+    const r = PUCK_R * size * ppm
     fill.setColor(SHADOW)
-    canvas.drawOval(Skia.XYWHRect(x - PUCK_R * 1.08 * ppm, y - 0.1 * ppm, PUCK_R * 2.16 * ppm, PUCK_R * 0.95 * ppm), fill)
-    const k = (ppm * PUCK_R) / PUCK_PPM
+    canvas.drawOval(Skia.XYWHRect(x - r * 1.08, y - 0.1 * ppm, r * 2.16, r * 0.95), fill)
+    const k = r / PUCK_PPM
     img.setAlphaf(mark === 3 ? 0.35 : Math.min(1, (NOTE_FAR - z) / 14))
-    piece(canvas, art.pucks, lane ? COMMON.pieces.puckr : COMMON.pieces.puckl, x, y, k, k * (0.6 + 0.4 * Math.min(1.2, (EYE / z) * 2.8)), img)
+    piece(canvas, art.pucks, COMMON.pucks[HUES[hues[lane]]], x, y, k, k * (0.6 + 0.4 * Math.min(1.2, (EYE / z) * 2.8)), img)
   }
   img.setAlphaf(1)
 
   for (let i = lo; i < end; i++) {
     if (ms[i] !== 1 && ms[i] !== 2) continue
-    const lane = ls[i] ? 1 : 0
+    const lane = ls[i]
     // Un toucher en avance éclate à l'heure du doigt, pas à celle de la note.
     const age = now - Math.min(ts[i], pressed[lane] >= ts[i] - 0.2 ? pressed[lane] : ts[i])
-    if (age >= 0 && age < BURST) drawBurst(canvas, padX[lane], padY, SIDE[lane], age, ms[i] === 1, i, fill, stroke)
+    if (age >= 0 && age < BURST) drawBurst(canvas, padX[lane], padY, TINT[hues[lane]], age, ms[i] === 1, i, fill, stroke)
   }
-  for (let lane = 0; lane < 2; lane++) {
+  for (let lane = 0; lane < padX.length; lane++) {
     if (held[lane]) {
       const beat = (now * 3) % 1
-      drawBurst(canvas, padX[lane], padY, SIDE[lane], beat * BURST, false, Math.floor(now * 3) + lane, fill, stroke)
+      drawBurst(canvas, padX[lane], padY, TINT[hues[lane]], beat * BURST, false, Math.floor(now * 3) + lane, fill, stroke)
     }
     const age = now - pressed[lane]
     const push = held[lane] ? 1 : age >= 0 && age < PRESS ? 1 - (age / PRESS) ** 2 : 0
-    rigAt(lane ? 'handr' : 'handl', (lane ? 4 : -4) * push, HAND_REST - 26 * push + 1.6 * Math.sin(now * 2.4 + lane * 2))
+    const k = size / RIG_PPU
+    piece(canvas, art.rig, art.decor.hands[HUES[hues[lane]]], padX[lane], padY + HAND_REST - 26 * push + 1.6 * Math.sin(now * 2.4 + lane * 2), k, k, img)
   }
 
   const veil = Skia.Paint()

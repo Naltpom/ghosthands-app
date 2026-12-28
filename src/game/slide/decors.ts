@@ -1,10 +1,13 @@
 import type { DataModule } from '@shopify/react-native-skia'
 import { SHEETS } from './sheets'
 
-/** Morceau d'une planche : x, y, largeur, hauteur, puis point d'ancrage (sol de l'objet, ou coin de la vue pour la luge). */
+/** Morceau d'une planche : x, y, largeur, hauteur, puis point d'ancrage (sol de l'objet, coin de la vue pour la luge, ou cible pour une main). */
 export type Piece = readonly [number, number, number, number, number, number]
 export type ObjectKey = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'gate'
-export type RigKey = 'rig' | 'handl' | 'handr'
+/** Teintes des mains, palets et cibles, de gauche à droite. */
+export type Hue = 'orange' | 'yellow' | 'violet' | 'teal'
+export const HUES: Hue[] = ['orange', 'yellow', 'violet', 'teal']
+export type RigKey = 'rig' | Hue
 
 /** Ce qui flotte dans l'air : `fall` en m/s (négatif : monte), `sway` en m, `size` en m, `flat` : pétale ou confetti qui tourne. */
 interface Weather { colors: string[]; count: number; size: number; fall: number; sway: number; flat?: boolean }
@@ -27,7 +30,7 @@ export interface Decor {
   hands: Record<RigKey, Piece>
 }
 
-export const COMMON = { image: require('../../../assets/slide/common.webp') as DataModule, pieces: SHEETS.common }
+export const COMMON = { image: require('../../../assets/slide/common.webp') as DataModule, ...SHEETS.common }
 
 export const DECORS: Decor[] = [
   {

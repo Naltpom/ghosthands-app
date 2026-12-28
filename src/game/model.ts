@@ -7,8 +7,10 @@ export interface GameEvent { t: number; pitch: number; velocity: number; d: numb
 /** Tuile à toucher : un groupe de notes attaquées ensemble, posé sur un des couloirs ; `d` > 0 : note à tenir. */
 export interface Tap { t: number; lane: number; d: number; notes: GameEvent[] }
 
-export type Level = 'slide' | 'easy' | 'normal' | 'hard' | 'deathmatch' | 'speedrun'
-export const LEVELS: Level[] = ['slide', 'easy', 'normal', 'hard', 'deathmatch', 'speedrun']
+export type Level = 'slide' | 'slide3' | 'slide4' | 'easy' | 'normal' | 'hard' | 'deathmatch' | 'speedrun'
+export const LEVELS: Level[] = ['slide', 'slide3', 'slide4', 'easy', 'normal', 'hard', 'deathmatch', 'speedrun']
+/** Glissade à 2, 3 et 4 mains. */
+export const SLIDES = ['slide', 'slide3', 'slide4'] as const satisfies Level[]
 export const LANE_COUNT = 4
 
 /**
@@ -21,6 +23,8 @@ export interface LevelRule {
 }
 export const RULES: Record<Level, LevelRule> = {
   slide: { gap: 0.3, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 2, chordGap: 1.6 },
+  slide3: { gap: 0.25, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 3, chordGap: 1.2 },
+  slide4: { gap: 0.2, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 4, chordGap: 0.9 },
   easy: { gap: 0.42, holds: true, chords: false, overlap: false, suddenDeath: false },
   normal: { gap: 0.24, holds: true, chords: false, overlap: false, suddenDeath: false },
   hard: { gap: 0.16, holds: true, chords: true, overlap: true, suddenDeath: false },
@@ -81,14 +85,15 @@ export function buildTaps(events: GameEvent[], level: Level): Tap[] {
   let lastChord = -Infinity
   let same = 0
   const lanes = lanesOf(level)
-  const half = (l: number) => Math.floor(l / (lanes / 2))
-  /** Même place dans l'autre moitié de l'écran. */
-  const other = (l: number) => (l + lanes / 2) % lanes
+  /** Deux couloirs que le même pouce devrait jouer ; à trois, celui du milieu va aux deux. */
+  const clash = (a: number, b: number) => (lanes === 3 ? a === b : a < lanes / 2 === b < lanes / 2)
+  /** Couloir de l'autre pouce. */
+  const other = (l: number) => (lanes === 3 ? (l === 2 ? 0 : 2) : (l + lanes / 2) % lanes)
   list.forEach((g, i) => {
     const head = heaviest(g)
     const from = lane
     if (head.lane !== undefined) lane = head.lane % lanes
-    else if (prevTop >= 0) lane = lanes === 2 ? nextSide(lane, head.pitch - prevTop) : nextLane(lane, head.pitch - prevTop)
+    else if (prevTop >= 0) lane = lanes === 2 ? nextSide(lane, head.pitch - prevTop) : nextLane(lane, head.pitch - prevTop, lanes)
     if (lanes === 2) {
       same = lane === from ? same + 1 : 1
       if (same > SAME_SIDE_MAX) { lane = other(lane); same = 1 }
@@ -96,7 +101,7 @@ export function buildTaps(events: GameEvent[], level: Level): Tap[] {
     prevTop = head.pitch
     const t = g[0].t
     const during = t < holdEnd - 1e-6
-    const at = during && half(lane) === half(holdLane) ? other(lane) : lane
+    const at = during && clash(lane, holdLane) ? other(lane) : lane
     const others = g.filter(e => e !== head && e.pitch !== head.pitch)
     const chord = rule.chords && !during && others.length > 0 && t - lastChord >= (rule.chordGap ?? 0)
     if (chord) lastChord = t
@@ -117,11 +122,11 @@ const SAME_SIDE_MAX = 2
 const nextSide = (lane: number, interval: number) => (interval > 0 ? 1 : interval < 0 ? 0 : lane)
 
 /** Pas d'un couloir à l'autre selon l'intervalle ; contre un bord, la tuile repart de l'autre côté. */
-export function nextLane(lane: number, interval: number): number {
+export function nextLane(lane: number, interval: number, lanes = LANE_COUNT): number {
   if (interval === 0) return lane
   const step = Math.sign(interval) * (Math.abs(interval) >= 5 ? 2 : 1)
   const to = lane + step
-  const edge = Math.min(LANE_COUNT - 1, Math.max(0, to))
+  const edge = Math.min(lanes - 1, Math.max(0, to))
   return edge !== lane ? edge : lane - Math.sign(interval)
 }
 

@@ -14,9 +14,6 @@ def group(fn, at, sc, r=(0, 0, 0)):
     a = set(bpy.data.objects); fn(); g = bpy.data.objects.new('g', None); bpy.context.scene.collection.objects.link(g)
     for o in set(bpy.data.objects)-a-{g}: o.parent = o.parent or g
     g.location = at; g.scale = (sc,)*3; rot(g, r); return g
-def pads():
-    for s, c in ((-1, ORANGE), (1, TEAL)):
-        w = mat('#FFF8EE', .35, coat=.4); cyl(.98, .94, .1, (s*LANE, ZHIT, 0), w, n=96, bevel=.03); cyl(.8, .8, .04, (s*LANE, ZHIT, .085), mat(c, .35, coat=.5), n=96, bevel=.015)
 def sled(T):
     deck = mat(T['deck'], .6, bump=.35, bscale=5, var=.16, coat=.25); rail = mat(T['rail'], .4, coat=.6, stripes=T.get('stripes')); metal = mat(T['metal'], .22, .85)
     for i, x in enumerate((-.36, -.18, 0, .18, .36)): box((.165, 3.7, .07), (x, 2.05, .42), deck, bevel=.02)
@@ -80,6 +77,6 @@ if __name__ == '__main__':
     L = dict(D.LIGHT, sky_power=.8, power=2.8, angle=(42, 0, -28)); L['sun'] = white(L['sun']); L['sky'] = white(L['sky']); L['rim_power'] = L['rim_power']*.7
     for part in (sys.argv[2].split(',') if len(sys.argv) > 2 else ('rig', 'handl', 'handr')):
         R.seed(7); reset(); light(**L)
-        if part == 'rig': shadow_floor(); pads(); sled(THEME[name])
+        if part == 'rig': shadow_floor(); sled(THEME[name])
         else: hand(-1 if part == 'handl' else 1)
         view(f'{out}/{part}.png')
