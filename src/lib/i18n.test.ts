@@ -12,7 +12,7 @@ test('phone language when supported, else English; a chosen language wins', () =
 })
 
 test('placeholders are filled and every translation keeps the same ones', () => {
-  assert.equal(translator('fr')('play.loop', { name: 'Refrain' }), 'Refrain (en boucle)')
+  assert.equal(translator('fr')('loop.on', { a: '0:12', b: '0:24' }), 'En boucle de 0:12 à 0:24')
   assert.equal(translator('en')('settings.renews', { day: '1 May' }), 'Renews on 1 May')
   const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join()
   for (const [key, text] of Object.entries(STRINGS.en)) {

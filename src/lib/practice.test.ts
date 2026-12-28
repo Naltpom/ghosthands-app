@@ -22,6 +22,7 @@ test('modes, beats, sections, tempo bounds', () => {
   assert.deepEqual(limbsFor('feet'), ['LF', 'RF'])
   assert.deepEqual(beatTimes({ bpm: 120, tempos: [[0, 120], [2, 60]], duration: 4 }), [0, 0.5, 1, 1.5, 2, 3])
   assert.deepEqual(sectionsOf({ sections: [[10, 'Verse']], duration: 30 }).map(s => [s.name, s.start, s.end]), [['Intro', 0, 10], ['Verse', 10, 30]])
+  assert.deepEqual(sectionsOf({ sections: [[2, 'Intro'], [10, 'Verse']], duration: 30 }).map(s => [s.name, s.start, s.end]), [['Intro', 0, 10], ['Verse', 10, 30]])
   assert.equal(clampPct(3), 10)
   assert.equal(clampPct(250), 190)
   assert.equal(clampPct(132.6), 133)
@@ -33,10 +34,10 @@ test('seeking on the bar stays inside the playable part (preview limit)', () => 
   assert.equal(seekTime(0.5, 0, 25, 200), 25)
   assert.equal(seekTime(0.1, 0, 25, 200), 20)
   assert.equal(seekTime(-1, 10, 30, 30), 10)
-  assert.equal(seekTime(0.5, 10, 30, 30), 20)
+  assert.equal(seekTime(0.5, 10, 30, 30), 15)
   assert.equal(seekTime(2, 10, 30, 30), 30)
-  assert.equal(seekTime(0.1, 40, 60, 200, 0), 40)
-  assert.equal(seekTime(0.25, 40, 60, 200, 0), 50)
+  assert.equal(seekTime(0.1, 40, 60, 200), 40)
+  assert.equal(seekTime(0.25, 40, 60, 200), 50)
 })
 
 test('bar length from the time signature, 4 by default', () => {

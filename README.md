@@ -120,6 +120,9 @@ lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).
   Trois vues par instrument (1 3D, 2 épuré, 3 parcours), choisies dans Préférences ou dans les réglages d'entraînement du
   lecteur, le même réglage (`src/ui/ViewPicker.tsx`). Le dessin d'une image est une fonction pure (`draw.ts`) appelée par la vue. Placement des notes donné par l'API (`docs/MUSIC.md` de ChatBot_SASS),
   calculé par le modèle quand il manque. L'accompagnement d'un morceau est joué au piano, plus bas.
+- Réglages d'entraînement : cinq onglets (passage, vitesse, ma partie, son, vue) dans la feuille du lecteur. Passage
+  (`src/practice/PassageBar.tsx`) : A et B se glissent sur la frise du morceau, accrochés aux mesures et aux parties ;
+  lâcher joue le passage en boucle. Toucher une partie y pose A et B.
 - Vue parcours (`src/ride/`), celle des vidéos « parcours » : l'instrument descend une piste dans un décor de la Glisse
   (celui de la vidéo du morceau, sinon tiré au hasard ; choix dans les réglages d'entraînement), chaque note arrive sur la
   ligne de jeu. Le monde (fond, sol, objets) est partagé avec la Glisse (`src/game/slide/world.ts`) ; batterie, guitare
