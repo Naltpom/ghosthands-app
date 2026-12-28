@@ -46,6 +46,9 @@ n0, n1, n2 = noise(h, w, 2, 1.9), noise(h, w, 12, 1.5), noise(h, w, 60, .8)
 prof = .55*ss(2.7, 3.45, ax)-.3*ss(3.6, 5, ax)+.02*(ax/2.7)**2*(ax < 2.7); side = ss(2.9, 3.8, ax); k = t['kind']
 Z = prof+side*(n0*.12+n1*.022)+(1-side)*(n1*.006+n2*.003)
 if k in ('sand', 'caustic'): Z = Z+side*.035*np.sin((np.arange(h)[:, None]/PM*2*np.pi/24*36)+n0*1.6+X[None]*.7)
+if k == 'water':
+    # Des vagues allongées en travers de la piste, sans talus : l'eau reste plate au pied du ponton.
+    rip = noise(h, w, 7, 1.5, 3.2); Z = prof*(ax < 3.5)+side*rip*.02
 gy, gx = np.gradient(Z, 1/PM); nz = 1/np.sqrt(1+gx**2+gy**2); lit = np.clip((-gx*-.55+gy*.25+.8)*nz, 0, 1.4); sh = .62+.46*lit; img = np.broadcast_to(col(t['ground']), (h, w, 3)).copy()
 img = mix(img, col(t['edge']), ss(3, 3.4, ax)*ss(5.4, 3.7, ax)*np.ones((h, 1))*.8); tr = ss(3.05, 2.65, ax)*np.ones((h, 1), np.float32); img = mix(img, col(t['track']), tr)
 img *= (1+side*.06*n1+side*.05*n2+(1-side)*.018*n2)[..., None]
@@ -65,6 +68,8 @@ if k == 'stone':
     j = np.minimum(np.abs((V+1) % 2-1), 9)*np.ones((1, w)); img = mix(img, col(t['groove']), tr*ss(.09, .03, j)); img *= (1-side*.25*ss(-.5, 1.5, n1))[..., None]; dots(170, (.07, .14), ['#FF6A7A', '#FFD23F', '#FFFFFF'])
 if k == 'petals': dots(1300, (.05, .1), ['#FFB3CF', '#FF8AB4', '#FFE0EC']); dots(260, (.04, .08), ['#FFB3CF', '#FFD0E2'], True)
 if k == 'caustic': c = np.exp(-(noise(h, w, 9, 2.4)/.16)**2)+np.exp(-(noise(h, w, 12, 2.4)/.14)**2); img = np.clip(img*.86+(np.clip(c, 0, 1)*.2)[..., None]*np.array([.8, 1, 1]), 0, 1)
+if k == 'water':
+    eau = ss(3.45, 3.6, ax); img = mix(img, col('#26327C'), eau*ss(-.4, 1.6, n0)*.6); img = mix(img, col('#8E9CF0'), eau*ss(.7, 1.9, rip)*.5); img = mix(img, col('#FFF3E0'), eau*ss(1.9, 2.7, rip)*.75); img = mix(img, col('#1C2560'), eau*ss(4.4, 3.6, ax)*np.ones((h, 1))*.6); img = mix(img, col('#EFE8FF'), ss(2.95, 3.05, ax)*(1-eau)*np.ones((h, 1))*.8)
 if k == 'dust':
     for _ in range(46):
         cx, cy, r = rng.uniform(-22, 22), rng.uniform(3, 21), rng.uniform(.25, 1.3)

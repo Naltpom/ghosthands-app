@@ -18,6 +18,8 @@ T = {
    ground='#4A3A42', track='#6E5C66', groove='#54444E', edge='#5E4A52', kind='lava'),
  'space': dict(sky=['#05061A', '#0D1038', '#231C5E', '#3E2E84'], fog='#33296E', stars=700, nebula=1, planet=1, relief='moon', rock='#7C70A8', top='#A79BC8', near='#8A7EB4',
    ground='#9084B8', track='#B8AEDC', groove='#978CC0', edge='#7A6EA6', kind='dust'),
+ 'lac': dict(sky=['#181B52', '#34358A', '#6A62B8', '#B493D0'], fog='#7C74BE', stars=240, moon=(.7, .62, 78, '#FFF3D6'), clouds=('#8A82D0', .5),
+   relief='lake', rock='#3C4288', top='#6A70B8', near='#4A5A96', ground='#3A4C9C', track='#CFC4EA', groove='#9F92C8', edge='#4656A8', kind='water'),
  'sakura': dict(sky=['#6FB4F0', '#A8D6F8', '#FFE0E8', '#FFF0E6'], fog='#FAD8E0', clouds=('#FFFFFF', .7), sun=(.22, .22, 36, '#FFFDEE'),
    relief='fuji', rock='#6C86B8', top='#FFFFFF', near='#9CC48A', ground='#97C870', track='#E6D8C4', groove='#C8B69E', edge='#A9D07E', kind='petals'),
 }

@@ -12,7 +12,7 @@ export type RigKey = 'rig' | Hue
 /** Ce qui flotte dans l'air : `fall` en m/s (négatif : monte), `sway` en m, `size` en m, `flat` : pétale ou confetti qui tourne. */
 interface Weather { colors: string[]; count: number; size: number; fall: number; sway: number; flat?: boolean }
 
-export type DecorKey = 'winter' | 'haunted' | 'candy' | 'canyon' | 'jungle' | 'reef' | 'neon' | 'volcano' | 'space' | 'sakura'
+export type DecorKey = 'winter' | 'haunted' | 'candy' | 'canyon' | 'jungle' | 'reef' | 'neon' | 'volcano' | 'space' | 'lac' | 'sakura'
 
 export interface Decor {
   key: DecorKey
@@ -88,6 +88,12 @@ export const DECORS: Decor[] = [
     back: require('../../../assets/slide/space-back.webp'), road: require('../../../assets/slide/space-road.webp'), thumb: require('../../../assets/slide/space-thumb.webp'),
   },
   {
+    key: 'lac', fog: '#7C74BE', scatter: 'aaabbccddeeff', ...SHEETS.lac,
+    weather: { colors: ['#FFE08A', '#FFF3C4', '#FFC4E0'], count: 30, size: 0.035, fall: -0.2, sway: 0.9 },
+    objects: require('../../../assets/slide/lac-objects.webp'), rig: require('../../../assets/slide/lac-rig.webp'),
+    back: require('../../../assets/slide/lac-back.webp'), road: require('../../../assets/slide/lac-road.webp'), thumb: require('../../../assets/slide/lac-thumb.webp'),
+  },
+  {
     key: 'sakura', fog: '#FAD8E0', scatter: 'aaaabbcddeff', ...SHEETS.sakura,
     weather: { colors: ['#FFB3CF', '#FF8AB4', '#FFE0EC'], count: 50, size: 0.07, fall: 0.8, sway: 0.9, flat: true },
     objects: require('../../../assets/slide/sakura-objects.webp'), rig: require('../../../assets/slide/sakura-rig.webp'),
@@ -95,5 +101,7 @@ export const DECORS: Decor[] = [
   },
 ]
 
-/** Décor de départ d'un morceau : toujours le même, différent d'un morceau à l'autre. */
-export const decorFor = (songId: number): Decor => DECORS[Math.abs(Math.trunc(songId) || 0) % DECORS.length]
+/** Décor de la vidéo parcours d'un morceau, donné par l'API ; un décor que cette version ne connaît pas est ignoré. */
+export const rideDecor = (key?: string | null): Decor | undefined => DECORS.find(d => d.key === key)
+
+export const randomDecor = (): Decor => DECORS[Math.floor(Math.random() * DECORS.length)]

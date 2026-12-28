@@ -19,6 +19,7 @@ def height(kind, x, y):
     if kind == 'reef': return n*(24+105*ridge(x, y, .013, 4)**1.4)*valley+8*fr(x, y, .05)
     if kind == 'volcano': return max(cone(x, y, 60, 330, 210, 270, .2), n*(12+55*ridge(x, y, .012)**1.2)*(.5+.5*valley))+3*fr(x, y, .05)
     if kind == 'moon': return n*(16+62*ridge(x, y, .008, 3)**1.4)*valley+4*fr(x, y, .04)
+    if kind == 'lake': return smooth(110, 300, y)*(24+125*ridge(x, y, .0095, 4)**1.4)*(.4+.6*valley)-1
     if kind == 'fuji': return max(cone(x, y, 45, 350, 250, 250, .13), n*(14+34*abs(fr(x, y, .012, 3)))*valley)+2*fr(x, y, .06)
     return 0
 s = reset(); L = dict(D.LIGHT); L['angle'] = (56, 0, -58); L['rim_power'] = L.get('rim_power', 0)*.5; light(**L)
@@ -66,6 +67,14 @@ if kind == 'volcano':
 if kind == 'spooky':
     k = fogged('#1C1538', far=600, low=6); y0 = fogged('#111111', emit='#FFD25A', far=900, low=1); bx, by = -78, 190; bz = height(kind, bx, by)-3
     for x, w, h in ((0, 16, 34), (-13, 9, 48), (12, 10, 42), (3, 7, 62)): cyl(w/2, w/2, h, (bx+x, by, bz), k, n=12, bevel=0); cyl(w*.68, .1, w*1.5, (bx+x, by, bz+h), k, n=12, bevel=0); [box((1.6, .4, 3), (bx+x, by-w/2-.2, bz+h*q), y0, bevel=0) for q in (.82, .5)]
+if kind == 'lake':
+    st = fogged('#8088CC', top='#B4B4EC', topz=.6, far=560, low=7); k = fogged('#4A3F96', far=560, low=3); y0 = fogged('#111111', emit='#FFCF7A', far=1200, low=1); bx, by = 66, 210
+    ball(1, (bx, by, -4), fogged('#3E6E8C', low=10), (62, 24, 13), .25, 3, 3); box((58, 12, 24), (bx, by, 18), st, bevel=.6)
+    for i in range(12): box((3, 2, 4), (bx-27+i*4.9, by-6, 31.5), st, bevel=.3)
+    for x, w, h in ((0, 15, 66), (-17, 11, 45), (18, 12, 50), (-31, 9, 31), (32, 9, 34), (8, 9, 82)):
+        cyl(w/2, w/2, h, (bx+x, by-4, 6), st, n=20, bevel=0); cyl(w*.62, w*.55, 3, (bx+x, by-4, 6+h), st, n=20, bevel=0); cyl(w*.68, .1, w*1.9, (bx+x, by-4, 9+h), k, n=20, bevel=0)
+        for q in np.arange(16, h, 11): box((1.9, .5, 4), (bx+x+(1.2 if int(q) % 2 else -1.4), by-4-w/2-.1, 6+q), y0, bevel=0)
+    for i in range(7): box((1.8, .5, 3.6), (bx-22+i*7.4, by-6.2, 17), y0, bevel=0)
 if kind == 'jungle':
     st = fogged('#9A9C80', top='#6FA53A', topz=.7, low=8); bx, by = 62, 200; bz = height(kind, bx, by)-6
     for i in range(6): w = 78-i*12; box((w, w, 11), (bx, by, bz+5+i*10.5), st, bevel=.8)
