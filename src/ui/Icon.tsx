@@ -65,6 +65,7 @@ const PATHS = {
   speaker: { d: 'M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11', stroke: true },
   speakerOff: { d: 'M4 9h4l5-4v14l-5-4H4zM16 9.5l5 5M21 9.5l-5 5', stroke: true },
   columns: { d: 'M4 5h4v14H4zM10 5h4v14h-4zM16 5h4v14h-4z', stroke: true },
+  repeat: { d: 'M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3', stroke: true },
   retry: { d: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4', stroke: true },
   logout: { d: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', stroke: true },
   email: { d: 'M4 6h16v12H4zM4 7l8 6 8-6', stroke: true },

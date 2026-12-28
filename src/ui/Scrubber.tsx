@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue } from 'react-native-reanimated'
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { formatTime, seekTime } from '../lib/practice'
 import type { Clock } from './Highway'
 import type { Hold } from '../instruments/common/useSongNow'
 import { colors } from './theme'
+import { usePlayhead } from './usePlayhead'
 import { useT } from '../lib/usePrefs'
 import type { AB } from '../practice/loop'
 
 interface Props {
   clock: Clock
   hold?: Hold
-  /** Partie jouable : début et fin (fin de l'aperçu ou de la section). */
+  /** Partie jouable : le passage en boucle, ou jusqu'à la fin de l'aperçu. */
   start: number
   end: number
   /** Fin affichée de la barre : la durée complète du morceau quand on n'a que l'aperçu. */
   total: number
-  /** Boucle A-B en cours : la barre garde tout le morceau et montre les deux points. */
+  /** Passage en boucle : la barre montre ses deux points. */
   ab?: AB | null
   onSeek: (t: number) => void
 }
@@ -28,42 +29,24 @@ const THUMB = 16
 /** Barre de progression du morceau, déplaçable ; la position avance sur le fil de l'interface. */
 export function Scrubber({ clock, hold, start, end, total, ab, onSeek }: Props) {
   const { t } = useT()
-  const origin = ab ? 0 : start
   const width = useSharedValue(0)
-  const wall = useSharedValue(clock.wallMs)
-  const song = useSharedValue(clock.song)
-  const rate = useSharedValue(clock.rate)
-  const pos = useSharedValue(clock.song)
+  const { pos, dragging, drop } = usePlayhead(clock, hold, start, end)
   const shown = useSharedValue(Math.floor(clock.song))
-  const dragging = useSharedValue(false)
-  const bounds = useSharedValue([start, end, total, origin])
+  const bounds = useSharedValue([start, end, total])
   const [second, setSecond] = useState(Math.floor(clock.song))
 
-  useEffect(() => {
-    wall.value = clock.wallMs
-    song.value = clock.song
-    rate.value = clock.rate
-  }, [clock, wall, song, rate])
-  useEffect(() => { bounds.value = [start, end, total, origin] }, [start, end, total, origin, bounds])
+  useEffect(() => { bounds.value = [start, end, total] }, [start, end, total, bounds])
 
-  useFrameCallback(() => {
-    'worklet'
-    if (!dragging.value) {
-      const [s, e] = bounds.value
-      const at = hold && hold.value >= 0 ? hold.value : song.value + ((Date.now() - wall.value) / 1000) * rate.value
-      pos.value = Math.min(e, Math.max(s, at))
-    }
-    const sec = Math.floor(pos.value)
-    if (sec !== shown.value) {
-      shown.value = sec
-      scheduleOnRN(setSecond, sec)
-    }
+  useAnimatedReaction(() => Math.floor(pos.value), sec => {
+    if (sec === shown.value) return
+    shown.value = sec
+    scheduleOnRN(setSecond, sec)
   })
 
   const fromX = (x: number) => {
     'worklet'
-    const [s, e, t, o] = bounds.value
-    return seekTime(width.value > 0 ? x / width.value : 0, s, e, t, o)
+    const [s, e, t] = bounds.value
+    return seekTime(width.value > 0 ? x / width.value : 0, s, e, t)
   }
 
   const pan = usePanGesture({
@@ -81,25 +64,22 @@ export function Scrubber({ clock, hold, start, end, total, ab, onSeek }: Props) 
     onFinalize: () => {
       'worklet'
       if (!dragging.value) return
-      dragging.value = false
-      song.value = pos.value
-      wall.value = Date.now()
+      drop()
       scheduleOnRN(onSeek, pos.value)
     },
   })
 
-  const span = Math.max(total - origin, 0.001)
-  const playable = ab ? 1 : Math.min(1, (end - start) / span)
+  const span = Math.max(total, 0.001)
+  const playable = ab ? 1 : Math.min(1, end / span)
   const pctOf = (t: number) => `${(Math.min(total, t) / span) * 100}%` as const
 
   const fill = useAnimatedStyle(() => {
-    const [s, , t, o] = bounds.value
-    const scale = width.value / Math.max(t - o, 0.001)
-    return { left: (s - o) * scale, width: Math.max(0, pos.value - s) * scale }
+    const [s, , t] = bounds.value
+    const scale = width.value / Math.max(t, 0.001)
+    return { left: s * scale, width: Math.max(0, pos.value - s) * scale }
   })
   const thumb = useAnimatedStyle(() => {
-    const [, , t, o] = bounds.value
-    const x = (Math.max(0, pos.value - o) / Math.max(t - o, 0.001)) * width.value
+    const x = (pos.value / Math.max(bounds.value[2], 0.001)) * width.value
     return { transform: [{ translateX: x - THUMB / 2 }, { scale: dragging.value ? 1.35 : 1 }] }
   })
 
@@ -115,11 +95,11 @@ export function Scrubber({ clock, hold, start, end, total, ab, onSeek }: Props) 
           onAccessibilityAction={e => step(e.nativeEvent.actionName === 'increment' ? 5 : -5)}>
           <View style={styles.track}>
             {playable < 1 && <View style={[styles.locked, { left: `${playable * 100}%` }]} />}
-            {ab?.b != null && <View style={[styles.band, { left: pctOf(ab.a), width: pctOf(ab.b - ab.a) }]} />}
+            {ab && <View style={[styles.band, { left: pctOf(ab.a), width: pctOf(ab.b - ab.a) }]} />}
             <Animated.View style={[styles.fill, fill]} />
           </View>
           {ab && <View style={[styles.mark, { left: pctOf(ab.a) }]}><Text style={[styles.markText, styles.markA]}>A</Text></View>}
-          {ab?.b != null && <View style={[styles.mark, { left: pctOf(ab.b) }]}><Text style={[styles.markText, styles.markB]}>B</Text></View>}
+          {ab && <View style={[styles.mark, { left: pctOf(ab.b) }]}><Text style={[styles.markText, styles.markB]}>B</Text></View>}
           <Animated.View style={[styles.thumb, thumb]} />
         </View>
       </GestureDetector>

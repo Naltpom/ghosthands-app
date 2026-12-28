@@ -4,7 +4,7 @@ import { countInFor } from '../../lib/countin'
 import { lockDefault } from '../../lib/orientation'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, AppState, BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler'
 import { useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -28,6 +28,7 @@ import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
 import { Highway, type Clock } from '../../ui/Highway'
 import { Icon } from '../../ui/Icon'
+import { IconTabs } from '../../ui/IconTabs'
 import { Scrubber } from '../../ui/Scrubber'
 import { SongBackdrop } from '../../ui/SongBackdrop'
 import { SwitchRow } from '../../ui/SwitchRow'
@@ -42,8 +43,9 @@ import { recordMiss } from '../../progress/misses'
 import { barAt } from '../../progress/passages'
 import { useMeter } from '../../progress/useMeter'
 import { useWaitMode } from '../../hear/useWaitMode'
-import { LoopBar } from '../../practice/LoopBar'
-import { nextTempo, setPoint, type AB, type Span } from '../../practice/loop'
+import { density, nextTempo, passage, snapPoints, type AB, type Span } from '../../practice/loop'
+import { LoopStatus } from '../../practice/LoopStatus'
+import { PassageBar } from '../../practice/PassageBar'
 import { gameSong } from '../../game/api'
 import { DecorPicker } from '../../game/slide/DecorPicker'
 import { randomDecor, rideDecor, type Decor } from '../../game/slide/decors'
@@ -54,6 +56,9 @@ import { Ensemble } from '../../orchestra/ensemble'
 import { RideStage } from '../../ride/RideStage'
 import { useRideArt } from '../../ride/useRideArt'
 import { TrackPills } from '../../orchestra/TrackPills'
+
+const LEVELS = 48
+type Tab = 'loop' | 'speed' | 'part' | 'sound' | 'view'
 
 export default function Play() {
   const { id, section, source } = useLocalSearchParams<{ id: string; section?: string; source?: SongSource }>()
@@ -79,8 +84,8 @@ export default function Play() {
   const [waitOn, setWaitOn] = useState(false)
   const [metronome, setMetronome] = useState(true)
   const [sound, setSound] = useState<string | null>(null)
-  const [sectionIdx, setSectionIdx] = useState<number | null>(section !== undefined && playAll ? Number(section) : null)
   const [ab, setAb] = useState<AB | null>(null)
+  const [tab, setTab] = useState<Tab>('loop')
   const [autoTempo, setAutoTempo] = useState(false)
   const stops = useRef(0)
   const take = useTake(`${source ?? 'sheet'}-${id}`, playAll, playAll ? null : FREE_TAKE_SECONDS)
@@ -113,6 +118,8 @@ export default function Play() {
       const first = Math.max(0, all.findIndex(s => mine.includes(s.instrument)))
       setSheets(all)
       setTrackIdx(first)
+      const asked = section !== undefined && playAll ? sectionsOf(all[first])[Number(section)] : undefined
+      if (asked) setAb(passage(asked.start, asked.end, all[first].duration))
       track('play_start', { song: playSong(id, source), detail: all[first].instrument })
       setSound(all[first].sound ?? null)
       setPct(clampPct(prefs.tempo))
@@ -141,10 +148,11 @@ export default function Play() {
   const barLength = beatsPerBar(data?.time_signature)
   const base = data ? baseBpm(data) : 120
   const duration = data?.duration ?? 0
-  const spanOf = useCallback((loop: AB | null, idx: number | null): Span => loop?.b != null ? { start: loop.a, end: loop.b, loop: true }
-    : idx !== null && sections[idx] ? { start: sections[idx].start, end: sections[idx].end, loop: true }
-    : { start: 0, end: duration, loop: false }, [sections, duration])
-  const range = useMemo(() => spanOf(ab, sectionIdx), [spanOf, ab, sectionIdx])
+  const spanOf = useCallback((loop: AB | null): Span => (loop ? { start: loop.a, end: loop.b, loop: true }
+    : { start: 0, end: duration, loop: false }), [duration])
+  const range = useMemo(() => spanOf(ab), [spanOf, ab])
+  const points = useMemo(() => snapPoints(beats, barLength, sections, duration), [beats, barLength, sections, duration])
+  const levels = useMemo(() => density((pitched ? notes : hits).map(n => n.t), duration, LEVELS), [pitched, notes, hits, duration])
   const looping = range.loop
   const canLoop = playAll || !!data?.free_today
   const gameable = !!data?.full && (!source || source === 'community')
@@ -247,19 +255,15 @@ export default function Play() {
     return () => clearInterval(watch)
   }, [playing, meter, looping, range.end])
 
-  const setLoop = (next: AB | null) => {
-    const at = player.current?.songTime() ?? 0
-    const idx = next?.b != null ? null : sectionIdx
-    setSectionIdx(idx)
+  /** Change le passage et le joue à partir de `from` ; sans `from`, la lecture en cours continue où elle est. Cette écoute
+   * n'est pas enregistrée : elle remplacerait la dernière prise gardée. */
+  const setLoop = (next: AB | null, from?: number): boolean => {
+    if (next && !canLoop) { router.push('/pro?why=practice'); return false }
     setAb(next)
-    if (!ready) return
-    if (next?.b != null) void start(next.a, pct, false, spanOf(next, null))
-    else if (!next && playing) void start(at, pct, false, spanOf(null, idx))
-  }
-  const markPoint = (point: 'a' | 'b') => {
-    if (!canLoop) { router.push('/pro?why=practice'); return }
-    const next = setPoint(ab, point, player.current?.songTime() ?? 0)
-    if (next !== ab) setLoop(next)
+    if (!ready || (!playing && from === undefined)) return true
+    take.stopListening()
+    void start(from ?? player.current?.songTime() ?? 0, pct, false, spanOf(next), false)
+    return true
   }
 
   const listenTake = async () => {
@@ -288,16 +292,6 @@ export default function Play() {
     resume.current = null
     if (at !== null) void start(at)
   }, [trackIdx])
-
-  const pickSection = (i: number | null) => {
-    if (i !== null && !canLoop) { router.push('/pro?why=practice'); return }
-    stop()
-    setAb(null)
-    setSectionIdx(i)
-    const from = i === null ? 0 : sections[i].start
-    player.current?.seek(from)
-    setClock({ wallMs: Date.now(), song: from, rate: 0 })
-  }
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', s => { if (s !== 'active' && playingRef.current) stop() })
@@ -411,11 +405,11 @@ export default function Play() {
   const current = modes.find(m => m.id === mode)
   const modeLabel = current ? t(current.label, current.params) : t('mode.all')
   const summary = [
-    ab?.b != null ? t('loop.on', { a: formatTime(ab.a), b: formatTime(ab.b) }) : sectionIdx === null ? t('play.wholeSong') : t('play.loop', { name: sections[sectionIdx].name }),
+    ab ? t('loop.on', { a: formatTime(ab.a), b: formatTime(ab.b) }) : t('play.wholeSong'),
     `${pct}%`,
     mode === 'all' ? null : modeLabel,
   ].filter(Boolean).join(' · ')
-  const total = ab || sectionIdx === null ? data.full_duration ?? data.duration : range.end
+  const total = data.full_duration ?? data.duration
 
   const lanes = laneAlpha(prefs.backdrop)
   const stageView = (
@@ -460,7 +454,7 @@ export default function Play() {
     </Pressable>
   )
   const scrubber = <Scrubber clock={clock} hold={hold} start={range.start} end={range.end} total={total} ab={ab} onSeek={seekTo} />
-  const loopBar = <LoopBar ab={ab} onSet={markPoint} onClear={() => setLoop(null)} />
+  const loopStatus = ab && <LoopStatus ab={ab} onClear={() => setLoop(null)} />
   const fullButton = (
     <Pressable accessibilityRole="button" accessibilityLabel={t(full ? 'play.exitFullScreen' : 'play.fullScreen')} onPress={toggleFull}
       hitSlop={8} style={({ pressed }) => [styles.round44, pressed && styles.pressed]}>
@@ -519,7 +513,7 @@ export default function Play() {
             {top}
             <View style={{ flex: 1 }} />
             {preview}
-            {ab && loopBar}
+            {loopStatus}
             <View style={styles.bar}>
               {playButton}
               {fullButton}
@@ -532,80 +526,77 @@ export default function Play() {
           {top}
           {stageView}
           {preview}
-          {ab && loopBar}
+          {loopStatus}
           <View style={styles.bar}>
             {playButton}
             {scrubber}
           </View>
         </SafeAreaView>
       )}
-      <Sheet title={t('play.settings')} summary={summary} bodyStyle={landscape && styles.sheetWide}>
-        <View style={[styles.group, landscape && styles.half]}>
-          <Text style={styles.label}>{t('view.label')}</Text>
-          <ViewPicker instrument={key} />
-          {styleOf(prefs, key) === RIDE && <DecorPicker current={decor} onPick={setPickedDecor} />}
-        </View>
-        <View style={[styles.group, landscape && styles.half]}>
-          <Text style={styles.label}>{t('play.section')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-            <Button label={t('play.wholeSong')} kind={sectionIdx === null && ab?.b == null ? 'chipOn' : 'chip'} onPress={() => pickSection(null)} />
-            {sections.length > 1 && sections.map((s, i) => (
-              <Button key={`${s.start}-${i}`} label={s.name} kind={sectionIdx === i && ab?.b == null ? 'chipOn' : 'chip'} onPress={() => pickSection(i)} />
-            ))}
-          </ScrollView>
-        </View>
-        <View style={[styles.group, landscape && styles.half]}>
-          <Text style={styles.label}>{t('loop.title')}</Text>
-          {loopBar}
-        </View>
-        {modes.length > 1 && (
-          <View style={[styles.group, landscape && styles.half]}>
-            <Text style={styles.label}>{t('play.youPlay')}</Text>
-            <View style={styles.wrap}>
-              {modes.map(m => <Button key={m.id} label={t(m.label, m.params)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
-            </View>
-          </View>
+      <Sheet title={t('play.settings')} summary={summary} bodyStyle={!landscape && styles.settings}>
+        <IconTabs current={tab} onPick={setTab} tabs={[
+          { id: 'loop', icon: 'repeat', label: t('tab.loop') },
+          { id: 'speed', icon: 'timer', label: t('tab.speed') },
+          { id: 'part', icon: 'hand', label: t('tab.part') },
+          { id: 'sound', icon: 'speaker', label: t('tab.sound') },
+          { id: 'view', icon: 'image', label: t('tab.view') },
+        ]} />
+        {tab === 'loop' && (
+          <PassageBar clock={clock} hold={hold} ab={ab} end={duration} points={points} levels={levels} sections={sections} play={playButton}
+            onSeek={seekTo} onChange={setLoop} />
         )}
-        <View style={[styles.group, landscape && styles.half]}>
-          <Text style={styles.label}>{t('sound.label')}</Text>
-          <View style={styles.wrap}>
-            {SOUNDS[key].map(s => (
-              <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(key, sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
-            ))}
-          </View>
-        </View>
-        <View style={[styles.group, landscape && styles.half]}>
-          <View style={styles.between}>
-            <Text style={styles.label}>{t('play.tempo')}</Text>
-            <Text style={styles.bpm}>{bpmAt(base, shownPct)} BPM <Text style={styles.sub}>{shownPct}%</Text></Text>
-          </View>
-          <View style={styles.row}>
-            <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => changePct(pct - PCT_STEP)} />
-            <TempoBar pct={pct} onChange={changePct} onPreview={setDraftPct} />
-            <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => changePct(pct + PCT_STEP)} />
-          </View>
-        </View>
-        <View style={[styles.toggles, landscape && styles.half]}>
-          <SwitchRow label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine}
-            onChange={on => (on && !playAll ? router.push('/pro?why=practice') : setMuteMine(on))} />
-          <View style={styles.divider} />
-          <SwitchRow label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn}
-            onChange={on => { if (on) take.setArmed(false); setWaitOn(on) }} />
-          <View style={styles.divider} />
-          <SwitchRow label={t('play.metronome')} value={metronome} onChange={setMetronome} />
-          <View style={styles.divider} />
-          <SwitchRow label={t('play.autoTempo')} hint={t('play.autoTempoHint')} value={autoTempo && canLoop}
-            onChange={on => (on && !canLoop ? router.push('/pro?why=practice') : setAutoTempo(on))} />
-          {!!user && (
-            <>
-              <View style={styles.divider} />
-              <SwitchRow label={t(take.recording ? 'take.recording' : 'take.record')}
-                hint={t(take.denied ? 'audio.micDenied' : playAll ? 'take.hint' : 'take.hintFree', { s: FREE_TAKE_SECONDS })}
-                value={take.armed} onChange={on => { if (on) setWaitOn(false); take.setArmed(on) }} />
-              {!!take.take && <Button label={t('take.listen')} kind="chip" onPress={() => void listenTake()} />}
-            </>
-          )}
-        </View>
+        {tab === 'speed' && (
+          <>
+            <Text style={styles.bpm}>{bpmAt(base, shownPct)} BPM <Text style={styles.pct}>{shownPct}%</Text></Text>
+            <View style={styles.row}>
+              <Button label="−" kind="chip" accessibilityLabel={t('play.slower')} style={styles.round} onPress={() => changePct(pct - PCT_STEP)} />
+              <TempoBar pct={pct} onChange={changePct} onPreview={setDraftPct} />
+              <Button label="+" kind="chip" accessibilityLabel={t('play.faster')} style={styles.round} onPress={() => changePct(pct + PCT_STEP)} />
+            </View>
+            <SwitchRow label={t('play.autoTempo')} hint={t('play.autoTempoHint')} value={autoTempo && canLoop}
+              onChange={on => (on && !canLoop ? router.push('/pro?why=practice') : setAutoTempo(on))} />
+          </>
+        )}
+        {tab === 'part' && (
+          <>
+            {modes.length > 1 && (
+              <View style={styles.group}>
+                <Text style={styles.label}>{t('play.youPlay')}</Text>
+                <View style={styles.wrap}>
+                  {modes.map(m => <Button key={m.id} label={t(m.label, m.params)} kind={mode === m.id ? 'chipOn' : 'chip'} onPress={() => setMode(m.id)} />)}
+                </View>
+              </View>
+            )}
+            <View>
+              <SwitchRow label={t('play.muteMine')} hint={t('play.muteMineHint')} value={muteMine}
+                onChange={on => (on && !playAll ? router.push('/pro?why=practice') : setMuteMine(on))} />
+              <SwitchRow label={t('wait.title')} hint={t(wait.status === 'denied' ? 'wait.denied' : wait.status === 'failed' ? 'wait.failed' : 'wait.hint')} value={waitOn}
+                onChange={on => { if (on) take.setArmed(false); setWaitOn(on) }} />
+              {!!user && (
+                <SwitchRow label={t(take.recording ? 'take.recording' : 'take.record')}
+                  hint={t(take.denied ? 'audio.micDenied' : playAll ? 'take.hint' : 'take.hintFree', { s: FREE_TAKE_SECONDS })}
+                  value={take.armed} onChange={on => { if (on) setWaitOn(false); take.setArmed(on) }} />
+              )}
+              {!!user && !!take.take && <Button label={t('take.listen')} kind="chip" onPress={() => void listenTake()} />}
+            </View>
+          </>
+        )}
+        {tab === 'sound' && (
+          <>
+            <View style={styles.wrap}>
+              {SOUNDS[key].map(s => (
+                <Button key={s} label={t(`sound.${s}` as Key)} kind={soundOf(key, sound) === s ? 'chipOn' : 'chip'} onPress={() => pickSound(s)} />
+              ))}
+            </View>
+            <SwitchRow label={t('play.metronome')} value={metronome} onChange={setMetronome} />
+          </>
+        )}
+        {tab === 'view' && (
+          <>
+            <ViewPicker instrument={key} />
+            {styleOf(prefs, key) === RIDE && <DecorPicker current={decor} onPick={setPickedDecor} />}
+          </>
+        )}
       </Sheet>
       {gameable && <PlayItSheet song={gameSong(id, source, trackIdx)} open={endOpen} onClose={() => setEndOpen(false)} />}
     </View>
@@ -638,16 +629,14 @@ const styles = StyleSheet.create({
   fullTop: { position: 'absolute' },
   fullBar: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 12, paddingVertical: 8,
     borderRadius: 20, backgroundColor: 'rgba(13, 18, 32, 0.82)' },
-  sheetWide: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 16 },
-  half: { width: '47%' },
+  /** Même hauteur pour tous les onglets : la barre ne bouge pas sous le doigt. */
+  settings: { minHeight: 430 },
   play: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   group: { gap: 10 },
   label: { color: colors.mute, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  bpm: { color: colors.strong, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  bpm: { color: colors.strong, fontSize: 32, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  pct: { color: colors.mute, fontSize: 16 },
   round: { width: 44, paddingHorizontal: 0 },
-  toggles: { backgroundColor: colors.bg, borderRadius: 16, paddingHorizontal: 14 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
 })
