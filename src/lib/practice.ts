@@ -166,10 +166,10 @@ export function bpmAt(base: number, pct: number): number {
   return Math.round((base * pct) / 100)
 }
 
-/** Instant visé sur une barre qui va de `start` à `total`, borné à la partie jouable `start`–`end`. */
-export function seekTime(fraction: number, start: number, end: number, total: number): number {
+/** Instant visé sur une barre qui va de `origin` à `total`, borné à la partie jouable `start`–`end`. */
+export function seekTime(fraction: number, start: number, end: number, total: number, origin = start): number {
   'worklet'
-  const t = start + Math.min(1, Math.max(0, fraction)) * (total - start)
+  const t = origin + Math.min(1, Math.max(0, fraction)) * (total - origin)
   return Math.min(end, Math.max(start, t))
 }
 

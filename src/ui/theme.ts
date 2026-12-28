@@ -15,6 +15,7 @@ export const colors = {
   danger: '#FCA5A5',
   streak: '#FBBF24',
   frozen: '#38BDF8',
+  loop: '#FBBF24',
   scrim: 'rgba(2, 6, 12, 0.65)',
 }
 
