@@ -3,6 +3,7 @@ import type { Level } from './model'
 
 /** Couleur et icône de chaque mode, communes au choix du mode, à la partie, à la fin et au classement. */
 export const MODE: Record<Level, { color: string; icon: IconName }> = {
+  slide: { color: '#5EEAD4', icon: 'slide' },
   easy: { color: '#6EE7B7', icon: 'star' },
   normal: { color: '#7DD3FC', icon: 'note' },
   hard: { color: '#A78BFA', icon: 'bolt' },

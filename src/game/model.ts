@@ -7,23 +7,28 @@ export interface GameEvent { t: number; pitch: number; velocity: number; d: numb
 /** Tuile à toucher : un groupe de notes attaquées ensemble, posé sur un des couloirs ; `d` > 0 : note à tenir. */
 export interface Tap { t: number; lane: number; d: number; notes: GameEvent[] }
 
-export type Level = 'easy' | 'normal' | 'hard' | 'deathmatch' | 'speedrun'
-export const LEVELS: Level[] = ['easy', 'normal', 'hard', 'deathmatch', 'speedrun']
+export type Level = 'slide' | 'easy' | 'normal' | 'hard' | 'deathmatch' | 'speedrun'
+export const LEVELS: Level[] = ['slide', 'easy', 'normal', 'hard', 'deathmatch', 'speedrun']
 export const LANE_COUNT = 4
 
 /**
  * Règles d'un mode. `gap` : écart minimal entre deux tuiles (secondes du morceau), ce qui tombe plus près est joué par
  * l'app ; `chords` : deux tuiles à la fois ; `overlap` : des tuiles pendant une note tenue ; `suddenDeath` : une erreur
- * termine la partie.
+ * termine la partie ; `lanes` : nombre de couloirs ; `chordGap` : écart minimal entre deux accords.
  */
-export interface LevelRule { gap: number; holds: boolean; chords: boolean; overlap: boolean; suddenDeath: boolean }
+export interface LevelRule {
+  gap: number; holds: boolean; chords: boolean; overlap: boolean; suddenDeath: boolean; lanes?: number; chordGap?: number
+}
 export const RULES: Record<Level, LevelRule> = {
+  slide: { gap: 0.3, holds: true, chords: true, overlap: true, suddenDeath: false, lanes: 2, chordGap: 1.6 },
   easy: { gap: 0.42, holds: true, chords: false, overlap: false, suddenDeath: false },
   normal: { gap: 0.24, holds: true, chords: false, overlap: false, suddenDeath: false },
   hard: { gap: 0.16, holds: true, chords: true, overlap: true, suddenDeath: false },
   deathmatch: { gap: 0.16, holds: true, chords: true, overlap: true, suddenDeath: true },
   speedrun: { gap: 0, holds: false, chords: false, overlap: false, suddenDeath: false },
 }
+
+export const lanesOf = (level: Level): number => RULES[level].lanes ?? LANE_COUNT
 
 /** Durée à partir de laquelle une note devient une tuile à tenir. */
 export const HOLD_MIN = 0.6
@@ -73,16 +78,28 @@ export function buildTaps(events: GameEvent[], level: Level): Tap[] {
   let prevTop = -1
   let holdEnd = -1
   let holdLane = -1
+  let lastChord = -Infinity
+  let same = 0
+  const lanes = lanesOf(level)
+  const half = (l: number) => Math.floor(l / (lanes / 2))
+  /** Même place dans l'autre moitié de l'écran. */
+  const other = (l: number) => (l + lanes / 2) % lanes
   list.forEach((g, i) => {
     const head = heaviest(g)
-    if (head.lane !== undefined) lane = head.lane
-    else if (prevTop >= 0) lane = nextLane(lane, head.pitch - prevTop)
+    const from = lane
+    if (head.lane !== undefined) lane = head.lane % lanes
+    else if (prevTop >= 0) lane = lanes === 2 ? nextSide(lane, head.pitch - prevTop) : nextLane(lane, head.pitch - prevTop)
+    if (lanes === 2) {
+      same = lane === from ? same + 1 : 1
+      if (same > SAME_SIDE_MAX) { lane = other(lane); same = 1 }
+    }
     prevTop = head.pitch
     const t = g[0].t
     const during = t < holdEnd - 1e-6
     const at = during && half(lane) === half(holdLane) ? other(lane) : lane
     const others = g.filter(e => e !== head && e.pitch !== head.pitch)
-    const chord = rule.chords && !during && others.length > 0
+    const chord = rule.chords && !during && others.length > 0 && t - lastChord >= (rule.chordGap ?? 0)
+    if (chord) lastChord = t
     const next = list[i + 1]?.[0].t ?? Infinity
     const room = rule.overlap ? head.d : Math.min(head.d, next - t - 0.12)
     const d = rule.holds && !during && room >= HOLD_MIN ? room : 0
@@ -95,9 +112,9 @@ export function buildTaps(events: GameEvent[], level: Level): Tap[] {
   return taps
 }
 
-const half = (lane: number) => (lane < LANE_COUNT / 2 ? 0 : 1)
-/** Même place dans l'autre moitié de l'écran. */
-const other = (lane: number) => (lane < LANE_COUNT / 2 ? lane + LANE_COUNT / 2 : lane - LANE_COUNT / 2)
+/** Deux couloirs : la mélodie monte à droite, descend à gauche, et change de main plutôt que d'insister. */
+const SAME_SIDE_MAX = 2
+const nextSide = (lane: number, interval: number) => (interval > 0 ? 1 : interval < 0 ? 0 : lane)
 
 /** Pas d'un couloir à l'autre selon l'intervalle ; contre un bord, la tuile repart de l'autre côté. */
 export function nextLane(lane: number, interval: number): number {
@@ -284,13 +301,16 @@ export const lowerIsBetter = (level: Level): boolean => level === 'speedrun'
 /** Meilleurs scores gardés sur le téléphone, par morceau et mode (`<id>:<mode>`). */
 export type Bests = Record<string, { score: number; stars: number }>
 
+/** Fiche ou publication (et sa piste), puis le mode. */
+const BEST_KEY = new RegExp(`^(\\d+|post-\\d+(-\\d+)?):(${LEVELS.join('|')})$`)
+
 export function parseBests(raw: string | null): Bests {
   try {
     const v = JSON.parse(raw ?? '{}') as Record<string, unknown>
     const out: Bests = {}
     for (const [k, x] of Object.entries(v)) {
       const b = x as { score?: unknown; stars?: unknown }
-      if (/^(post-)?\d+:(easy|normal|hard|deathmatch|speedrun)$/.test(k) && Number.isInteger(b?.score) && Number.isInteger(b?.stars)) out[k] = { score: b.score as number, stars: b.stars as number }
+      if (BEST_KEY.test(k) && Number.isInteger(b?.score) && Number.isInteger(b?.stars)) out[k] = { score: b.score as number, stars: b.stars as number }
     }
     return out
   } catch {

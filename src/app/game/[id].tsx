@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -15,7 +15,13 @@ import { autoPart, gameEvents, scoreOf } from '../../game/events'
 import { GameStage } from '../../game/GameStage'
 import { BoardHints, BoardShort } from '../../game/Leaderboard'
 import { MODE } from '../../game/modes'
-import { buildTaps, GameScore, LANE_COUNT, LEVELS, multiplier, Speedrun, type Bests, type Grade, type Level, type Tap } from '../../game/model'
+import { buildCalls, callAt, type CallKey } from '../../game/slide/calls'
+import { DecorPicker } from '../../game/slide/DecorPicker'
+import { decorFor } from '../../game/slide/decors'
+import { SlideHud } from '../../game/slide/SlideHud'
+import { SlideStage } from '../../game/slide/SlideStage'
+import { useSlideArt } from '../../game/slide/useSlideArt'
+import { buildTaps, GameScore, LANE_COUNT, lanesOf, LEVELS, multiplier, Speedrun, type Bests, type Grade, type Level, type Tap } from '../../game/model'
 import type { Clock } from '../../instruments/common/useSongNow'
 import { NotePlayer } from '../../instruments/common/player'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
@@ -47,8 +53,10 @@ interface Hud { score: number; combo: number; grade: Grade | 'penalty' | null; s
 interface Result { level: Level; score: number; stars: number; accuracy: number; perfect: number; good: number; miss: number; bestCombo: number; mistakes: number; dead: boolean; newBest: boolean }
 interface Run { s: Speedrun; startMs: number | null }
 
-const SPAN: Record<Level, number> = { easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
+const SPAN: Record<Level, number> = { slide: 2.6, easy: 1.7, normal: 1.35, hard: 1.05, deathmatch: 1.05, speedrun: 5 }
 const TICK_MS = 40
+/** Glissade : un feu d'artifice toutes les tant de touches réussies d'affilée. */
+const CHEER_EVERY = 20
 /** L'affichage extrapole l'heure du morceau ; on le recale sur l'horloge audio quelques fois par seconde. */
 const RESYNC_TICKS = 6
 const GRADE_COLOR: Record<Grade | 'penalty', string> = {
@@ -99,6 +107,7 @@ export default function Game() {
   const presses = useSharedValue<number[]>(new Array(LANE_COUNT).fill(-99))
   const cursor = useSharedValue(0)
   const clock = useSharedValue<Clock>({ wallMs: Date.now(), song: 0, rate: 0 })
+  const cheer = useSharedValue(-99)
   const setClock = (c: Clock) => { clock.value = c }
   const pressAt = useRef<number[]>(new Array(LANE_COUNT).fill(-99))
   const press = (lane: number, at: number) => {
@@ -111,6 +120,10 @@ export default function Game() {
     marks.value = Array.from(m)
   }
   const speedrun = level === 'speedrun'
+  const sliding = level === 'slide'
+  const [decor, setDecor] = useState(() => decorFor(Number(id)))
+  const art = useSlideArt(sliding ? decor : null)
+  const [call, setCall] = useState<CallKey | null>(null)
 
   useEffect(() => {
     loadTracks(id, source === 'community' ? source : undefined, playAll, (a, b) => t('compose.barsRange', { a, b })).then(all => {
@@ -138,6 +151,7 @@ export default function Game() {
 
   const score = useMemo(() => (data ? scoreOf(data) : null), [data])
   const taps = useMemo(() => (score ? buildTaps(gameEvents(score), level) : []), [score, level])
+  const calls = useMemo(() => (sliding ? buildCalls(taps) : []), [taps, sliding])
   const shown = useMemo((): Tap[] => (speedrun ? taps.map((tap, i) => ({ ...tap, t: i })) : taps), [taps, speedrun])
   useEffect(() => { resetMarks(new Uint8Array(taps.length)) }, [taps])
   const end = data ? Math.min(data.duration, taps.reduce((m, tap) => Math.max(m, tap.t + tap.d), 0) + 1.5) : 0
@@ -236,6 +250,8 @@ export default function Game() {
     setResult(null)
     setHud({ score: 0, combo: 0, grade: null, seq: 0 })
     setProgress(0)
+    setCall(null)
+    cheer.value = -99
     if (speedrun) {
       const s = new Speedrun(taps)
       run.current = { s, startMs: null }
@@ -316,19 +332,21 @@ export default function Game() {
       const now = tileTime(p.songTime(), latency.current)
       if (++ticks % RESYNC_TICKS === 0) setClock(clockOf(p))
       setProgress(Math.round(Math.min(1, now / end) * 100) / 100)
+      setCall(callAt(calls, now))
       const out = g.expire(now)
       if (out.length) show(g.marks, { score: g.score, combo: g.combo }, out[out.length - 1].grade)
       if (g.dead || now >= end || !p.playing) void finish()
     }, TICK_MS)
     return () => clearInterval(timer)
-  }, [phase, end, finish])
+  }, [phase, end, finish, calls])
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', s => { if (s !== 'active') pause() })
     return () => sub.remove()
   }, [pause])
 
-  const laneAt = (x: number) => Math.min(LANE_COUNT - 1, Math.max(0, Math.floor((x / stage.w) * LANE_COUNT)))
+  const laneCount = lanesOf(level)
+  const laneAt = (x: number) => Math.min(laneCount - 1, Math.max(0, Math.floor((x / stage.w) * laneCount)))
 
   const touchSpeedrun = (r: Run, lane: number) => {
     r.startMs ??= Date.now()
@@ -358,6 +376,7 @@ export default function Game() {
       press(lane, now)
       const j = g.touch(lane, now)
       if (j) sound(taps[j.index], j.grade === 'perfect')
+      if (j && g.combo % CHEER_EVERY === 0) cheer.value = now
       show(g.marks, { score: g.score, combo: g.combo }, j?.grade ?? null)
       if (g.dead) void finish()
     }
@@ -380,6 +399,7 @@ export default function Game() {
   if (error) return <SafeAreaView style={styles.screen}><BackButton /><Text style={styles.sub}>{t('common.songError')}</Text></SafeAreaView>
   if (!data) return <SafeAreaView style={styles.screen}><BackButton /><ActivityIndicator color={colors.accent} /></SafeAreaView>
 
+  const playable = ready && taps.length > 0 && (!sliding || !!art)
   const mode = MODE[level]
   const modeName = t(`game.level.${level}`)
   const note = locked ? t(level !== 'hard' || !whole ? 'game.locked' : user ? 'game.trialUsed' : 'game.trialSignIn')
@@ -409,7 +429,7 @@ export default function Game() {
           <Text style={styles.meta}>
             {[data.composer, isInstrument(data.instrument) ? t(INSTRUMENTS[data.instrument].label) : null, formatTime(data.full_duration ?? data.duration)].filter(Boolean).join(' · ')}
           </Text>
-          {help && <Text style={styles.help}>{t('game.intro')}</Text>}
+          {help && <Text style={styles.help}>{t(sliding ? 'slide.help' : 'game.intro')}</Text>}
         </View>
         {sheets && sheets.length > 1 && (
           <TrackPills instruments={sheets.map(s => s.instrument)} current={trackIdx} onPick={setTrackIdx} />
@@ -420,23 +440,26 @@ export default function Game() {
             const m = MODE[l]
             const best = bests[`${bestKey}:${l}`]
             return (
-              <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setLevel(l)}
-                style={({ pressed }) => [styles.mode, on && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
-                <View style={[styles.modeIcon, { backgroundColor: `${m.color}${on ? '33' : '1A'}` }]}>
-                  <Icon name={m.icon} size={20} color={m.color} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={styles.modeName}>
-                    <Text style={styles.modeTitle}>{t(`game.level.${l}`)}</Text>
-                    {closed(l) && <Icon name="lock" size={14} color={colors.pro} />}
+              <Fragment key={l}>
+                <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setLevel(l)}
+                  style={({ pressed }) => [styles.mode, on && { backgroundColor: colors.raised, borderColor: m.color }, pressed && { opacity: 0.8 }]}>
+                  <View style={[styles.modeIcon, { backgroundColor: `${m.color}${on ? '33' : '1A'}` }]}>
+                    <Icon name={m.icon} size={20} color={m.color} />
                   </View>
-                  <Text style={styles.modeAbout}>{t(`game.about.${l}`)}</Text>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={styles.small}>{t('game.bestShort')}</Text>
-                  <Text style={styles.modeBest}>{best ? formatScore(l, best.score) : '—'}</Text>
-                </View>
-              </Pressable>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={styles.modeName}>
+                      <Text style={styles.modeTitle}>{t(`game.level.${l}`)}</Text>
+                      {closed(l) && <Icon name="lock" size={14} color={colors.pro} />}
+                    </View>
+                    <Text style={styles.modeAbout}>{t(`game.about.${l}`)}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.small}>{t('game.bestShort')}</Text>
+                    <Text style={styles.modeBest}>{best ? formatScore(l, best.score) : '—'}</Text>
+                  </View>
+                </Pressable>
+                {on && sliding && <DecorPicker current={decor} onPick={setDecor} />}
+              </Fragment>
             )
           })}
         </View>
@@ -471,8 +494,8 @@ export default function Game() {
         </View>
         <BoardHints board={board} signedIn={!!user} full={data.full} />
       </ScrollView>
-      <Pressable accessibilityRole="button" onPress={() => void start()} disabled={!ready || !taps.length}
-        style={({ pressed }) => [styles.primary, (!ready || !taps.length) && { opacity: 0.4 }, pressed && { opacity: 0.8 }]}>
+      <Pressable accessibilityRole="button" onPress={() => void start()} disabled={!playable}
+        style={({ pressed }) => [styles.primary, !playable && { opacity: 0.4 }, pressed && { opacity: 0.8 }]}>
         <Icon name={locked ? 'lock' : 'play'} size={18} color={colors.bg} />
         <Text style={styles.primaryText}>{locked ? t('game.unlock') : t('game.play', { mode: modeName })}</Text>
       </Pressable>
@@ -579,66 +602,85 @@ export default function Game() {
 
   const mult = multiplier(hud.combo)
   const lanes = laneAlpha(prefs.backdrop)
+  const hudView = (
+    <View style={styles.hud} pointerEvents="box-none">
+      <View style={styles.top}>
+        {speedrun ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('game.close')} onPress={() => enter('menu')} hitSlop={8} style={styles.round}>
+            <Icon name="close" size={18} />
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('game.pause')} onPress={pause} hitSlop={8} style={styles.round}>
+            <Icon name="pause" size={18} />
+          </Pressable>
+        )}
+        <Text style={[styles.hudScore, sliding && styles.onDecor]} accessibilityLabel={t(speedrun ? 'game.time' : 'game.score')}>
+          {speedrun ? formatScore(level, elapsed) : hud.score.toLocaleString()}
+        </Text>
+        <View style={[styles.round, !sliding && { backgroundColor: `${mode.color}22` }]} accessible
+          accessibilityLabel={speedrun ? t('game.progress') : t('game.multiplier', { n: mult })}>
+          <Text style={[styles.mult, { color: mode.color }]}>{speedrun ? taps.length - Math.round(progress * taps.length) : `×${mult}`}</Text>
+        </View>
+      </View>
+      <View style={[styles.track, sliding && { backgroundColor: 'rgba(10, 12, 40, 0.45)' }]} accessibilityRole="progressbar" accessibilityLabel={t('game.progress')}
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
+        <View style={{ width: `${progress * 100}%`, height: 4, borderRadius: 2, backgroundColor: mode.color }} />
+      </View>
+      <View style={styles.trackLabels}>
+        <Text style={[styles.small, sliding && styles.onDecor]}>{speedrun ? `${Math.round(progress * taps.length)}/${taps.length}` : formatTime(progress * end)}</Text>
+        <Text style={[styles.small, sliding && styles.onDecor]}>{modeName}</Text>
+        <Text style={[styles.small, sliding && styles.onDecor]}>{speedrun ? '' : formatTime(end)}</Text>
+      </View>
+    </View>
+  )
+  const stageView = (
+    <View style={sliding ? StyleSheet.absoluteFill : [styles.stage, lanes < 1 && { backgroundColor: 'transparent' }]} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
+      onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {stage.w > 0 && sliding && art && (
+        <SlideStage taps={taps} marks={marks} presses={presses} clock={clock} cheer={cheer} width={stage.w} height={stage.h} art={art} />
+      )}
+      {stage.w > 0 && !sliding && (
+        <GameStage taps={shown} marks={marks} presses={presses} clock={clock} at={speedrun ? cursor : undefined} span={SPAN[level]}
+          width={stage.w} height={stage.h} alpha={lanes} />
+      )}
+      {phase === 'play' && !sliding && (
+        <View style={[styles.feedback, { top: stage.h * HIT_SHARE * 0.22 }]} pointerEvents="none">
+          {hud.grade && <Text key={hud.seq} style={[styles.grade, { color: GRADE_COLOR[hud.grade] }]}>{t(`game.${hud.grade}`)}</Text>}
+          {hud.combo >= 5 && <Text style={styles.combo}>{t('game.combo', { n: hud.combo })}</Text>}
+        </View>
+      )}
+      {phase === 'paused' && (
+        <View style={styles.paused}>
+          <Text style={styles.h1}>{t('game.pause')}</Text>
+          <Pressable accessibilityRole="button" onPress={resume} style={({ pressed }) => [styles.primary, { alignSelf: 'stretch' }, pressed && { opacity: 0.8 }]}>
+            <Icon name="play" size={18} color={colors.bg} />
+            <Text style={styles.primaryText}>{t('game.resume')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={again} style={({ pressed }) => [styles.secondary, { alignSelf: 'stretch', flex: 0 }, pressed && { opacity: 0.8 }]}>
+            <Text style={styles.secondaryText}>{t('game.restart')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => { player.current?.cut(); enter('menu') }} hitSlop={8} style={styles.seeAll}>
+            <Text style={styles.link}>{t('game.modes')}</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  )
+  if (sliding) return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: decor.fog }]}>
+      {stageView}
+      {hudView}
+      {phase === 'play' && (
+        <SlideHud combo={hud.combo} call={call}
+          grade={hud.grade ? { text: t(`game.${hud.grade}`), color: GRADE_COLOR[hud.grade], seq: hud.seq } : null} />
+      )}
+    </SafeAreaView>
+  )
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.highway }]}>
       {backdrop}
-      <View style={styles.hud}>
-        <View style={styles.top}>
-          {speedrun ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('game.close')} onPress={() => enter('menu')} hitSlop={8} style={styles.round}>
-              <Icon name="close" size={18} />
-            </Pressable>
-          ) : (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('game.pause')} onPress={pause} hitSlop={8} style={styles.round}>
-              <Icon name="pause" size={18} />
-            </Pressable>
-          )}
-          <Text style={styles.hudScore} accessibilityLabel={t(speedrun ? 'game.time' : 'game.score')}>
-            {speedrun ? formatScore(level, elapsed) : hud.score.toLocaleString()}
-          </Text>
-          <View style={[styles.round, { backgroundColor: `${mode.color}22` }]} accessible
-            accessibilityLabel={speedrun ? t('game.progress') : t('game.multiplier', { n: mult })}>
-            <Text style={[styles.mult, { color: mode.color }]}>{speedrun ? taps.length - Math.round(progress * taps.length) : `×${mult}`}</Text>
-          </View>
-        </View>
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={t('game.progress')}
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
-          <View style={{ width: `${progress * 100}%`, height: 4, borderRadius: 2, backgroundColor: mode.color }} />
-        </View>
-        <View style={styles.trackLabels}>
-          <Text style={styles.small}>{speedrun ? `${Math.round(progress * taps.length)}/${taps.length}` : formatTime(progress * end)}</Text>
-          <Text style={styles.small}>{modeName}</Text>
-          <Text style={styles.small}>{speedrun ? '' : formatTime(end)}</Text>
-        </View>
-      </View>
-      <View style={[styles.stage, lanes < 1 && { backgroundColor: 'transparent' }]} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
-        onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        {stage.w > 0 && (
-          <GameStage taps={shown} marks={marks} presses={presses} clock={clock} at={speedrun ? cursor : undefined} span={SPAN[level]}
-            width={stage.w} height={stage.h} alpha={lanes} />
-        )}
-        {phase === 'play' && (
-          <View style={[styles.feedback, { top: stage.h * HIT_SHARE * 0.22 }]} pointerEvents="none">
-            {hud.grade && <Text key={hud.seq} style={[styles.grade, { color: GRADE_COLOR[hud.grade] }]}>{t(`game.${hud.grade}`)}</Text>}
-            {hud.combo >= 5 && <Text style={styles.combo}>{t('game.combo', { n: hud.combo })}</Text>}
-          </View>
-        )}
-        {phase === 'paused' && (
-          <View style={styles.paused}>
-            <Text style={styles.h1}>{t('game.pause')}</Text>
-            <Pressable accessibilityRole="button" onPress={resume} style={({ pressed }) => [styles.primary, { alignSelf: 'stretch' }, pressed && { opacity: 0.8 }]}>
-              <Icon name="play" size={18} color={colors.bg} />
-              <Text style={styles.primaryText}>{t('game.resume')}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={again} style={({ pressed }) => [styles.secondary, { alignSelf: 'stretch', flex: 0 }, pressed && { opacity: 0.8 }]}>
-              <Text style={styles.secondaryText}>{t('game.restart')}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { player.current?.cut(); enter('menu') }} hitSlop={8} style={styles.seeAll}>
-              <Text style={styles.link}>{t('game.modes')}</Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
+      {hudView}
+      {stageView}
     </SafeAreaView>
   )
 }
@@ -701,6 +743,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 10 },
   hud: { gap: 10 },
   hudScore: { flex: 1, color: colors.strong, fontSize: 30, lineHeight: 34, fontFamily: fonts.title, textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
+  onDecor: { color: '#FFF8EE', textShadowColor: 'rgba(10, 12, 40, 0.7)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 },
   mult: { fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
   track: { height: 4, borderRadius: 2, backgroundColor: colors.line },
   trackLabels: { flexDirection: 'row', justifyContent: 'space-between' },

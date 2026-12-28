@@ -1,0 +1,64 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { buildTaps, lanesOf, parseBests, type GameEvent } from '../model.ts'
+import { buildCalls, callAt } from './calls.ts'
+import { bendAt, dropAt, EYE, FAR, FOCAL, frameOf, HIT_Z, noteZ, pick } from './track.ts'
+
+const note = (t: number, pitch: number, d = 0.2, weight = pitch): GameEvent => ({ t, pitch, velocity: 80, d, weight, src: 0 })
+
+test('two lanes: up is right, down is left, never more than two in a row on one side', () => {
+  const up = buildTaps([60, 62, 64, 65, 67, 69].map((p, i) => note(i * 0.5, p)), 'slide')
+  assert.deepEqual(up.map(t => t.lane), [1, 1, 0, 1, 1, 0])
+  assert.equal(lanesOf('slide'), 2)
+  assert.equal(lanesOf('hard'), 4)
+  const down = buildTaps([note(0, 70), note(0.5, 60)], 'slide')
+  assert.deepEqual(down.map(t => t.lane), [1, 0])
+})
+
+test('drum lanes fold onto the two hands', () => {
+  const hits = [0, 1, 2, 3].map((lane, i) => ({ ...note(i, 40), lane }))
+  assert.deepEqual(buildTaps(hits, 'slide').map(t => t.lane), [0, 1, 0, 1])
+})
+
+test('chords ask for both hands, but not on every beat', () => {
+  const taps = buildTaps([0, 0.5, 1, 2].flatMap(t => [note(t, 60), note(t, 72)]), 'slide')
+  const both = [0, 0.5, 1, 2].map(t => taps.filter(x => x.t === t).length)
+  assert.deepEqual(both, [2, 1, 1, 2])
+  for (const t of [0, 2]) assert.deepEqual(taps.filter(x => x.t === t).map(x => x.lane).sort(), [0, 1])
+  assert.equal(taps.reduce((n, x) => n + x.notes.length, 0), 8)
+})
+
+test('a tap during a hold falls on the free hand', () => {
+  const taps = buildTaps([note(0, 72, 2), note(0.5, 74), note(1, 76), note(1.5, 77)], 'slide')
+  assert.ok(taps[0].d > 0)
+  assert.ok(taps.slice(1).every(t => t.lane !== taps[0].lane))
+})
+
+test('calls announce holds, both hands and fast runs without cutting each other', () => {
+  const tap = (t: number, lane = 0, d = 0) => ({ t, lane, d, notes: [] })
+  const calls = buildCalls([tap(3, 0, 1), tap(8), tap(8, 1), ...[12, 12.3, 12.6, 12.9, 13.2, 13.5].map(t => tap(t))])
+  assert.deepEqual(calls.map(c => c.key), ['left', 'both', 'quick'])
+  assert.equal(callAt(calls, 3.5), 'left')
+  assert.equal(callAt(calls, 5), null)
+  for (let i = 1; i < calls.length; i++) assert.ok(calls[i].from >= calls[i - 1].to)
+})
+
+test('a puck is on its target exactly at its note, and the ground never folds over itself', () => {
+  assert.equal(noteZ(12, 12), HIT_Z)
+  assert.ok(noteZ(13, 12) > HIT_Z)
+  for (let z = 1.5; z < FAR; z++) assert.ok(dropAt(z, 0) > dropAt(z + 1, 0))
+  assert.ok(Math.abs(dropAt(HIT_Z, 0) - (FOCAL * EYE) / HIT_Z) < 1)
+  for (let s = -50; s < 3000; s += 7) assert.ok(Math.abs((bendAt(s, HIT_Z) * FOCAL) / HIT_Z) < 9)
+})
+
+test('the frame fits phones and tablets, the sled always reaches the bottom', () => {
+  for (const [w, h] of [[360, 640], [390, 844], [412, 915], [360, 880], [800, 1280], [768, 1024]]) {
+    const f = frameOf(w, h)
+    assert.ok(f.w >= 389.9 && f.h - f.horizon <= 560, `${w}x${h}`)
+  }
+  assert.ok(Array.from({ length: 200 }, (_, i) => pick(i, 2)).every(x => x >= 0 && x < 1))
+})
+
+test('slide scores are kept on the phone', () => {
+  assert.deepEqual(parseBests('{"12:slide":{"score":900,"stars":2}}'), { '12:slide': { score: 900, stars: 2 } })
+})
