@@ -93,7 +93,7 @@ export default function Game() {
   const [progress, setProgress] = useState(0)
   const [help, setHelp] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
-  const [stage, setStage] = useState({ w: 0, h: 0 })
+  const [stage, setStage] = useState({ x: 0, w: 0, h: 0 })
   const [board, setBoard] = useState<Board | null>(null)
   const player = useRef<Player | null>(null)
   const game = useRef<GameScore | null>(null)
@@ -346,7 +346,8 @@ export default function Game() {
   }, [pause])
 
   const laneCount = lanesOf(level)
-  const laneAt = (x: number) => Math.min(laneCount - 1, Math.max(0, Math.floor((x / stage.w) * laneCount)))
+  /** `x` : depuis le bord de l'écran. Sur Android, `locationX` d'un doigt reposé pendant qu'un autre tient vaut celui du doigt qui tient. */
+  const laneAt = (x: number) => Math.min(laneCount - 1, Math.max(0, Math.floor(((x - stage.x) / stage.w) * laneCount)))
 
   const touchSpeedrun = (r: Run, lane: number) => {
     r.startMs ??= Date.now()
@@ -366,7 +367,7 @@ export default function Game() {
     const r = run.current
     const lag = touchLag(e.nativeEvent.timestamp, performance.now())
     for (const point of e.nativeEvent.changedTouches) {
-      const lane = laneAt(point.locationX)
+      const lane = laneAt(point.pageX)
       if (r) { touchSpeedrun(r, lane); continue }
       const p = player.current
       const g = game.current
@@ -635,7 +636,7 @@ export default function Game() {
   )
   const stageView = (
     <View style={sliding ? StyleSheet.absoluteFill : [styles.stage, lanes < 1 && { backgroundColor: 'transparent' }]} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={touchEnd}
-      onLayout={e => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      onLayout={e => setStage({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {stage.w > 0 && sliding && art && (
         <SlideStage taps={taps} marks={marks} presses={presses} clock={clock} cheer={cheer} width={stage.w} height={stage.h} art={art} />
       )}
