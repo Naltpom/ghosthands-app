@@ -56,12 +56,13 @@ test('piano: fingers, black keys and hands; the accompaniment is left out', () =
   assert.deepEqual([r.pitches, r.stops, r.labels, r.hues], [[61, 48], [1, 0], ['2', ''], [1, 0]])
 })
 
-test('strings: fret on a guitar note, note name on a violin note', () => {
-  const notes = [note(0, 2, 66, [2, 11, 3, 1], 'melody'), note(1, 1, 55, [2, 0, 0, -1], 'melody')]
-  assert.deepEqual(stringRide(notes, ['melody', 'bass'], true).labels, ['11', '0'])
-  const v = stringRide(notes, ['melody'], false)
-  assert.deepEqual(v.labels, ['F#', 'G'])
-  assert.deepEqual(v.ds, [1, 1])
+test('strings: fret on a guitar note, finger or note name on a violin note', () => {
+  const notes = [note(0, 2, 66, [2, 11, 3, 1], 'melody'), note(1, 1, 55, [2, 0, 0, -1], 'melody'), note(2, 1, 88, [0, 12, -1, 1], 'melody')]
+  assert.deepEqual(stringRide(notes, ['melody', 'bass'], true, true).labels, ['11', '0', '12'])
+  const v = stringRide(notes, ['melody'], false, false)
+  assert.deepEqual(v.labels, ['F#', 'G', 'E'])
+  assert.deepEqual(stringRide(notes, ['melody'], false, true).labels, ['3', '0', 'E'])
+  assert.deepEqual(v.ds, [1, 1, 1])
 })
 
 test('the bow goes back and forth without leaving its ends', () => {

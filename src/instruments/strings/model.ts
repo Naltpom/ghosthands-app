@@ -33,6 +33,14 @@ export function fingerAt(semitones: number, frets: boolean): number {
   return stopAt(semitones - 1) + (stopAt(semitones) - stopAt(semitones - 1)) * 0.72
 }
 
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+
+/** Texte écrit sur une note : la case à la guitare ; au violon le doigt, ou le nom de la note si on le préfère ou si le doigt est inconnu. */
+export function labelOf(n: Note, frets: boolean, fingers: boolean): string {
+  if (frets) return String(n.place[STOP])
+  return fingers && n.place[FINGER] >= 0 ? String(n.place[FINGER]) : NAMES[n.pitch % 12]
+}
+
 /** Corde et doigt de secours quand la partition n'en donne pas : la position de main la plus proche, une corde par note d'un accord. */
 export function assignStrings(notes: Note[], open: number[], maxStop: number, valid: (n: Note) => boolean): Note[] {
   let hand = 1

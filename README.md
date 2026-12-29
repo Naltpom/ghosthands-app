@@ -118,7 +118,7 @@ lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).
   `tools/sounds/render.py`). Le piano a son clavier (`piano/`, notes qui tombent sur les touches, cadrage qui suit les
   notes ; une couleur par main, et autant de mains que la partition en donne : pianiste 2, 3…) ; guitare et violon partagent le manche (`strings/`, notes de la couleur de leur corde, doigt posé, archet).
   Trois vues par instrument (1 3D, 2 épuré, 3 parcours), choisies dans Préférences ou dans les réglages d'entraînement du
-  lecteur, le même réglage (`src/ui/ViewPicker.tsx`). Le dessin d'une image est une fonction pure (`draw.ts`) appelée par la vue. Placement des notes donné par l'API (`docs/MUSIC.md` de ChatBot_SASS),
+  lecteur, le même réglage (`src/ui/ViewPicker.tsx`), avec au violon le doigt (par défaut) ou le nom écrit sur les notes. Le dessin d'une image est une fonction pure (`draw.ts`) appelée par la vue. Placement des notes donné par l'API (`docs/MUSIC.md` de ChatBot_SASS),
   calculé par le modèle quand il manque.
 - Accompagnement (`src/backing/`) : les notes hors de la partie de l'élève, chacune avec le son de son instrument
   (programme General MIDI donné par l'API ; au piano s'il manque). `Band` les joue dans le contexte audio et sur l'horloge

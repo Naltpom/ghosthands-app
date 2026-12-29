@@ -1,6 +1,6 @@
 import type { Note } from '../instruments/common/notes.ts'
 import { handIndex, isBlack, keyPos } from '../instruments/piano/model.ts'
-import { FINGER, GESTURE, heldDurations, ROW, STOP } from '../instruments/strings/model.ts'
+import { FINGER, GESTURE, heldDurations, labelOf, ROW, STOP } from '../instruments/strings/model.ts'
 import { LIMBS, type Hit } from '../lib/practice.ts'
 
 /** Notes d'un morceau pour la vue parcours : tableaux parallèles, triés par début de note. */
@@ -32,7 +32,6 @@ export const KICK = 7
 export const rideLane = (lane: number): number => (lane === 8 ? KICK : Math.max(0, lane - 1))
 
 const EMPTY: RideTrack = { ts: [], ds: [], maxD: 0, xs: [], parts: [], hues: [], labels: [], pitches: [], stops: [], fingers: [], bows: [], sticks: [] }
-const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const longest = (ds: number[]) => Math.min(12, ds.reduce((m, d) => Math.max(m, d), 0))
 
 export function drumRide(hits: Hit[]): RideTrack {
@@ -56,13 +55,13 @@ export function pianoRide(notes: Note[]): RideTrack {
   }
 }
 
-/** Guitare (case écrite sur la note) ou violon (nom de la note, archet). */
-export function stringRide(notes: Note[], parts: string[], frets: boolean): RideTrack {
+/** Guitare ou violon (avec l'archet). `fingers` : au violon, doigt écrit sur la note plutôt que son nom. */
+export function stringRide(notes: Note[], parts: string[], frets: boolean, fingers: boolean): RideTrack {
   const shown = notes.filter(n => !n.backing && n.place.length >= 4)
   const ds = heldDurations(shown)
   return {
     ...EMPTY, ts: shown.map(n => n.t), ds, maxD: longest(ds), xs: shown.map(n => n.place[ROW]), parts: shown.map(n => parts.indexOf(n.part)),
-    hues: shown.map(n => n.place[ROW]), labels: shown.map(n => (frets ? String(n.place[STOP]) : NAMES[n.pitch % 12])),
+    hues: shown.map(n => n.place[ROW]), labels: shown.map(n => labelOf(n, frets, fingers)),
     stops: shown.map(n => n.place[STOP]), fingers: shown.map(n => n.place[FINGER]), bows: frets ? [] : bowTravel(shown, ds),
   }
 }

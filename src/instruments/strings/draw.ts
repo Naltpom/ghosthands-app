@@ -18,6 +18,7 @@ export interface NeckScene {
   rows: number[]
   stops: number[]
   fingers: number[]
+  labels: string[]
   gestures: number[]
   /** Index de la partie de chaque note (-1 : toujours montrée). */
   parts: number[]
@@ -292,11 +293,9 @@ export function drawStrings(canvas: SkCanvas, s: NeckScene, neck: SkPicture, fon
       paint.setColor(Skia.Color(color))
       canvas.drawRRect(rect, paint)
     }
-    const label = g.frets ? stop : s.fingers[i]
-    if (label >= 0) {
-      paint.setColor(Skia.Color('#0B1120'))
-      canvas.drawText(String(label), x - (label >= 10 ? 6.5 : 3.2), yHead - 3, paint, font)
-    }
+    const label = s.labels[i]
+    paint.setColor(Skia.Color('#0B1120'))
+    canvas.drawText(label, x - (label.length > 1 ? 6.5 : 3.2), yHead - 3, paint, font)
     const bow = g.frets ? 0 : s.gestures[i]
     if (bow !== 0) {
       // Signe d'archet au-dessus de la note : ⊓ tiré, V poussé.
