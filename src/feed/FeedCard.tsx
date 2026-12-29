@@ -77,8 +77,8 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
   useEffect(() => () => { if (single.current) clearTimeout(single.current) }, [])
   useEffect(() => { chrome.value = withTiming(clean ? 0 : 1, { duration: 180 }) }, [clean, chrome])
   useEffect(() => {
-    caption.value = active ? withDelay(CAPTION_MS, withTiming(CAPTION_DIM, { duration: 400 })) : 1
-  }, [active, caption])
+    caption.value = active && !paused ? withDelay(CAPTION_MS, withTiming(CAPTION_DIM, { duration: 400 })) : withTiming(1, { duration: 180 })
+  }, [active, paused, caption])
 
   const onPress = () => {
     const now = Date.now()
