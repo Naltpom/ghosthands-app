@@ -24,6 +24,11 @@ export function outputBus(ctx: AudioContext): GainNode {
   return bus
 }
 
+/** Volume d'un lecteur entier (1 : plein), changé sans à-coup. */
+export function setBusVolume(bus: GainNode, volume: number): void {
+  bus.gain.setTargetAtTime(HEADROOM * volume, bus.context.currentTime, 0.02)
+}
+
 /** Porte devant le bus : tout ce qui y passe (notes qui sonnent, coups déjà programmés) se coupe d'un seul geste. */
 export function openGate(ctx: AudioContext, bus: GainNode): GainNode {
   const gate = ctx.createGain()

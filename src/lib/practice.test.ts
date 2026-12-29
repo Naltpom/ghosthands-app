@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { beatsPerBar, beatTimes, buildHits, bpmAt, clampPct, firstAt, pctAt, limbOf, limbsFor, scrollTime, sectionsOf, seekTime, type NoteRow } from './practice.ts'
+import { beatsPerBar, beatTimes, buildHits, bpmAt, clampPct, firstAt, stepAt, limbOf, limbsFor, scrollTime, sectionsOf, seekTime, type NoteRow } from './practice.ts'
 
 test('limb from the API, else from the element and the hand', () => {
   assert.equal(limbOf([0, 0.1, 36, 90, 1, 1, 'grosse_caisse', 'LF']), 'LF')
@@ -27,7 +27,7 @@ test('modes, beats, sections, tempo bounds', () => {
   assert.equal(clampPct(250), 190)
   assert.equal(clampPct(132.6), 133)
   assert.equal(bpmAt(168, 150), 252)
-  assert.deepEqual([pctAt(-1), pctAt(0.5), pctAt(1), pctAt(2)], [10, 100, 190, 190])
+  assert.deepEqual([-1, 0.5, 1, 2].map(f => stepAt(f, 10, 190, 5)), [10, 100, 190, 190])
 })
 
 test('seeking on the bar stays inside the playable part (preview limit)', () => {

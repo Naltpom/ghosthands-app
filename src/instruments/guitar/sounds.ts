@@ -1,4 +1,4 @@
-import type { SampleBank } from '../common/player'
+import type { SampleBank } from '../common/sampler'
 
 /** Échantillons FluidR3_GM (licence MIT), rendus par tools/sounds/render.py : un jeu par son (src/sounds/registry.ts). */
 export const GUITAR_SOUNDS: Record<string, SampleBank> = {

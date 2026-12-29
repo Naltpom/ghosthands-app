@@ -1,3 +1,4 @@
+import { DEFAULT_BACKING, readMix, type Mix } from '../backing/model.ts'
 import type { LangPref } from './i18n.ts'
 
 /** Vue d'un instrument : 1 (par défaut, rendu 3D), 2 (épuré) ou 3 (parcours dans un décor, `src/ride/`). */
@@ -13,8 +14,8 @@ export type BackdropPref = 'page' | 'notes' | 'off'
  * `instruments` : instruments cochés à l'accueil guidé (vide : jamais choisis), goûts de départ du fil ;
  * `latencyMs` : retard entre le son joué et le toucher de l'élève, mesuré par le réglage du jeu (null = jamais mesuré) ;
  * `level` : niveau choisi au premier lancement (1 à 5) ; `onboardingVersion` : dernière version de l'accueil guidé vue sur ce téléphone
- * (0 : jamais). */
-export interface Prefs {
+ * (0 : jamais) ; `backing` et `mix` : volumes de l'accompagnement (`src/backing/`). */
+export interface Prefs extends Mix {
   metronome: boolean; tempo: number; lang: LangPref; styles: Record<string, VisualStyle>; instrument: string
   instruments: string[]
   latencyMs: number | null; level: number | null; onboardingVersion: number; countIn: boolean; colorBlind: boolean; backdrop: BackdropPref
@@ -26,7 +27,7 @@ export const VISUAL_STYLES: VisualStyle[] = [1, 2, RIDE]
 export const BACKDROPS: BackdropPref[] = ['page', 'notes', 'off']
 export const MAX_LATENCY_MS = 400
 export const MAX_INSTRUMENTS = 8
-export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false, backdrop: 'notes' }
+export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false, backdrop: 'notes', backing: DEFAULT_BACKING, mix: {} }
 
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[a-z]{2,40}$/.test(v)
 
@@ -48,6 +49,7 @@ export function parsePrefs(raw: string | null): Prefs {
       countIn: typeof v.countIn === 'boolean' ? v.countIn : DEFAULT_PREFS.countIn,
       colorBlind: v.colorBlind === true,
       backdrop: BACKDROPS.includes(v.backdrop as BackdropPref) ? (v.backdrop as BackdropPref) : DEFAULT_PREFS.backdrop,
+      ...readMix(v.backing, v.mix),
     }
   } catch {
     return DEFAULT_PREFS

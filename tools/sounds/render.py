@@ -2,11 +2,12 @@
 3 demi-tons) et kits de batterie autres que le kit standard (assets/drums/).
 
   sudo apt-get install fluidsynth fluid-soundfont-gm ffmpeg
-  python3 tools/sounds/render.py            # écrit assets/sounds/<son>/<note>.mp3
+  python3 tools/sounds/render.py            [son…]  # écrit assets/sounds/<son>/<note>.mp3
 """
 import os
 import struct
 import subprocess
+import sys
 import tempfile
 
 SF2 = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
@@ -23,7 +24,19 @@ INSTRUMENTS = {
     "violin-pizzicato": (45, 55, 103, 0.6, 1.2, 9),
     "violin-strings": (48, 55, 103, 3.4, 3.8, 10),
 }
+# accompagnement seulement (src/backing/), même format. Rendu du seul côté gauche : le synthé, les nappes et les cuivres de
+# FluidR3_GM ont deux couches en opposition de phase, qui s'annulent quand on additionne gauche et droite.
+BACKING = {
+    "backing-bass": (33, 28, 63, 2.0, 2.5, 9),
+    "backing-strings": (48, 28, 98, 3.0, 3.4, 7),
+    "backing-organ": (16, 36, 96, 2.4, 2.8, 10),
+    "backing-brass": (61, 36, 86, 2.4, 2.8, 6),
+    "backing-reed": (71, 48, 93, 2.4, 2.8, 1),
+    "backing-flute": (73, 60, 100, 2.4, 2.8, 2),
+    "backing-lead": (81, 40, 100, 2.4, 2.8, 7),
+}
 STEP = 3
+BACKING_STEP = 5
 MIN_BYTES = 2000
 # kit : (programme du canal 10, gain en dB) ; mêmes notes que le kit standard.
 KITS = {"drums-power": (16, -5), "drums-brush": (40, 0)}
@@ -46,7 +59,7 @@ def midi(program: int, pitch: int, hold: float, channel: int = 0) -> bytes:
     return (b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
 
 
-def render(data: bytes, total: float, gain: float, out: str) -> None:
+def render(data: bytes, total: float, gain: float, out: str, left: bool = False) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         mid, wav = os.path.join(tmp, "n.mid"), os.path.join(tmp, "n.wav")
         with open(mid, "wb") as f:
@@ -54,7 +67,7 @@ def render(data: bytes, total: float, gain: float, out: str) -> None:
         subprocess.run(["fluidsynth", "-ni", "-g", "0.9", "-R", "0", "-C", "0", "-F", wav, "-r", "44100", SF2, mid],
                        check=True, capture_output=True)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af",
-                        f"silenceremove=start_periods=1:start_threshold=-60dB,atrim=0:{total},"
+                        ("pan=mono|c0=c0," if left else "") + f"silenceremove=start_periods=1:start_threshold=-60dB,atrim=0:{total},"
                         f"afade=t=out:st={total - 0.25}:d=0.25,volume={gain}dB",
                         "-ac", "1", "-ar", "32000", "-b:a", "64k", out], check=True)
 
@@ -66,21 +79,26 @@ def transpose(src: str, semitones: int, out: str) -> None:
 
 
 def main():
-    for name, (program, lo, hi, hold, total, gain) in INSTRUMENTS.items():
+    banks = [(n, b, STEP) for n, b in INSTRUMENTS.items()] + [(n, b, BACKING_STEP) for n, b in BACKING.items()]
+    for name, (program, lo, hi, hold, total, gain), step in banks:
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         folder = os.path.join(OUT, name)
         os.makedirs(folder, exist_ok=True)
         last = None
-        for pitch in range(lo, hi + 1, STEP):
+        for pitch in range(lo, hi + 1, step):
             out = os.path.join(folder, f"{pitch}.mp3")
-            render(midi(program, pitch, hold), total, gain, out)
+            render(midi(program, pitch, hold), total, gain, out, name in BACKING)
             # FluidR3_GM n'a pas d'échantillon pour certaines notes aiguës : ffmpeg écrit alors un MP3 sans aucune
             # trame, que le décodeur d'iOS refuse ; la note est reprise de la dernière note rendue, transposée.
             if os.path.getsize(out) < MIN_BYTES:
                 transpose(os.path.join(folder, f"{last}.mp3"), pitch - last, out)
             else:
                 last = pitch
-        print(name, len(range(lo, hi + 1, STEP)), "notes")
+        print(name, len(range(lo, hi + 1, step)), "notes")
     for name, (program, gain) in KITS.items():
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         folder = os.path.join(OUT, name)
         os.makedirs(folder, exist_ok=True)
         for pitch in KIT_NOTES:

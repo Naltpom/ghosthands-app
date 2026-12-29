@@ -75,7 +75,8 @@ export function FeedStage({ card, active, paused, width, height, onClock, onLoop
     if (!data) return
     show({ wallMs: Date.now(), song: range.from, rate: 0 })
     if (!active) return
-    const p = createPlayer(pitched, data, notes, hits, beats, data.sound ?? null)
+    const p = createPlayer(pitched, data, notes, hits, beats)
+    p.setMix(prefs)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => {})

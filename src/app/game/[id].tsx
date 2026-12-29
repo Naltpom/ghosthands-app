@@ -26,7 +26,7 @@ import { buildTaps, GameScore, isHard, isSlide, isSpeedrun, LANE_COUNT, lanesOf,
 import type { Clock } from '../../instruments/common/useSongNow'
 import { NotePlayer } from '../../instruments/common/player'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
-import { createPlayer, type Player } from '../../instruments/players'
+import { accompaniment, createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
 import { recordPractice, refreshProgress, useProgress } from '../../progress/store'
@@ -176,12 +176,15 @@ export default function Game() {
 
   useEffect(() => {
     if (!data || !score) return
-    const p = createPlayer(score.pitched, data, [], [], [], data.sound)
+    const p = createPlayer(score.pitched, data, [], [], [], accompaniment(data, sheets?.filter(s => s !== data)))
+    p.setMix(prefs)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setError(true))
     return () => { p.release(); player.current = null }
   }, [data, score])
+
+  useEffect(() => { player.current?.setMix(prefs) }, [prefs])
 
   /** Un Parfait en avance attend l'heure de sa note pour tomber sur la musique ; tout autre toucher sonne aussitôt. */
   const sound = (tap: Tap, onBeat = false) => {

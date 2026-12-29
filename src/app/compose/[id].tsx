@@ -133,7 +133,8 @@ export default function Compose() {
   useEffect(() => {
     const d = docRef.current
     if (!d) return
-    const p = new Ensemble(tracksOf(d).map(x => editorPlayer(isPitched(x.instrument) ? x.instrument : null, x.sound)), curRef.current)
+    const all = tracksOf(d)
+    const p = new Ensemble(all.map(x => editorPlayer(isPitched(x.instrument) ? x.instrument : null, x.sound)), all.map(x => x.instrument), curRef.current)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setReady(false))
@@ -238,7 +239,7 @@ export default function Compose() {
   useEffect(() => {
     const p = player.current
     if (!p || p.lead === at) return
-    p.lead = at
+    p.setLead(at)
     if (playingRef.current) void start(p.songTime())
   }, [at])
 
