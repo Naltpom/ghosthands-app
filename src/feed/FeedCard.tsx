@@ -1,10 +1,9 @@
 import { router } from 'expo-router'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tap } from '../ui/Tap'
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
 import { FavoriteButton } from '../favorites/FavoriteButton'
-import { decorFor, rideDecor } from '../game/slide/decors'
 import type { Clock } from '../instruments/common/useSongNow'
 import { useSongNow } from '../instruments/common/useSongNow'
 import type { Key } from '../lib/i18n'
@@ -13,6 +12,7 @@ import { DifficultyBars } from '../listen/Difficulty'
 import { Icon, type IconName } from '../ui/Icon'
 import { SongBackdrop } from '../ui/SongBackdrop'
 import { colors, fonts } from '../ui/theme'
+import { cardDecor } from './decorCache'
 import { FeedStage } from './FeedStage'
 import { compactCount } from './logic'
 import type { FeedCard as Card } from './types'
@@ -92,8 +92,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
   const overlay = useAnimatedStyle(() => ({ opacity: chrome.value }))
   const stageH = Math.round(height * 0.62)
   const stageTop = topInset + 56
-  const decor = useMemo(() => ((card.backdrop ?? 'ride') === 'ride' ? rideDecor(card.decor) ?? decorFor(card.id) : null),
-    [card.backdrop, card.decor, card.id])
+  const decor = cardDecor(card)
   const frame = decor ? { top: 0, height } : { top: stageTop, height: stageH }
   const author = card.author
   const meta = [card.instrument_label ?? t(`instrument.${card.instrument}` as Key), card.style ? t(`style.${card.style}` as Key) : null,
