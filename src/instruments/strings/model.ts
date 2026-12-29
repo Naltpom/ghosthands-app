@@ -35,7 +35,7 @@ export function fingerAt(semitones: number, frets: boolean): number {
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
-/** Texte écrit sur une note : la case à la guitare ; au violon le doigt, ou le nom de la note si on le préfère ou si le doigt est inconnu. */
+/** Texte écrit sur une note : la case à la guitare ; au violon le doigt, ou le nom de la note (aussi sans doigt possible). */
 export function labelOf(n: Note, frets: boolean, fingers: boolean): string {
   if (frets) return String(n.place[STOP])
   return fingers && n.place[FINGER] >= 0 ? String(n.place[FINGER]) : NAMES[n.pitch % 12]

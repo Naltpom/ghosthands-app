@@ -57,11 +57,11 @@ test('piano: fingers, black keys and hands; the accompaniment is left out', () =
 })
 
 test('strings: fret on a guitar note, finger or note name on a violin note', () => {
-  const notes = [note(0, 2, 66, [2, 11, 3, 1], 'melody'), note(1, 1, 55, [2, 0, 0, -1], 'melody'), note(2, 1, 88, [0, 12, -1, 1], 'melody')]
+  const notes = [note(0, 2, 66, [2, 11, 3, 1], 'melody'), note(1, 1, 55, [2, 0, 0, -1], 'melody'), note(2, 1, 88, [0, 12, 4, 1], 'melody')]
   assert.deepEqual(stringRide(notes, ['melody', 'bass'], true, true).labels, ['11', '0', '12'])
   const v = stringRide(notes, ['melody'], false, false)
   assert.deepEqual(v.labels, ['F#', 'G', 'E'])
-  assert.deepEqual(stringRide(notes, ['melody'], false, true).labels, ['3', '0', 'E'])
+  assert.deepEqual(stringRide(notes, ['melody'], false, true).labels, ['3', '0', '4'])
   assert.deepEqual(v.ds, [1, 1, 1])
 })
 
