@@ -52,8 +52,8 @@ const PERCUSSION = 128
 const PROGRAMS: [upTo: number, key: BackingKey, sound: string][] = [
   [3, 'piano', 'grand'], [5, 'piano', 'electric'], [7, 'piano', 'harpsichord'], [15, 'piano', 'electric'],
   [23, 'synthe', 'organ'], [24, 'guitare', 'nylon'], [25, 'guitare', 'steel'], [31, 'guitare', 'electric'], [39, 'basse', 'bass'],
-  [44, 'violon', 'strings'], [45, 'violon', 'pizzicato'], [46, 'violon', 'nylon'], [47, 'violon', 'bass'], [55, 'violon', 'strings'],
-  [63, 'vents', 'brass'], [71, 'vents', 'reed'], [79, 'vents', 'flute'], [87, 'synthe', 'lead'], [103, 'violon', 'strings'],
+  [44, 'violon', 'section'], [45, 'violon', 'pizzicato'], [46, 'violon', 'nylon'], [47, 'violon', 'bass'], [55, 'violon', 'section'],
+  [63, 'vents', 'brass'], [71, 'vents', 'reed'], [79, 'vents', 'flute'], [87, 'synthe', 'lead'], [103, 'violon', 'section'],
   [111, 'guitare', 'steel'],
 ]
 
@@ -119,6 +119,6 @@ export function trackBacking(sheet: SheetNotes, sound: string): BackingTrack {
 }
 
 /** Instruments présents, dans l'ordre d'affichage. */
-export function keysOf(tracks: { key: string }[]): BackingKey[] {
-  return BACKING_KEYS.filter(k => tracks.some(t => t.key === k))
+export function keysOf(instruments: string[]): BackingKey[] {
+  return BACKING_KEYS.filter(k => instruments.includes(k))
 }

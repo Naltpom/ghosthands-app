@@ -44,6 +44,7 @@ export class DrumPlayer {
   private nextHit = 0
   private nextBeat = 0
   private scheduledTo = 0
+  private audible = true
 
   constructor(private hits: Hit[], private beats: number[], kit = 'standard', backing: BackingTrack[] = []) {
     this.sampler = new KitSampler(this.ctx, kit)
@@ -65,6 +66,7 @@ export class DrumPlayer {
   }
 
   setVolume(volume: number): void {
+    this.audible = volume > 0
     setBusVolume(this.bus, volume)
   }
 
@@ -188,7 +190,7 @@ export class DrumPlayer {
     this.scheduledTo = Math.max(this.scheduledTo, until)
     while (this.nextHit < this.hits.length && this.hits[this.nextHit].t < until) {
       const h = this.hits[this.nextHit++]
-      if (!o.muted.includes(h.limb)) this.sound(h.pitch, this.at(h.t), h.velocity)
+      if (this.audible && !o.muted.includes(h.limb)) this.sound(h.pitch, this.at(h.t), h.velocity)
     }
     this.band.schedule(until, song => this.at(song))
     while (o.metronome && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {

@@ -4,7 +4,8 @@ import type { Sounding } from '../../lib/audioOut'
 /** Banque d'échantillons : une note toutes les `step` demi-tons à partir de `low`, transposée à la lecture. */
 export interface SampleBank { low: number; step: number; files: number[]; release: number; gain: number }
 
-export interface Voice extends Sounding { source: AudioBufferSourceNode; pitch: number; fading?: boolean }
+/** `struck` : lancée par un toucher, la même note refrappée l'efface. */
+export interface Voice extends Sounding { source: AudioBufferSourceNode; pitch: number; fading?: boolean; struck?: boolean }
 
 /** Ce qui fait sonner une note ; `null` si le son n'est pas (encore) chargé ou n'existe pas. */
 export interface Sampler {
@@ -28,7 +29,8 @@ interface Sample { buffer: AudioBuffer; root: number }
 export class PitchSampler implements Sampler {
   private samples: Sample[] = []
 
-  constructor(private ctx: AudioContext, private bank: SampleBank) {}
+  /** `pitches` : les seules notes à jouer, quand on les connaît ; les autres sons de la banque ne sont pas décodés. */
+  constructor(private ctx: AudioContext, private bank: SampleBank, private pitches?: number[]) {}
 
   /**
    * Décode la banque ; une case dont le fichier ne se décode pas prend l'échantillon voisin le plus proche, pour
@@ -36,7 +38,8 @@ export class PitchSampler implements Sampler {
    */
   async load(): Promise<void> {
     const { files, low, step } = this.bank
-    const decoded = await Promise.all(files.map(f => this.ctx.decodeAudioData(f).catch(() => null)))
+    const used = this.pitches && new Set(this.pitches.map(p => this.slot(p)))
+    const decoded = await Promise.all(files.map((f, i) => (used && !used.has(i) ? null : this.ctx.decodeAudioData(f).catch(() => null))))
     const ok = decoded.flatMap((buffer, i) => (buffer ? [{ buffer, root: low + i * step }] : []))
     if (!ok.length) throw new Error('no sample decoded')
     this.samples = decoded.map((_, i) => {
@@ -45,9 +48,14 @@ export class PitchSampler implements Sampler {
     })
   }
 
+  private slot(pitch: number): number {
+    const { files, low, step } = this.bank
+    return Math.min(files.length - 1, Math.max(0, Math.round((pitch - low) / step)))
+  }
+
   voice(out: GainNode, pitch: number, velocity: number, start: number, end: number): Voice | null {
-    const { low, step, release } = this.bank
-    const sample = this.samples[Math.min(this.samples.length - 1, Math.max(0, Math.round((pitch - low) / step)))]
+    const { release } = this.bank
+    const sample = this.samples[this.slot(pitch)]
     if (!sample) return null
     const source = this.ctx.createBufferSource()
     const gain = this.ctx.createGain()

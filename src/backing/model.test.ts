@@ -12,7 +12,7 @@ test('the student part is never in the backing, each program gets its instrument
   const rows: NoteRow[] = [[0, 0.1, 38, 90, 1, 1, 'caisse_claire', 'LH'], fond(1, 60, 100, 81), fond(0, 40, 100, 33), fond(0, 36, 100, 128), fond(0, 60, 100, 122)]
   const tracks = backingOf({ instrument: 'batterie', notes: rows })
   assert.deepEqual(tracks.map(t => `${t.key}/${t.sound}`), ['synthe/lead', 'basse/bass', 'batterie/standard'])
-  assert.deepEqual(keysOf(tracks), ['batterie', 'basse', 'synthe'])
+  assert.deepEqual(keysOf(tracks.map(t => t.key)), ['batterie', 'basse', 'synthe'])
 })
 
 test('without a program the backing plays on the piano, except for drums', () => {

@@ -26,7 +26,7 @@ import { buildTaps, GameScore, isHard, isSlide, isSpeedrun, LANE_COUNT, lanesOf,
 import type { Clock } from '../../instruments/common/useSongNow'
 import { NotePlayer } from '../../instruments/common/player'
 import { INSTRUMENTS, isInstrument } from '../../instruments'
-import { createPlayer, type Player } from '../../instruments/players'
+import { accompaniment, createPlayer, type Player } from '../../instruments/players'
 import { canPlayAll } from '../../lib/access'
 import { ApiError } from '../../lib/api'
 import { recordPractice, refreshProgress, useProgress } from '../../progress/store'
@@ -176,7 +176,7 @@ export default function Game() {
 
   useEffect(() => {
     if (!data || !score) return
-    const p = createPlayer(score.pitched, data, [], [], [], sheets?.filter(s => s !== data))
+    const p = createPlayer(score.pitched, data, [], [], [], accompaniment(data, sheets?.filter(s => s !== data)))
     p.setMix(prefs)
     player.current = p
     setReady(false)

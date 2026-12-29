@@ -33,7 +33,7 @@ export class Band {
   constructor(private ctx: AudioContext, tracks: BackingTrack[]) {
     this.parts = tracks.map(track => ({
       track, gain: null, next: 0, hits: track.key === 'batterie',
-      sampler: track.key === 'batterie' ? new KitSampler(ctx, track.sound) : new PitchSampler(ctx, backingBank(track.key, track.sound)),
+      sampler: track.key === 'batterie' ? new KitSampler(ctx, track.sound) : new PitchSampler(ctx, backingBank(track.key, track.sound), track.notes.map(n => n.pitch)),
     }))
   }
 

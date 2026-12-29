@@ -239,7 +239,7 @@ export default function Compose() {
   useEffect(() => {
     const p = player.current
     if (!p || p.lead === at) return
-    p.lead = at
+    p.setLead(at)
     if (playingRef.current) void start(p.songTime())
   }, [at])
 

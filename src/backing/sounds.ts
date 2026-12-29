@@ -1,12 +1,11 @@
 import type { SampleBank } from '../instruments/common/sampler'
-import { GUITAR_SOUNDS } from '../instruments/guitar/sounds'
-import { PIANO_SOUNDS } from '../instruments/piano/sounds'
-import { VIOLIN_SOUNDS } from '../instruments/violin/sounds'
+import type { PitchedKey } from '../instruments'
+import { SOUNDS } from '../instruments/sounds'
 import type { BackingKey } from './model'
 
 /** Échantillons FluidR3_GM (licence MIT) des instruments que personne ne joue à l'écran, rendus par tools/sounds/render.py. */
 const BANKS: Record<string, SampleBank> = {
-  strings: {
+  section: {
     low: 28,
     step: 5,
     release: 0.5,
@@ -143,8 +142,6 @@ const BANKS: Record<string, SampleBank> = {
   },
 }
 
-const OWN: Partial<Record<BackingKey, Record<string, SampleBank>>> = { piano: PIANO_SOUNDS, guitare: GUITAR_SOUNDS, violon: VIOLIN_SOUNDS }
-
 export function backingBank(key: BackingKey, sound: string): SampleBank {
-  return BANKS[sound] ?? OWN[key]?.[sound] ?? GUITAR_SOUNDS[sound] ?? PIANO_SOUNDS.grand
+  return BANKS[sound] ?? SOUNDS[key as PitchedKey]?.[sound] ?? SOUNDS.guitare[sound] ?? SOUNDS.piano.grand
 }

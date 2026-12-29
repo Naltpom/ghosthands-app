@@ -45,8 +45,6 @@ export class NotePlayer {
   private notes: Note[]
   private click: AudioBuffer | null = null
   private voices: Voice[] = []
-  /** Voix lancées par un toucher : la même note refrappée les efface. */
-  private struck = new Set<Voice>()
   private clicks: Sounding[] = []
   private timer: ReturnType<typeof setInterval> | null = null
   private opts: PlayOptions | null = null
@@ -55,6 +53,7 @@ export class NotePlayer {
   private nextNote = 0
   private nextBeat = 0
   private scheduledTo = 0
+  private audible = true
 
   constructor(notes: Note[], private beats: number[], private bank: SampleBank, backing: BackingTrack[] = [],
     private endOf: (n: Note) => number = n => n.t + n.d) {
@@ -82,6 +81,7 @@ export class NotePlayer {
   }
 
   setVolume(volume: number): void {
+    this.audible = volume > 0
     setBusVolume(this.bus, volume)
   }
 
@@ -147,18 +147,10 @@ export class NotePlayer {
     if (this.ctx.state !== 'running') await this.ctx.resume()
     const now = this.ctx.currentTime
     const start = this.hitAt(song)
-    for (const v of this.struck) {
-      if (v.end <= start) this.struck.delete(v)
-      else if (v.pitch === pitch) {
-        fade(v, start, 0.02, 0.1)
-        this.struck.delete(v)
-      }
-    }
     this.voices = dropEnded(this.voices, now)
+    for (const v of this.voices) if (v.struck && !v.fading && v.pitch === pitch && v.end > start) fade(v, start, 0.02, 0.1)
     const v = this.sampler.voice(this.out, pitch, velocity, start, start + d)
-    if (!v) return
-    this.voices.push(v)
-    this.struck.add(v)
+    if (v) this.voices.push({ ...v, struck: true })
   }
 
   /** Coupe tout ce qui sonne ou est déjà programmé, lecture comprise (relance d'une partie). */
@@ -168,7 +160,6 @@ export class NotePlayer {
     this.out = openGate(this.ctx, this.bus)
     this.band.open(this.out)
     this.voices = []
-    this.struck.clear()
     this.clicks = []
   }
 
@@ -180,7 +171,6 @@ export class NotePlayer {
   private silence(): void {
     const now = this.ctx.currentTime
     for (const v of this.voices) fade(v, now, 0.03, 0.15)
-    this.struck.clear()
     this.band.silence(now)
   }
 
@@ -231,7 +221,7 @@ export class NotePlayer {
     this.scheduledTo = Math.max(this.scheduledTo, until)
     while (this.nextNote < this.notes.length && this.notes[this.nextNote].t < until) {
       const n = this.notes[this.nextNote++]
-      if (!o.muted.includes(n.part)) this.voice(n)
+      if (this.audible && !o.muted.includes(n.part)) this.voice(n)
     }
     this.band.schedule(until, song => this.at(song))
     while (o.metronome && this.click && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {

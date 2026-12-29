@@ -4,16 +4,11 @@ import type { Hit, SheetNotes } from '../lib/practice'
 import { soundOf } from '../sounds/registry'
 import type { Note } from './common/notes'
 import { NotePlayer } from './common/player'
-import type { SampleBank } from './common/sampler'
-import { GUITAR_SOUNDS } from './guitar/sounds'
 import { isInstrument, type PitchedKey } from './index'
 import { soundingEnd } from './piano/model'
-import { PIANO_SOUNDS } from './piano/sounds'
-import { VIOLIN_SOUNDS } from './violin/sounds'
+import { SOUNDS } from './sounds'
 
 export type Player = DrumPlayer | NotePlayer
-
-const SOUNDS: Record<PitchedKey, Record<string, SampleBank>> = { piano: PIANO_SOUNDS, guitare: GUITAR_SOUNDS, violon: VIOLIN_SOUNDS }
 
 const bankOf = (key: PitchedKey, sound?: string | null) => SOUNDS[key][soundOf(key, sound)]
 
@@ -22,9 +17,9 @@ export function accompaniment(data: SheetNotes, others: SheetNotes[] = []): Back
   return [...backingOf(data), ...others.flatMap(s => (isInstrument(s.instrument) ? [trackBacking(s, soundOf(s.instrument, s.sound))] : []))]
 }
 
-/** Lecteur du bon instrument et du bon son, avec son accompagnement (`others` : les autres pistes de la composition). */
-export function createPlayer(key: PitchedKey | null, data: SheetNotes, notes: Note[], hits: Hit[], beats: number[], others?: SheetNotes[]): Player {
-  const backing = accompaniment(data, others)
+/** Lecteur du bon instrument et du bon son, avec son accompagnement. */
+export function createPlayer(key: PitchedKey | null, data: SheetNotes, notes: Note[], hits: Hit[], beats: number[],
+  backing = accompaniment(data)): Player {
   if (!key) return new DrumPlayer(hits, beats, soundOf('batterie', data.sound), backing)
   const pedals = key === 'piano' ? data.pedals ?? [] : []
   return new NotePlayer(notes, beats, bankOf(key, data.sound), backing, pedals.length ? n => soundingEnd(n, pedals) : undefined)

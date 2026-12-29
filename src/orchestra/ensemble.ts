@@ -10,7 +10,18 @@ export class Ensemble {
   private mix: Mix = FULL
 
   /** `keys` : l'instrument de chaque lecteur. */
-  constructor(readonly players: Player[], private keys: string[], public lead = 0) {}
+  constructor(readonly players: Player[], private keys: string[], private _lead = 0) {
+    this.setMix(this.mix)
+  }
+
+  get lead(): number {
+    return this._lead
+  }
+
+  setLead(lead: number): void {
+    this._lead = lead
+    this.setMix(this.mix)
+  }
 
   get leader(): Player {
     return this.players[this.lead]
@@ -42,7 +53,6 @@ export class Ensemble {
 
   /** Avec `onLoop`, la piste de l'élève mène aussi les reprises : les autres s'arrêtent à la fin et repartent avec elle. */
   async play(opts: PlayOptions): Promise<void> {
-    this.setMix(this.mix)
     await Promise.all(this.players.map((p, i) => {
       if (i === this.lead) return p.play(opts)
       return p.play({ ...opts, muted: [], metronome: false, quiet: true, loop: opts.loop && !opts.onLoop, onLoop: undefined })

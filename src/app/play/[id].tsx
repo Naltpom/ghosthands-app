@@ -172,10 +172,11 @@ export default function Play() {
   const waitSeek = wait.seek
 
 
+  const backing = useMemo(() => (parts.length === 1 ? accompaniment(parts[0].sheet) : []), [parts])
   useEffect(() => {
     if (!parts.length) return
     const players = parts.length === 1
-      ? [createPlayer(parts[0].pitched, parts[0].sheet, parts[0].notes, parts[0].hits, parts[0].beats)]
+      ? [createPlayer(parts[0].pitched, parts[0].sheet, parts[0].notes, parts[0].hits, parts[0].beats, backing)]
       : parts.map(x => trackPlayer(x.pitched, x.notes, x.hits, x.beats, x.sheet.sound))
     const p = new Ensemble(players, parts.map(x => x.sheet.instrument), trackIdx)
     p.setMix(heardMix)
@@ -189,8 +190,8 @@ export default function Play() {
   const heardMix = waitOn || muted ? SILENT : prefs
   useEffect(() => { player.current?.setMix(heardMix) }, [heardMix])
   const backingKeys = useMemo(() => keysOf(parts.length > 1
-    ? parts.flatMap((x, i) => (i === trackIdx ? [] : [{ key: x.sheet.instrument }]))
-    : parts.flatMap(x => accompaniment(x.sheet))), [parts, trackIdx])
+    ? parts.filter((_, i) => i !== trackIdx).map(x => x.sheet.instrument)
+    : backing.map(b => b.key)), [parts, backing, trackIdx])
 
   const pickSound = (next: string) => {
     setSound(next)
@@ -203,7 +204,7 @@ export default function Play() {
     if (!p || i === trackIdx) return
     const at = p.songTime()
     if (playingRef.current) { stop(); resume.current = at }
-    p.lead = i
+    p.setLead(i)
     p.seek(at)
     setTrackIdx(i)
     setMode('all')
