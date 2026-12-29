@@ -22,10 +22,11 @@ import { MeButton } from '../ui/MeButton'
 import { MessagesButton } from '../ui/MessagesButton'
 import { colors } from '../ui/theme'
 import { getFeed, getLikers, setSheetLike } from './api'
+import { cardDecor, keepDecors } from './decorCache'
 import { flushFeed, feedEvent } from './events'
 import { FeedCard, type CardActions } from './FeedCard'
 import { FeedSheet } from './FeedSheet'
-import { isMounted, mergeCards, pageIndex, PRELOAD_FROM_END, withLike } from './logic'
+import { DECOR_AHEAD, DECOR_BEHIND, isMounted, mergeCards, pageIndex, PRELOAD_FROM_END, withLike } from './logic'
 import type { FeedCard as Card, FeedTab, Liker } from './types'
 
 const TABS: { id: FeedTab; label: 'feed.forYou' | 'feed.friends' | 'feed.top' }[] = [
@@ -60,6 +61,11 @@ export function FeedScreen() {
   const ads = useFeedAds(tab === 'foryou' ? adPlan : null, active, current.cards.length)
   const items = tab === 'foryou' ? withAds(current.cards, adPlan, new Set(ads.keys())) : current.cards
   const cardAt = (i: number) => { const x = items[i]; return x && !isAdSlot(x) ? x : undefined }
+  const decorKeys = Array.from({ length: DECOR_BEHIND + DECOR_AHEAD + 1 }, (_, k) => cardAt(active - DECOR_BEHIND + k))
+    .map(c => (c ? cardDecor(c) : null)).filter(d => d !== null)
+  const decorSig = decorKeys.map(d => d.key).join(',')
+  useEffect(() => { keepDecors(decorKeys) }, [decorSig])
+  useEffect(() => () => keepDecors([]), [])
 
   const load = useCallback(async (which: FeedTab, reset = false) => {
     const s = stateRef.current[which]

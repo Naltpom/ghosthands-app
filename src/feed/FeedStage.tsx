@@ -15,10 +15,10 @@ import { usePrefs } from '../lib/usePrefs'
 import { previewStart, windowEnd } from '../listen/logic'
 import { postNotes } from '../listen/sources'
 import { RideStage } from '../ride/RideStage'
-import { useRideArt } from '../ride/useRideArt'
 import { getPost } from '../social/api'
 import { Highway } from '../ui/Highway'
 import { colors } from '../ui/theme'
+import { useFeedRideArt } from './decorCache'
 import { CARD_SECONDS } from './logic'
 import type { FeedCard } from './types'
 
@@ -37,8 +37,8 @@ interface Props {
 const LOOP_CHECK_MS = 250
 
 /** Les mains fantômes qui jouent la carte : la vue parcours dans son décor, ou la vue du lecteur de l'instrument, et son
- * son tant que la carte est à l'écran. Les cartes voisines chargent leurs notes et restent immobiles ; le décor (une
- * trentaine de Mo décodé) n'est chargé que pour la carte à l'écran, les voisines montrent sa miniature. */
+ * son tant que la carte est à l'écran. Les cartes voisines chargent leurs notes et restent immobiles ; les décors sont
+ * préparés d'avance par le feed (`keepDecors`), la miniature ne se voit que s'il n'est pas encore prêt. */
 export function FeedStage({ card, active, paused, width, height, decor, onClock, onLoop }: Props) {
   const { entitlement } = useSession()
   const prefs = usePrefs()
@@ -61,7 +61,7 @@ export function FeedStage({ card, active, paused, width, height, decor, onClock,
   }, [card.kind, card.id, playAll])
 
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
-  const rideArt = useRideArt(key, active && data ? decor : null)
+  const rideArt = useFeedRideArt(key, data ? decor : null)
   const pitched = isPitched(key) ? key : null
   const notes = useMemo(() => (data && pitched ? PITCHED[pitched].notes(data.notes) : []), [data, pitched])
   const hits = useMemo(() => (data && !pitched ? buildHits(data.notes) : []), [data, pitched])

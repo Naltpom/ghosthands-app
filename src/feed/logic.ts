@@ -51,4 +51,8 @@ export function isMounted(index: number, active: number): boolean {
   return Math.abs(index - active) <= 1
 }
 
+/** Cartes dont le décor est prêt d'avance, au-dessus et en dessous de celle à l'écran. */
+export const DECOR_BEHIND = 1
+export const DECOR_AHEAD = 2
+
 export const PRELOAD_FROM_END = 3
