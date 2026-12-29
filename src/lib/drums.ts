@@ -1,52 +1,12 @@
-import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
-import { closeGate, dropEnded, openGate, outputBus, tooLate, type Sounding } from './audioOut'
+import { AudioContext } from 'react-native-audio-api'
+import { Band } from '../backing/band'
+import type { BackingTrack, Mix } from '../backing/model'
+import { closeGate, dropEnded, openGate, outputBus, setBusVolume, tooLate, type Sounding } from './audioOut'
 import { firstAt, type Hit } from './practice'
+import { KitSampler } from './kit'
 import { countInTimes, type CountIn } from './countin'
 
-/** Kits par son (src/sounds/registry.ts) : le kit standard en WAV, les autres rendus par tools/sounds/render.py. */
-const KITS: Record<string, Record<number, number>> = {
-  standard: {
-    36: require('../../assets/drums/36.wav'),
-    37: require('../../assets/drums/37.wav'),
-    38: require('../../assets/drums/38.wav'),
-    42: require('../../assets/drums/42.wav'),
-    43: require('../../assets/drums/43.wav'),
-    44: require('../../assets/drums/44.wav'),
-    46: require('../../assets/drums/46.wav'),
-    47: require('../../assets/drums/47.wav'),
-    48: require('../../assets/drums/48.wav'),
-    49: require('../../assets/drums/49.wav'),
-    51: require('../../assets/drums/51.wav'),
-  },
-  power: {
-    36: require('../../assets/sounds/drums-power/36.mp3'),
-    37: require('../../assets/sounds/drums-power/37.mp3'),
-    38: require('../../assets/sounds/drums-power/38.mp3'),
-    42: require('../../assets/sounds/drums-power/42.mp3'),
-    43: require('../../assets/sounds/drums-power/43.mp3'),
-    44: require('../../assets/sounds/drums-power/44.mp3'),
-    46: require('../../assets/sounds/drums-power/46.mp3'),
-    47: require('../../assets/sounds/drums-power/47.mp3'),
-    48: require('../../assets/sounds/drums-power/48.mp3'),
-    49: require('../../assets/sounds/drums-power/49.mp3'),
-    51: require('../../assets/sounds/drums-power/51.mp3'),
-  },
-  brush: {
-    36: require('../../assets/sounds/drums-brush/36.mp3'),
-    37: require('../../assets/sounds/drums-brush/37.mp3'),
-    38: require('../../assets/sounds/drums-brush/38.mp3'),
-    42: require('../../assets/sounds/drums-brush/42.mp3'),
-    43: require('../../assets/sounds/drums-brush/43.mp3'),
-    44: require('../../assets/sounds/drums-brush/44.mp3'),
-    46: require('../../assets/sounds/drums-brush/46.mp3'),
-    47: require('../../assets/sounds/drums-brush/47.mp3'),
-    48: require('../../assets/sounds/drums-brush/48.mp3'),
-    49: require('../../assets/sounds/drums-brush/49.mp3'),
-    51: require('../../assets/sounds/drums-brush/51.mp3'),
-  },
-}
 const CLICK_SAMPLE = require('../../assets/drums/76.wav')
-const FALLBACK: Record<number, number> = { 35: 36, 40: 38, 41: 43, 45: 47, 50: 48, 57: 49, 59: 51 }
 const CLICK = 76
 const LOOKAHEAD = 0.2
 const TICK_MS = 40
@@ -74,7 +34,8 @@ export class DrumPlayer {
   private ctx = new AudioContext()
   private bus = outputBus(this.ctx)
   private out = openGate(this.ctx, this.bus)
-  private buffers = new Map<number, AudioBuffer>()
+  private sampler: KitSampler
+  private band: Band
   private voices: Sounding[] = []
   private timer: ReturnType<typeof setInterval> | null = null
   private opts: PlayOptions | null = null
@@ -84,21 +45,28 @@ export class DrumPlayer {
   private nextBeat = 0
   private scheduledTo = 0
 
-  constructor(private hits: Hit[], private beats: number[], private kit = 'standard') {}
+  constructor(private hits: Hit[], private beats: number[], kit = 'standard', backing: BackingTrack[] = []) {
+    this.sampler = new KitSampler(this.ctx, kit)
+    this.band = new Band(this.ctx, backing)
+    this.band.open(this.out)
+  }
 
   async load(): Promise<void> {
-    const [click] = await Promise.all([this.ctx.decodeAudioData(CLICK_SAMPLE), this.setKit(this.kit, true)])
-    this.buffers.set(CLICK, click)
+    void this.band.load()
+    await Promise.all([this.sampler.load(), this.sampler.add(CLICK, CLICK_SAMPLE)])
   }
 
   /** Autre kit ; les coups suivants le prennent. */
-  async setKit(kit: string, force = false): Promise<void> {
-    if (kit === this.kit && !force) return
-    const samples = KITS[kit] ?? KITS.standard
-    const decoded = await Promise.all(Object.entries(samples).map(async ([pitch, asset]) =>
-      [Number(pitch), await this.ctx.decodeAudioData(asset)] as const))
-    this.kit = kit
-    for (const [pitch, buffer] of decoded) this.buffers.set(pitch, buffer)
+  setKit(kit: string): Promise<void> {
+    return this.sampler.setKit(kit)
+  }
+
+  setMix(mix: Mix): void {
+    this.band.setMix(mix)
+  }
+
+  setVolume(volume: number): void {
+    setBusVolume(this.bus, volume)
   }
 
   get playing(): boolean {
@@ -126,6 +94,7 @@ export class DrumPlayer {
     this.startCtx = this.ctx.currentTime + 0.08 + lead.lead
     this.nextHit = firstAt(this.hits, opts.from)
     this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
+    this.band.from(opts.from)
     this.scheduledTo = opts.from
     this.timer = setInterval(() => this.tick(), TICK_MS)
     this.tick()
@@ -136,6 +105,7 @@ export class DrumPlayer {
     this.startSong = this.songTime()
     clearInterval(this.timer)
     this.timer = null
+    this.band.silence(this.ctx.currentTime)
   }
 
   seek(song: number): void {
@@ -166,6 +136,7 @@ export class DrumPlayer {
     this.stop()
     closeGate(this.ctx, this.out)
     this.out = openGate(this.ctx, this.bus)
+    this.band.open(this.out)
     this.voices = []
   }
 
@@ -185,19 +156,11 @@ export class DrumPlayer {
   }
 
   private sound(pitch: number, when: number, velocity: number): void {
-    const buffer = this.buffers.get(pitch) ?? this.buffers.get(FALLBACK[pitch] ?? -1)
     const now = this.ctx.currentTime
-    if (!buffer || tooLate(when, now)) return
+    if (tooLate(when, now)) return
     this.voices = dropEnded(this.voices, now)
-    const source = this.ctx.createBufferSource()
-    const gain = this.ctx.createGain()
-    source.buffer = buffer
-    gain.gain.value = Math.min(1, Math.max(0.15, velocity / 110))
-    source.connect(gain)
-    gain.connect(this.out)
-    const start = Math.max(when, now)
-    source.start(start)
-    this.voices.push({ gain, end: start + buffer.duration })
+    const v = this.sampler.voice(this.out, pitch, velocity, Math.max(when, now))
+    if (v) this.voices.push(v)
   }
 
   private tick(): void {
@@ -210,6 +173,7 @@ export class DrumPlayer {
       this.startSong = o.loopStart
       this.nextHit = firstAt(this.hits, o.loopStart)
       this.nextBeat = firstAt(this.beats.map(t => ({ t })), o.loopStart)
+      this.band.from(o.loopStart)
       this.scheduledTo = o.loopStart
       horizon = this.songTime() + LOOKAHEAD * o.rate
       this.schedule(o, Math.min(horizon, o.to))
@@ -227,6 +191,7 @@ export class DrumPlayer {
       const h = this.hits[this.nextHit++]
       if (!o.muted.includes(h.limb)) this.sound(h.pitch, this.at(h.t), h.velocity)
     }
+    this.band.schedule(until, song => this.at(song))
     while (o.metronome && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {
       this.sound(CLICK, this.at(this.beats[this.nextBeat++]), 70)
     }

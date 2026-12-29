@@ -2,6 +2,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import { isPitched, PITCHED } from '../instruments'
 import { createPlayer, type Player } from '../instruments/players'
 import { beatTimes, buildHits, type SheetNotes } from '../lib/practice'
+import { loadPrefs } from '../lib/usePrefs'
 
 /** Ce qui joue un morceau pour l'écoute : le son de la vidéo, ou les notes rejouées par les échantillons de l'app. */
 export interface Engine {
@@ -75,6 +76,7 @@ export class SynthEngine implements Engine {
     const key = isPitched(data.instrument) ? data.instrument : null
     const notes = key ? PITCHED[key].notes(data.notes) : []
     this.player = createPlayer(key, data, notes, key ? [] : buildHits(data.notes), beatTimes(data))
+    void loadPrefs().then(p => this.player.setMix(p))
   }
 
   load(): Promise<void> {

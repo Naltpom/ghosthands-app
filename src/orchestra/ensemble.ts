@@ -1,12 +1,16 @@
+import { FULL, volumeOf, type Mix } from '../backing/model'
 import type { PlayOptions } from '../instruments/common/player'
 import type { Player } from '../instruments/players'
 
 /**
  * Pistes jouées ensemble, une par lecteur : celle de l'élève mène (horloge, métronome, parties coupées), les autres
- * l'accompagnent ou se taisent. Changer de piste ne recharge aucun son.
+ * l'accompagnent au volume de leur instrument. Changer de piste ne recharge aucun son.
  */
 export class Ensemble {
-  constructor(readonly players: Player[], public lead = 0, public backing = true) {}
+  private mix: Mix = FULL
+
+  /** `keys` : l'instrument de chaque lecteur. */
+  constructor(readonly players: Player[], private keys: string[], public lead = 0) {}
 
   get leader(): Player {
     return this.players[this.lead]
@@ -28,11 +32,19 @@ export class Ensemble {
     return this.leader.clock()
   }
 
+  setMix(mix: Mix): void {
+    this.mix = mix
+    this.players.forEach((p, i) => {
+      p.setMix(mix)
+      p.setVolume(i === this.lead ? 1 : volumeOf(mix, this.keys[i]) / 100)
+    })
+  }
+
   /** Avec `onLoop`, la piste de l'élève mène aussi les reprises : les autres s'arrêtent à la fin et repartent avec elle. */
   async play(opts: PlayOptions): Promise<void> {
+    this.setMix(this.mix)
     await Promise.all(this.players.map((p, i) => {
       if (i === this.lead) return p.play(opts)
-      if (!this.backing) return p.stop()
       return p.play({ ...opts, muted: [], metronome: false, quiet: true, loop: opts.loop && !opts.onLoop, onLoop: undefined })
     }))
   }

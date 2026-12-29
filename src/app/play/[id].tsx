@@ -13,7 +13,7 @@ import { loadTracks, type SongSource } from '../../lib/songSource'
 import { INSTRUMENTS, isInstrument, isPitched, partsFor, PITCHED } from '../../instruments'
 import type { PartMode } from '../../instruments/common/notes'
 import { laneAlpha } from '../../instruments/common/stage'
-import { changeSound, createPlayer, trackPlayer } from '../../instruments/players'
+import { accompaniment, changeSound, createPlayer, trackPlayer } from '../../instruments/players'
 import { SOUNDS, soundOf } from '../../sounds/registry'
 import { PitchedStage } from '../../instruments/Stage'
 import { baseBpm, beatsPerBar, beatTimes, bpmAt, clampPct, formatTime, PCT_STEP, LIMBS, limbsFor, MODES, scrollTime, sectionsOf, type Limb, type Mode, type SheetNotes } from '../../lib/practice'
@@ -22,7 +22,7 @@ import { canPlayAll } from '../../lib/access'
 import { useSession } from '../../lib/session'
 import type { Key } from '../../lib/i18n'
 import { chosenInstruments, panelStyleOf, RIDE, styleOf } from '../../lib/prefs'
-import { loadPrefs, usePrefs, useT } from '../../lib/usePrefs'
+import { loadPrefs, savePrefs, usePrefs, useT } from '../../lib/usePrefs'
 import { coverUri } from '../../lib/catalog'
 import { BackButton } from '../../ui/BackButton'
 import { Button } from '../../ui/Button'
@@ -52,6 +52,8 @@ import { randomDecor, rideDecor, type Decor } from '../../game/slide/decors'
 import { PlayItSheet } from '../../game/Promote'
 import { FREE_TAKE_SECONDS, useTake } from '../../practice/useTake'
 import { noteName, targetsOf } from '../../hear/wait'
+import { DEFAULT_BACKING, keysOf, setAll, SILENT } from '../../backing/model'
+import { BackingPanel } from '../../backing/BackingPanel'
 import { Ensemble } from '../../orchestra/ensemble'
 import { RideStage } from '../../ride/RideStage'
 import { useRideArt } from '../../ride/useRideArt'
@@ -69,7 +71,6 @@ export default function Play() {
   const insets = useSafeAreaInsets()
   const [sheets, setSheets] = useState<SheetNotes[] | null>(null)
   const [trackIdx, setTrackIdx] = useState(0)
-  const [backing, setBacking] = useState(true)
   const [orchestra, setOrchestra] = useState(false)
   const data = sheets?.[trackIdx] ?? null
   const [drawnDecor] = useState(randomDecor)
@@ -173,14 +174,22 @@ export default function Play() {
   useEffect(() => {
     if (!parts.length) return
     const players = parts.length === 1
-      ? [createPlayer(parts[0].pitched, parts[0].sheet, parts[0].notes, parts[0].hits, parts[0].beats, parts[0].sheet.sound)]
+      ? [createPlayer(parts[0].pitched, parts[0].sheet, parts[0].notes, parts[0].hits, parts[0].beats)]
       : parts.map(x => trackPlayer(x.pitched, x.notes, x.hits, x.beats, x.sheet.sound))
-    const p = new Ensemble(players, trackIdx)
+    const p = new Ensemble(players, parts.map(x => x.sheet.instrument), trackIdx)
+    p.setMix(heardMix)
     player.current = p
     setReady(false)
     p.load().then(() => setReady(true), () => setError(true))
     return () => { p.release(); player.current = null }
   }, [parts])
+
+  // Le micro du mode attente prendrait l'accompagnement pour l'instrument de l'élève.
+  const heardMix = waitOn ? SILENT : prefs
+  useEffect(() => { player.current?.setMix(heardMix) }, [heardMix])
+  const backingKeys = useMemo(() => keysOf(parts.length > 1
+    ? parts.flatMap((x, i) => (i === trackIdx ? [] : [{ key: x.sheet.instrument }]))
+    : parts.flatMap(x => accompaniment(x.sheet))), [parts, trackIdx])
 
   const pickSound = (next: string) => {
     setSound(next)
@@ -199,10 +208,7 @@ export default function Play() {
     setMode('all')
     setSound(parts[i].sheet.sound ?? null)
   }
-  const toggleBacking = () => {
-    if (player.current) player.current.backing = !backing
-    setBacking(!backing)
-  }
+  const toggleBacking = () => savePrefs(setAll(prefs, prefs.backing ? 0 : DEFAULT_BACKING))
 
   /** Reprise de la boucle, au tempo et sur le passage du dernier départ. */
   const loopEnd = useRef((_pct: number, _span: Span) => {})
@@ -286,7 +292,7 @@ export default function Play() {
     restartIfPlaying(next)
   }
 
-  useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome, backing])
+  useEffect(() => { restartIfPlaying() }, [mode, muteMine, waitOn, metronome])
   useEffect(() => {
     const at = resume.current
     resume.current = null
@@ -398,7 +404,7 @@ export default function Play() {
   const shownTracks = orchestra ? parts.map((_, i) => i) : [trackIdx]
   const trackPills = parts.length > 1 && (
     <TrackPills instruments={parts.map(x => x.sheet.instrument)} current={trackIdx} onPick={pickTrack} actions={[
-      { icon: backing ? 'speaker' : 'speakerOff', label: t(backing ? 'orchestra.backingOn' : 'orchestra.backingOff'), onPress: toggleBacking },
+      { icon: prefs.backing ? 'speaker' : 'speakerOff', label: t(prefs.backing ? 'orchestra.backingOn' : 'orchestra.backingOff'), onPress: toggleBacking },
       { icon: 'columns', label: t('orchestra.view'), on: orchestra, onPress: () => setOrchestra(o => !o) },
     ]} />
   )
@@ -589,6 +595,7 @@ export default function Play() {
               ))}
             </View>
             <SwitchRow label={t('play.metronome')} value={metronome} onChange={setMetronome} />
+            <BackingPanel keys={backingKeys} onPreview={mix => { if (!waitOn) player.current?.setMix(mix) }} />
           </>
         )}
         {tab === 'view' && (

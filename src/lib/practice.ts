@@ -2,8 +2,9 @@ import type { Key } from './i18n.ts'
 import { STANDARD } from './palettes.ts'
 
 export type Limb = 'LH' | 'RH' | 'LF' | 'RF'
-/** [t, d, hauteur, vélocité, main, rôle, élément de batterie ou placement (autres instruments), membre]. */
-export type NoteRow = [number, number, number, number, number, number, (string | number[])?, string?]
+/** [t, d, hauteur, vélocité, main, rôle, élément de batterie ou placement (autres instruments), membre].
+ * Accompagnement (rôle 0) : la 7e case est son programme General MIDI, 128 pour les percussions. */
+export type NoteRow = [number, number, number, number, number, number, (string | number | number[])?, string?]
 
 export interface SheetNotes {
   id: number
@@ -156,11 +157,11 @@ export function clampPct(pct: number): number {
   return Math.round(Math.min(MAX_PCT, Math.max(MIN_PCT, pct)))
 }
 
-/** Pourcentage le plus proche d'une position sur la barre (0 à gauche, 1 à droite), par pas de PCT_STEP. */
-export function pctAt(fraction: number): number {
+/** Valeur la plus proche d'une position sur une barre (0 à gauche, 1 à droite), par pas de `step`. */
+export function stepAt(fraction: number, min: number, max: number, step: number): number {
   'worklet'
   const f = Math.min(1, Math.max(0, fraction))
-  return Math.round((MIN_PCT + f * (MAX_PCT - MIN_PCT)) / PCT_STEP) * PCT_STEP
+  return Math.round((min + f * (max - min)) / step) * step
 }
 
 export function bpmAt(base: number, pct: number): number {

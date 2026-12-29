@@ -1,0 +1,150 @@
+import type { SampleBank } from '../instruments/common/sampler'
+import { GUITAR_SOUNDS } from '../instruments/guitar/sounds'
+import { PIANO_SOUNDS } from '../instruments/piano/sounds'
+import { VIOLIN_SOUNDS } from '../instruments/violin/sounds'
+import type { BackingKey } from './model'
+
+/** Échantillons FluidR3_GM (licence MIT) des instruments que personne ne joue à l'écran, rendus par tools/sounds/render.py. */
+const BANKS: Record<string, SampleBank> = {
+  strings: {
+    low: 28,
+    step: 5,
+    release: 0.5,
+    gain: 0.9,
+    files: [
+      require('../../assets/sounds/backing-strings/28.mp3'),
+      require('../../assets/sounds/backing-strings/33.mp3'),
+      require('../../assets/sounds/backing-strings/38.mp3'),
+      require('../../assets/sounds/backing-strings/43.mp3'),
+      require('../../assets/sounds/backing-strings/48.mp3'),
+      require('../../assets/sounds/backing-strings/53.mp3'),
+      require('../../assets/sounds/backing-strings/58.mp3'),
+      require('../../assets/sounds/backing-strings/63.mp3'),
+      require('../../assets/sounds/backing-strings/68.mp3'),
+      require('../../assets/sounds/backing-strings/73.mp3'),
+      require('../../assets/sounds/backing-strings/78.mp3'),
+      require('../../assets/sounds/backing-strings/83.mp3'),
+      require('../../assets/sounds/backing-strings/88.mp3'),
+      require('../../assets/sounds/backing-strings/93.mp3'),
+      require('../../assets/sounds/backing-strings/98.mp3'),
+    ],
+  },
+  bass: {
+    low: 28,
+    step: 5,
+    release: 0.15,
+    gain: 1.0,
+    files: [
+      require('../../assets/sounds/backing-bass/28.mp3'),
+      require('../../assets/sounds/backing-bass/33.mp3'),
+      require('../../assets/sounds/backing-bass/38.mp3'),
+      require('../../assets/sounds/backing-bass/43.mp3'),
+      require('../../assets/sounds/backing-bass/48.mp3'),
+      require('../../assets/sounds/backing-bass/53.mp3'),
+      require('../../assets/sounds/backing-bass/58.mp3'),
+      require('../../assets/sounds/backing-bass/63.mp3'),
+    ],
+  },
+  organ: {
+    low: 36,
+    step: 5,
+    release: 0.15,
+    gain: 0.8,
+    files: [
+      require('../../assets/sounds/backing-organ/36.mp3'),
+      require('../../assets/sounds/backing-organ/41.mp3'),
+      require('../../assets/sounds/backing-organ/46.mp3'),
+      require('../../assets/sounds/backing-organ/51.mp3'),
+      require('../../assets/sounds/backing-organ/56.mp3'),
+      require('../../assets/sounds/backing-organ/61.mp3'),
+      require('../../assets/sounds/backing-organ/66.mp3'),
+      require('../../assets/sounds/backing-organ/71.mp3'),
+      require('../../assets/sounds/backing-organ/76.mp3'),
+      require('../../assets/sounds/backing-organ/81.mp3'),
+      require('../../assets/sounds/backing-organ/86.mp3'),
+      require('../../assets/sounds/backing-organ/91.mp3'),
+      require('../../assets/sounds/backing-organ/96.mp3'),
+    ],
+  },
+  brass: {
+    low: 36,
+    step: 5,
+    release: 0.2,
+    gain: 0.8,
+    files: [
+      require('../../assets/sounds/backing-brass/36.mp3'),
+      require('../../assets/sounds/backing-brass/41.mp3'),
+      require('../../assets/sounds/backing-brass/46.mp3'),
+      require('../../assets/sounds/backing-brass/51.mp3'),
+      require('../../assets/sounds/backing-brass/56.mp3'),
+      require('../../assets/sounds/backing-brass/61.mp3'),
+      require('../../assets/sounds/backing-brass/66.mp3'),
+      require('../../assets/sounds/backing-brass/71.mp3'),
+      require('../../assets/sounds/backing-brass/76.mp3'),
+      require('../../assets/sounds/backing-brass/81.mp3'),
+      require('../../assets/sounds/backing-brass/86.mp3'),
+    ],
+  },
+  reed: {
+    low: 48,
+    step: 5,
+    release: 0.2,
+    gain: 0.8,
+    files: [
+      require('../../assets/sounds/backing-reed/48.mp3'),
+      require('../../assets/sounds/backing-reed/53.mp3'),
+      require('../../assets/sounds/backing-reed/58.mp3'),
+      require('../../assets/sounds/backing-reed/63.mp3'),
+      require('../../assets/sounds/backing-reed/68.mp3'),
+      require('../../assets/sounds/backing-reed/73.mp3'),
+      require('../../assets/sounds/backing-reed/78.mp3'),
+      require('../../assets/sounds/backing-reed/83.mp3'),
+      require('../../assets/sounds/backing-reed/88.mp3'),
+      require('../../assets/sounds/backing-reed/93.mp3'),
+    ],
+  },
+  flute: {
+    low: 60,
+    step: 5,
+    release: 0.2,
+    gain: 0.8,
+    files: [
+      require('../../assets/sounds/backing-flute/60.mp3'),
+      require('../../assets/sounds/backing-flute/65.mp3'),
+      require('../../assets/sounds/backing-flute/70.mp3'),
+      require('../../assets/sounds/backing-flute/75.mp3'),
+      require('../../assets/sounds/backing-flute/80.mp3'),
+      require('../../assets/sounds/backing-flute/85.mp3'),
+      require('../../assets/sounds/backing-flute/90.mp3'),
+      require('../../assets/sounds/backing-flute/95.mp3'),
+      require('../../assets/sounds/backing-flute/100.mp3'),
+    ],
+  },
+  lead: {
+    low: 40,
+    step: 5,
+    release: 0.15,
+    gain: 0.9,
+    files: [
+      require('../../assets/sounds/backing-lead/40.mp3'),
+      require('../../assets/sounds/backing-lead/45.mp3'),
+      require('../../assets/sounds/backing-lead/50.mp3'),
+      require('../../assets/sounds/backing-lead/55.mp3'),
+      require('../../assets/sounds/backing-lead/60.mp3'),
+      require('../../assets/sounds/backing-lead/65.mp3'),
+      require('../../assets/sounds/backing-lead/70.mp3'),
+      require('../../assets/sounds/backing-lead/75.mp3'),
+      require('../../assets/sounds/backing-lead/80.mp3'),
+      require('../../assets/sounds/backing-lead/85.mp3'),
+      require('../../assets/sounds/backing-lead/90.mp3'),
+      require('../../assets/sounds/backing-lead/95.mp3'),
+      require('../../assets/sounds/backing-lead/100.mp3'),
+    ],
+  },
+}
+
+const OWN: Partial<Record<BackingKey, Record<string, SampleBank>>> = { piano: PIANO_SOUNDS, guitare: GUITAR_SOUNDS, violon: VIOLIN_SOUNDS }
+
+export function backingBank(key: BackingKey, sound: string): SampleBank {
+  return BANKS[sound] ?? OWN[key]?.[sound] ?? GUITAR_SOUNDS[sound] ?? PIANO_SOUNDS.grand
+}

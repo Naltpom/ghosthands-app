@@ -1,11 +1,11 @@
-import { AudioContext, type AudioBuffer, type AudioBufferSourceNode } from 'react-native-audio-api'
-import { closeGate, dropEnded, openGate, outputBus, tooLate, type Sounding } from '../../lib/audioOut'
+import { AudioContext, type AudioBuffer } from 'react-native-audio-api'
+import { Band } from '../../backing/band'
+import type { BackingTrack, Mix } from '../../backing/model'
+import { closeGate, dropEnded, openGate, outputBus, setBusVolume, tooLate, type Sounding } from '../../lib/audioOut'
 import { countInTimes, type CountIn } from '../../lib/countin'
 import { firstAt } from '../../lib/practice'
 import type { Note } from './notes'
-
-/** Banque d'échantillons : une note toutes les `step` demi-tons à partir de `low`, transposée à la lecture. */
-export interface SampleBank { low: number; step: number; files: number[]; release: number; gain: number }
+import { fade, PitchSampler, type SampleBank, type Voice } from './sampler'
 
 export interface PlayOptions {
   from: number
@@ -28,26 +28,9 @@ export interface PlayOptions {
 const CLICK = require('../../../assets/drums/76.wav')
 const LOOKAHEAD = 0.2
 const TICK_MS = 40
-const BACKING_GAIN = 0.45
 
-interface Voice extends Sounding { source: AudioBufferSourceNode; pitch: number; hit: boolean }
-
-/** Échantillon d'une case de la banque et la note où il sonne juste. */
-interface Sample { buffer: AudioBuffer; root: number }
-
-/**
- * Décode une banque ; une case dont le fichier ne se décode pas prend l'échantillon voisin le plus proche, pour
- * qu'un seul son raté ne bloque pas tout le morceau.
- */
-async function decodeBank(ctx: AudioContext, bank: SampleBank): Promise<Sample[]> {
-  const decoded = await Promise.all(bank.files.map(f => ctx.decodeAudioData(f).catch(() => null)))
-  const ok = decoded.flatMap((buffer, i) => (buffer ? [{ buffer, root: bank.low + i * bank.step }] : []))
-  if (!ok.length) throw new Error('no sample decoded')
-  return decoded.map((_, i) => {
-    const pitch = bank.low + i * bank.step
-    return ok.reduce((best, s) => (Math.abs(s.root - pitch) < Math.abs(best.root - pitch) ? s : best))
-  })
-}
+/** L'accompagnement est joué par `Band`, à son propre volume. */
+const mine = (notes: Note[]): Note[] => notes.filter(n => !n.backing)
 
 /**
  * Lecteur d'un instrument à hauteur : chaque note est programmée sur l'horloge audio un peu en avance ; les notes
@@ -57,10 +40,13 @@ export class NotePlayer {
   private ctx = new AudioContext()
   private bus = outputBus(this.ctx)
   private out = openGate(this.ctx, this.bus)
-  private buffers: Sample[] = []
-  private backingBuffers: Sample[] = []
+  private sampler: PitchSampler
+  private band: Band
+  private notes: Note[]
   private click: AudioBuffer | null = null
   private voices: Voice[] = []
+  /** Voix lancées par un toucher : la même note refrappée les efface. */
+  private struck = new Set<Voice>()
   private clicks: Sounding[] = []
   private timer: ReturnType<typeof setInterval> | null = null
   private opts: PlayOptions | null = null
@@ -70,23 +56,34 @@ export class NotePlayer {
   private nextBeat = 0
   private scheduledTo = 0
 
-  constructor(private notes: Note[], private beats: number[], private bank: SampleBank, private backing: SampleBank,
-    private endOf: (n: Note) => number = n => n.t + n.d) {}
+  constructor(notes: Note[], private beats: number[], private bank: SampleBank, backing: BackingTrack[] = [],
+    private endOf: (n: Note) => number = n => n.t + n.d) {
+    this.notes = mine(notes)
+    this.sampler = new PitchSampler(this.ctx, bank)
+    this.band = new Band(this.ctx, backing)
+    this.band.open(this.out)
+  }
 
   async load(): Promise<void> {
-    ;[this.buffers, this.backingBuffers, this.click] = await Promise.all([
-      decodeBank(this.ctx, this.bank), this.backing === this.bank ? Promise.resolve([]) : decodeBank(this.ctx, this.backing),
-      this.ctx.decodeAudioData(CLICK).catch(() => null),
-    ])
-    if (this.backing === this.bank) this.backingBuffers = this.buffers
+    void this.band.load()
+    ;[, this.click] = await Promise.all([this.sampler.load(), this.ctx.decodeAudioData(CLICK).catch(() => null)])
   }
 
   /** Autre jeu d'échantillons ; les notes suivantes le prennent, celles qui sonnent finissent avec l'ancien. */
   async setBank(bank: SampleBank): Promise<void> {
     if (bank === this.bank) return
-    const buffers = bank === this.backing ? this.backingBuffers : await decodeBank(this.ctx, bank)
+    const sampler = new PitchSampler(this.ctx, bank)
+    await sampler.load()
     this.bank = bank
-    this.buffers = buffers
+    this.sampler = sampler
+  }
+
+  setMix(mix: Mix): void {
+    this.band.setMix(mix)
+  }
+
+  setVolume(volume: number): void {
+    setBusVolume(this.bus, volume)
   }
 
   get playing(): boolean {
@@ -112,6 +109,7 @@ export class NotePlayer {
     this.startCtx = this.ctx.currentTime + 0.08 + lead.lead
     this.nextNote = firstAt(this.notes, opts.from)
     this.nextBeat = firstAt(this.beats.map(t => ({ t })), opts.from)
+    this.band.from(opts.from)
     this.scheduledTo = opts.from
     this.timer = setInterval(() => this.tick(), TICK_MS)
     this.tick()
@@ -135,10 +133,10 @@ export class NotePlayer {
 
   /** Nouvelles notes pendant la lecture (éditeur) : ce qui est déjà programmé reste, la suite suit la nouvelle grille. */
   update(notes: Note[], beats: number[], to?: number): void {
-    this.notes = notes
+    this.notes = mine(notes)
     this.beats = beats
     if (this.opts && to !== undefined) this.opts = { ...this.opts, to }
-    this.nextNote = firstAt(notes, this.scheduledTo)
+    this.nextNote = firstAt(this.notes, this.scheduledTo)
     this.nextBeat = firstAt(beats.map(t => ({ t })), this.scheduledTo)
   }
 
@@ -150,11 +148,18 @@ export class NotePlayer {
     if (this.ctx.state !== 'running') await this.ctx.resume()
     const now = this.ctx.currentTime
     const start = this.hitAt(song)
-    for (const v of this.voices) {
-      if (v.hit && v.pitch === pitch && v.end > start) this.fade(v, start, 0.02, 0.1)
+    for (const v of this.struck) {
+      if (v.end <= start) this.struck.delete(v)
+      else if (v.pitch === pitch) {
+        fade(v, start, 0.02, 0.1)
+        this.struck.delete(v)
+      }
     }
     this.voices = dropEnded(this.voices, now)
-    this.voiceAt({ t: 0, d, pitch, velocity, part: '', backing: false, place: [] }, start, start + d, true)
+    const v = this.sampler.voice(this.out, pitch, velocity, start, start + d)
+    if (!v) return
+    this.voices.push(v)
+    this.struck.add(v)
   }
 
   /** Coupe tout ce qui sonne ou est déjà programmé, lecture comprise (relance d'une partie). */
@@ -162,7 +167,9 @@ export class NotePlayer {
     this.stop()
     closeGate(this.ctx, this.out)
     this.out = openGate(this.ctx, this.bus)
+    this.band.open(this.out)
     this.voices = []
+    this.struck.clear()
     this.clicks = []
   }
 
@@ -173,16 +180,9 @@ export class NotePlayer {
 
   private silence(): void {
     const now = this.ctx.currentTime
-    for (const v of this.voices) this.fade(v, now, 0.03, 0.15)
-  }
-
-  /** Éteint une voix en douceur ; elle reste suivie jusqu'à sa fin, pour être débranchée. */
-  private fade(v: Voice, now: number, tau: number, length: number): void {
-    v.gain.gain.cancelScheduledValues(now)
-    v.gain.gain.setTargetAtTime(0, now, tau)
-    v.source.stop(now + length)
-    v.end = now + length
-    v.hit = false
+    for (const v of this.voices) fade(v, now, 0.03, 0.15)
+    this.struck.clear()
+    this.band.silence(now)
   }
 
   private at(song: number): number {
@@ -199,26 +199,8 @@ export class NotePlayer {
     const now = this.ctx.currentTime
     if (tooLate(this.at(n.t), now)) return
     const start = Math.max(this.at(n.t), now)
-    this.voiceAt(n, start, Math.max(start + 0.05, this.at(this.endOf(n))))
-  }
-
-  private voiceAt(n: Note, start: number, end: number, hit = false): void {
-    const bank = n.backing ? this.backing : this.bank
-    const buffers = n.backing ? this.backingBuffers : this.buffers
-    if (!buffers.length) return
-    const idx = Math.min(buffers.length - 1, Math.max(0, Math.round((n.pitch - bank.low) / bank.step)))
-    const source = this.ctx.createBufferSource()
-    const gain = this.ctx.createGain()
-    source.buffer = buffers[idx].buffer
-    source.playbackRate.value = Math.pow(2, (n.pitch - buffers[idx].root) / 12)
-    const level = bank.gain * Math.min(1, Math.max(0.12, n.velocity / 115)) * (n.backing ? BACKING_GAIN : 1)
-    gain.gain.setValueAtTime(level, start)
-    gain.gain.setTargetAtTime(0, end, bank.release / 3)
-    source.connect(gain)
-    gain.connect(this.out)
-    source.start(start)
-    source.stop(end + bank.release)
-    this.voices.push({ source, gain, end: end + bank.release, pitch: n.pitch, hit })
+    const v = this.sampler.voice(this.out, n.pitch, n.velocity, start, Math.max(start + 0.05, this.at(this.endOf(n))))
+    if (v) this.voices.push(v)
   }
 
   private tick(): void {
@@ -234,6 +216,7 @@ export class NotePlayer {
       this.startSong = o.loopStart
       this.nextNote = firstAt(this.notes, o.loopStart)
       this.nextBeat = firstAt(this.beats.map(t => ({ t })), o.loopStart)
+      this.band.from(o.loopStart)
       this.scheduledTo = o.loopStart
       horizon = this.songTime() + LOOKAHEAD * o.rate
       this.schedule(o, Math.min(horizon, o.to))
@@ -249,8 +232,9 @@ export class NotePlayer {
     this.scheduledTo = Math.max(this.scheduledTo, until)
     while (this.nextNote < this.notes.length && this.notes[this.nextNote].t < until) {
       const n = this.notes[this.nextNote++]
-      if (n.backing || !o.muted.includes(n.part)) this.voice(n)
+      if (!o.muted.includes(n.part)) this.voice(n)
     }
+    this.band.schedule(until, song => this.at(song))
     while (o.metronome && this.click && this.nextBeat < this.beats.length && this.beats[this.nextBeat] < until) {
       this.clickAt(this.at(this.beats[this.nextBeat++]), 0.6)
     }
