@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { memo, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tap } from '../ui/Tap'
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import type { Clock } from '../instruments/common/useSongNow'
 import { useSongNow } from '../instruments/common/useSongNow'
@@ -29,6 +29,8 @@ export interface CardActions {
 
 interface Props { card: Card; active: boolean; focused: boolean; width: number; height: number; topInset: number; actions: CardActions }
 
+const CAPTION_MS = 5000
+const CAPTION_DIM = 0.2
 const DOUBLE_TAP_MS = 260
 
 function RailButton({ icon, label, count, on, onPress, onCount }: { icon: IconName; label: string; count?: number; on?: boolean
@@ -66,10 +68,14 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
   const single = useRef<ReturnType<typeof setTimeout> | null>(null)
   const burst = useSharedValue(0)
   const chrome = useSharedValue(1)
+  const caption = useSharedValue(1)
 
   useEffect(() => { if (!active) setPaused(false) }, [active])
   useEffect(() => () => { if (single.current) clearTimeout(single.current) }, [])
   useEffect(() => { chrome.value = withTiming(clean ? 0 : 1, { duration: 180 }) }, [clean, chrome])
+  useEffect(() => {
+    caption.value = active ? withDelay(CAPTION_MS, withTiming(CAPTION_DIM, { duration: 400 })) : 1
+  }, [active, caption])
 
   const onPress = () => {
     const now = Date.now()
@@ -87,6 +93,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
 
   const heart = useAnimatedStyle(() => ({ opacity: burst.value, transform: [{ scale: 0.6 + burst.value * 0.6 }] }))
   const overlay = useAnimatedStyle(() => ({ opacity: chrome.value }))
+  const dimmed = useAnimatedStyle(() => ({ opacity: chrome.value * caption.value }))
   const stageH = Math.round(height * 0.62)
   const author = card.author
   const meta = [card.instrument_label ?? t(`instrument.${card.instrument}` as Key), card.style ? t(`style.${card.style}` as Key) : null,
@@ -112,8 +119,8 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
         </Animated.View>
       </Tap>
 
-      <Animated.View style={[styles.shade, overlay]} pointerEvents="none" />
-      <Animated.View style={[styles.bottom, overlay]} pointerEvents={clean ? 'none' : 'box-none'}>
+      <Animated.View style={[styles.shade, { top: topInset + 56 + stageH }, overlay]} pointerEvents="none" />
+      <Animated.View style={[styles.bottom, dimmed]} pointerEvents={clean ? 'none' : 'box-none'}>
         <View style={styles.top} pointerEvents="box-none">
           <View style={styles.caption} pointerEvents="box-none">
             <Tap accessibilityRole="link" disabled={!author || author.official} hitSlop={4}
@@ -164,7 +171,7 @@ export const FeedCard = memo(FeedCardView)
 
 const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, right: 0, opacity: 0.96 },
-  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 320, backgroundColor: 'rgba(13, 18, 32, 0.72)' },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(13, 18, 32, 0.72)' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 14, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   caption: { flex: 1, paddingLeft: 16, gap: 4 },
