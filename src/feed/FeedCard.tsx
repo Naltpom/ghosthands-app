@@ -31,6 +31,8 @@ export interface CardActions {
 interface Props { card: Card; active: boolean; focused: boolean; width: number; height: number; topInset: number; actions: CardActions }
 
 const CAPTION_MS = 5000
+/** La légende se lit aussi sur un décor clair, sans voile qui couvrirait la vue parcours. */
+const SHADOW = { textShadowColor: 'rgba(0, 0, 0, 0.7)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }
 const CAPTION_DIM = 0.2
 const DOUBLE_TAP_MS = 260
 
@@ -99,7 +101,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
   const stageTop = topInset + 56
   const decor = useMemo(() => ((card.backdrop ?? 'ride') === 'ride' ? rideDecor(card.decor) ?? decorFor(card.id) : null),
     [card.backdrop, card.decor, card.id])
-  const frame = decor ? { top: 0, height: stageTop + stageH } : { top: stageTop, height: stageH }
+  const frame = decor ? { top: 0, height } : { top: stageTop, height: stageH }
   const author = card.author
   const meta = [card.instrument_label ?? t(`instrument.${card.instrument}` as Key), card.style ? t(`style.${card.style}` as Key) : null,
     card.bpm ? t('feed.bpm', { n: card.bpm }) : null].filter(Boolean).join(' · ')
@@ -124,10 +126,10 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
         </Animated.View>
       </Tap>
 
-      <Animated.View style={[styles.shade, { top: stageTop + stageH }, overlay]} pointerEvents="none" />
-      <Animated.View style={[styles.bottom, dimmed]} pointerEvents={clean ? 'none' : 'box-none'}>
+      {!decor && <Animated.View style={[styles.shade, { top: stageTop + stageH }, overlay]} pointerEvents="none" />}
+      <Animated.View style={[styles.bottom, overlay]} pointerEvents={clean ? 'none' : 'box-none'}>
         <View style={styles.top} pointerEvents="box-none">
-          <View style={styles.caption} pointerEvents="box-none">
+          <Animated.View style={[styles.caption, dimmed]} pointerEvents="box-none">
             <Tap accessibilityRole="link" disabled={!author || author.official} hitSlop={4}
               onPress={() => author && router.push(`/u/${author.handle}`)}>
               <Text style={styles.handle}>@{author?.handle ?? 'ghosthands'}{author?.official ? '  ✓' : ''}</Text>
@@ -139,7 +141,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
               <Text style={styles.sub} numberOfLines={1}>{meta}</Text>
             </View>
             {card.likes_today !== undefined && <Text style={styles.today}>{t('feed.todayLikes', { n: card.likes_today })}</Text>}
-          </View>
+          </Animated.View>
           <View style={styles.rail} pointerEvents="box-none">
             <RailButton icon={card.liked ? 'heartFill' : 'heart'} on={card.liked} label={t(card.liked ? 'feed.unlike' : 'feed.like')}
               count={card.likes} onPress={() => actions.like(card, !card.liked)} onCount={() => actions.likers(card)} />
@@ -180,9 +182,9 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 14, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   caption: { flex: 1, paddingLeft: 16, gap: 4 },
-  handle: { color: colors.strong, fontSize: 15, fontWeight: '700' },
-  title: { color: colors.strong, fontSize: 22, lineHeight: 27, fontFamily: fonts.title },
-  sub: { color: colors.mute, fontSize: 13, flexShrink: 1 },
+  handle: { color: colors.strong, fontSize: 15, fontWeight: '700', ...SHADOW },
+  title: { color: colors.strong, fontSize: 22, lineHeight: 27, fontFamily: fonts.title, ...SHADOW },
+  sub: { color: colors.mute, fontSize: 13, flexShrink: 1, ...SHADOW },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   today: { color: colors.pro, fontSize: 13, fontWeight: '600' },
   rail: { paddingRight: 2, alignItems: 'center', gap: 12 },
