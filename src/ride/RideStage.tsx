@@ -45,7 +45,15 @@ export function RideStage({ instrument, art, notes, hits, duration, beats, beats
   const palette = usePalette()
   const now = useSongNow(clock, hold)
   const fail = useDrawFailure('ride')
-  const [, setLaidOut] = useState(false)
+  const [, redraw] = useState(0)
+  // Monté pendant que le son joue déjà (images du décor arrivées en cours de lecture dans le feed), le canevas Android
+  // peut rester vide jusqu'au rendu React suivant, qu'un toucher provoquait : on en provoque deux à son arrivée.
+  useEffect(() => {
+    if (!art) return
+    const first = requestAnimationFrame(() => redraw(n => n + 1))
+    const again = setTimeout(() => redraw(n => n + 1), 300)
+    return () => { cancelAnimationFrame(first); clearTimeout(again) }
+  }, [art])
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontSize: 16, fontWeight: 'bold' }), [])
 
   const song = useMemo(() => {
@@ -80,9 +88,7 @@ export function RideStage({ instrument, art, notes, hits, duration, beats, beats
   return (
     <View style={[bare ? styles.bare : stageStyle, { width, height }]}>
       {art
-        // Monté hors d'un rendu en cours (images arrivées pendant la lecture du feed), le canevas Android reste vide
-        // jusqu'au rendu suivant : sa première mise en page en provoque un.
-        ? <Canvas style={{ width, height }} onLayout={() => setLaidOut(true)}><Picture picture={picture} /></Canvas>
+        ? <Canvas style={{ width, height }}><Picture picture={picture} /></Canvas>
         : <ActivityIndicator style={styles.wait} color={ui.strong} />}
     </View>
   )

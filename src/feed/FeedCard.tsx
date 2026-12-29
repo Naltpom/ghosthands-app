@@ -105,7 +105,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
       <Tap style={StyleSheet.absoluteFill} onPress={onPress} delayLongPress={280} onLongPress={() => setClean(true)}
         onPressOut={() => setClean(false)} accessibilityRole="button" accessibilityLabel={t(paused ? 'play.play' : 'play.pause')}
         accessibilityHint={t('feed.holdHint')}>
-        <View style={[styles.stage, frame]} pointerEvents="none">
+        <View style={[styles.stage, frame, decor && styles.opaque]} pointerEvents="none">
           <FeedStage card={card} active={active && focused} paused={paused} width={width} height={frame.height} decor={decor}
             onClock={(clock, from, to) => setTime({ clock, from, to })} onLoop={() => actions.loop(card)} />
         </View>
@@ -171,6 +171,7 @@ export const FeedCard = memo(FeedCardView)
 
 const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, right: 0, opacity: 0.96 },
+  opaque: { opacity: 1 },
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(13, 18, 32, 0.72)' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 14, gap: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
