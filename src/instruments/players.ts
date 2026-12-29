@@ -19,7 +19,7 @@ const bankOf = (key: PitchedKey, sound?: string | null) => SOUNDS[key][soundOf(k
 
 /** Ce qui accompagne une partition : ses propres voix de fond, et les autres pistes de sa composition. */
 export function accompaniment(data: SheetNotes, others: SheetNotes[] = []): BackingTrack[] {
-  return [...backingOf(data.notes), ...others.flatMap(s => (isInstrument(s.instrument) ? [trackBacking(s, soundOf(s.instrument, s.sound))] : []))]
+  return [...backingOf(data), ...others.flatMap(s => (isInstrument(s.instrument) ? [trackBacking(s, soundOf(s.instrument, s.sound))] : []))]
 }
 
 /** Lecteur du bon instrument et du bon son, avec son accompagnement (`others` : les autres pistes de la composition). */

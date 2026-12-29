@@ -65,8 +65,7 @@ export class NotePlayer {
   }
 
   async load(): Promise<void> {
-    void this.band.load()
-    ;[, this.click] = await Promise.all([this.sampler.load(), this.ctx.decodeAudioData(CLICK).catch(() => null)])
+    ;[this.click] = await Promise.all([this.ctx.decodeAudioData(CLICK).catch(() => null), this.sampler.load(), this.band.load()])
   }
 
   /** Autre jeu d'échantillons ; les notes suivantes le prennent, celles qui sonnent finissent avec l'ancien. */

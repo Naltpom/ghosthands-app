@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { stepAt } from '../lib/practice'
@@ -49,9 +49,10 @@ export function Slider({ label, value, min, max, step, mark, onChange, onPreview
   }
 
   const pan = usePanGesture({
-    minDistance: 0,
+    activeOffsetX: [-4, 4],
+    failOffsetY: [-10, 10],
     hitSlop: { vertical: 12 },
-    onBegin: ev => {
+    onActivate: ev => {
       'worklet'
       dragging.value = true
       pos.value = fromX(ev.x)
@@ -73,13 +74,23 @@ export function Slider({ label, value, min, max, step, mark, onChange, onPreview
     },
   })
 
+  const tap = useTapGesture({
+    hitSlop: { vertical: 12 },
+    onActivate: ev => {
+      'worklet'
+      pos.value = fromX(ev.x)
+      scheduleOnRN(onChange, pos.value)
+    },
+  })
+  const gesture = useCompetingGestures(pan, tap)
+
   const fill = useAnimatedStyle(() => ({ width: fractionOf(pos.value) * width.value }))
   const thumb = useAnimatedStyle(() => ({
     transform: [{ translateX: fractionOf(pos.value) * width.value - THUMB / 2 }, { scale: dragging.value ? 1.25 : 1 }],
   }))
 
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={gesture}>
       <View style={styles.hit} onLayout={e => { width.value = e.nativeEvent.layout.width }}
         accessible accessibilityRole="adjustable" accessibilityLabel={label}
         accessibilityValue={{ min, max, now: shown, text: `${shown}%` }}

@@ -8,8 +8,17 @@ import { backingBank } from './sounds'
 
 /** Au-delà, la voix la plus ancienne s'éteint : un orchestre entier saturerait le fil audio d'un petit téléphone. */
 const MAX_VOICES = 24
+/** Comptées à part : des cymbales, longues et serrées, éteindraient les accords tenus. */
+const MAX_HITS = 10
+/** Attente la plus longue des sons au chargement ; ensuite le morceau part, ils le rejoignent. */
+const LOAD_MS = 1500
 
-interface Part { track: BackingTrack; sampler: Sampler; gain: GainNode | null; next: number }
+function trim(voices: Voice[], max: number, now: number): void {
+  const live = voices.filter(v => !v.fading)
+  for (const v of live.slice(0, Math.max(0, live.length - max))) fade(v, now, 0.03, 0.15)
+}
+
+interface Part { track: BackingTrack; sampler: Sampler; gain: GainNode | null; next: number; hits: boolean }
 
 /**
  * Accompagnement d'un lecteur, dans son contexte audio et sur son horloge : il ne peut pas se décaler de l'instrument
@@ -18,22 +27,25 @@ interface Part { track: BackingTrack; sampler: Sampler; gain: GainNode | null; n
 export class Band {
   private parts: Part[]
   private voices: Voice[] = []
+  private hits: Voice[] = []
   private mix: Mix = { backing: DEFAULT_BACKING, mix: {} }
 
   constructor(private ctx: AudioContext, tracks: BackingTrack[]) {
     this.parts = tracks.map(track => ({
-      track, gain: null, next: 0,
+      track, gain: null, next: 0, hits: track.key === 'batterie',
       sampler: track.key === 'batterie' ? new KitSampler(ctx, track.sound) : new PitchSampler(ctx, backingBank(track.key, track.sound)),
     }))
   }
 
   async load(): Promise<void> {
-    await Promise.all(this.parts.map(p => p.sampler.load().catch(() => {})))
+    if (!this.parts.length) return
+    await Promise.race([Promise.all(this.parts.map(p => p.sampler.load().catch(() => {}))), new Promise(done => setTimeout(done, LOAD_MS))])
   }
 
   /** Branche les instruments sur la sortie du lecteur, au départ et chaque fois qu'il en ouvre une nouvelle. */
   open(out: GainNode): void {
     this.voices = []
+    this.hits = []
     for (const p of this.parts) {
       p.gain = this.ctx.createGain()
       p.gain.gain.value = this.level(p)
@@ -54,6 +66,7 @@ export class Band {
     if (!this.parts.length) return
     const now = this.ctx.currentTime
     this.voices = dropEnded(this.voices, now)
+    this.hits = dropEnded(this.hits, now)
     for (const p of this.parts) {
       const { notes } = p.track
       const heard = this.level(p) > 0
@@ -62,15 +75,15 @@ export class Band {
         const start = Math.max(at(n.t), now)
         if (!heard || !p.gain || tooLate(at(n.t), now)) continue
         const v = p.sampler.voice(p.gain, n.pitch, n.velocity, start, Math.max(start + 0.05, at(n.t + n.d)))
-        if (v) this.voices.push(v)
+        if (v) (p.hits ? this.hits : this.voices).push(v)
       }
     }
-    const live = this.voices.filter(v => !v.fading)
-    for (const v of live.slice(0, Math.max(0, live.length - MAX_VOICES))) fade(v, now, 0.03, 0.15)
+    trim(this.voices, MAX_VOICES, now)
+    trim(this.hits, MAX_HITS, now)
   }
 
   silence(now: number): void {
-    for (const v of this.voices) fade(v, now, 0.03, 0.15)
+    for (const v of [...this.voices, ...this.hits]) fade(v, now, 0.03, 0.15)
   }
 
   private level(p: Part): number {

@@ -24,15 +24,16 @@ INSTRUMENTS = {
     "violin-pizzicato": (45, 55, 103, 0.6, 1.2, 9),
     "violin-strings": (48, 55, 103, 3.4, 3.8, 10),
 }
-# accompagnement seulement (src/backing/) : (programme GM, première note, dernière note, durée tenue, durée totale, gain en dB)
+# accompagnement seulement (src/backing/), même format. Rendu du seul côté gauche : le synthé, les nappes et les cuivres de
+# FluidR3_GM ont deux couches en opposition de phase, qui s'annulent quand on additionne gauche et droite.
 BACKING = {
-    "backing-bass": (33, 28, 63, 2.0, 2.5, 6),
-    "backing-strings": (48, 28, 98, 3.0, 3.4, 10),
-    "backing-organ": (16, 36, 96, 2.4, 2.8, 6),
+    "backing-bass": (33, 28, 63, 2.0, 2.5, 9),
+    "backing-strings": (48, 28, 98, 3.0, 3.4, 7),
+    "backing-organ": (16, 36, 96, 2.4, 2.8, 10),
     "backing-brass": (61, 36, 86, 2.4, 2.8, 6),
-    "backing-reed": (71, 48, 93, 2.4, 2.8, 8),
-    "backing-flute": (73, 60, 100, 2.4, 2.8, 8),
-    "backing-lead": (81, 40, 100, 2.4, 2.8, 0),
+    "backing-reed": (71, 48, 93, 2.4, 2.8, 1),
+    "backing-flute": (73, 60, 100, 2.4, 2.8, 2),
+    "backing-lead": (81, 40, 100, 2.4, 2.8, 7),
 }
 STEP = 3
 BACKING_STEP = 5
@@ -58,7 +59,7 @@ def midi(program: int, pitch: int, hold: float, channel: int = 0) -> bytes:
     return (b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
 
 
-def render(data: bytes, total: float, gain: float, out: str) -> None:
+def render(data: bytes, total: float, gain: float, out: str, left: bool = False) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         mid, wav = os.path.join(tmp, "n.mid"), os.path.join(tmp, "n.wav")
         with open(mid, "wb") as f:
@@ -66,7 +67,7 @@ def render(data: bytes, total: float, gain: float, out: str) -> None:
         subprocess.run(["fluidsynth", "-ni", "-g", "0.9", "-R", "0", "-C", "0", "-F", wav, "-r", "44100", SF2, mid],
                        check=True, capture_output=True)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af",
-                        f"silenceremove=start_periods=1:start_threshold=-60dB,atrim=0:{total},"
+                        ("pan=mono|c0=c0," if left else "") + f"silenceremove=start_periods=1:start_threshold=-60dB,atrim=0:{total},"
                         f"afade=t=out:st={total - 0.25}:d=0.25,volume={gain}dB",
                         "-ac", "1", "-ar", "32000", "-b:a", "64k", out], check=True)
 
@@ -87,7 +88,7 @@ def main():
         last = None
         for pitch in range(lo, hi + 1, step):
             out = os.path.join(folder, f"{pitch}.mp3")
-            render(midi(program, pitch, hold), total, gain, out)
+            render(midi(program, pitch, hold), total, gain, out, name in BACKING)
             # FluidR3_GM n'a pas d'échantillon pour certaines notes aiguës : ffmpeg écrit alors un MP3 sans aucune
             # trame, que le décodeur d'iOS refuse ; la note est reprise de la dernière note rendue, transposée.
             if os.path.getsize(out) < MIN_BYTES:

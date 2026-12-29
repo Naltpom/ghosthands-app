@@ -10,7 +10,7 @@ const BANKS: Record<string, SampleBank> = {
     low: 28,
     step: 5,
     release: 0.5,
-    gain: 0.9,
+    gain: 1.0,
     files: [
       require('../../assets/sounds/backing-strings/28.mp3'),
       require('../../assets/sounds/backing-strings/33.mp3'),
@@ -49,7 +49,7 @@ const BANKS: Record<string, SampleBank> = {
     low: 36,
     step: 5,
     release: 0.15,
-    gain: 0.8,
+    gain: 1.0,
     files: [
       require('../../assets/sounds/backing-organ/36.mp3'),
       require('../../assets/sounds/backing-organ/41.mp3'),
@@ -70,7 +70,7 @@ const BANKS: Record<string, SampleBank> = {
     low: 36,
     step: 5,
     release: 0.2,
-    gain: 0.8,
+    gain: 1.0,
     files: [
       require('../../assets/sounds/backing-brass/36.mp3'),
       require('../../assets/sounds/backing-brass/41.mp3'),
@@ -89,7 +89,7 @@ const BANKS: Record<string, SampleBank> = {
     low: 48,
     step: 5,
     release: 0.2,
-    gain: 0.8,
+    gain: 1.0,
     files: [
       require('../../assets/sounds/backing-reed/48.mp3'),
       require('../../assets/sounds/backing-reed/53.mp3'),
@@ -107,7 +107,7 @@ const BANKS: Record<string, SampleBank> = {
     low: 60,
     step: 5,
     release: 0.2,
-    gain: 0.8,
+    gain: 1.0,
     files: [
       require('../../assets/sounds/backing-flute/60.mp3'),
       require('../../assets/sounds/backing-flute/65.mp3'),
@@ -124,7 +124,7 @@ const BANKS: Record<string, SampleBank> = {
     low: 40,
     step: 5,
     release: 0.15,
-    gain: 0.9,
+    gain: 1.0,
     files: [
       require('../../assets/sounds/backing-lead/40.mp3'),
       require('../../assets/sounds/backing-lead/45.mp3'),

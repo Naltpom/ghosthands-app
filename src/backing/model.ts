@@ -1,5 +1,6 @@
 import type { Key } from '../lib/i18n.ts'
-import type { NoteRow, SheetNotes } from '../lib/practice.ts'
+import { soundingEnd } from '../instruments/piano/model.ts'
+import type { SheetNotes } from '../lib/practice.ts'
 
 /** Instruments d'accompagnement, un volume chacun ; les quatre premiers sont aussi ceux des pistes d'une composition. */
 export const BACKING_KEYS = ['batterie', 'piano', 'guitare', 'violon', 'basse', 'vents', 'synthe'] as const
@@ -94,17 +95,20 @@ function leveled(notes: BackingNote[]): BackingNote[] {
 const track = (key: BackingKey, sound: string, notes: BackingNote[]): BackingTrack =>
   ({ key, sound, notes: leveled(merged(notes.sort((a, b) => a.t - b.t))) })
 
-/** Accompagnement d'une partition : ses notes hors de la partie de l'élève, un son par groupe. Sans programme : au piano. */
-export function backingOf(rows: NoteRow[]): BackingTrack[] {
+/**
+ * Accompagnement d'une partition : ses notes hors de la partie de l'élève, un son par groupe. Une note sans programme
+ * (partition gardée hors ligne) se joue au piano, sauf à la batterie où elle peut n'être qu'un repère de tempo muet.
+ */
+export function backingOf({ instrument, notes, pedals }: Pick<SheetNotes, 'instrument' | 'notes' | 'pedals'>): BackingTrack[] {
   const groups = new Map<string, BackingTrack>()
-  for (const [t, d, pitch, velocity, , role, program] of rows) {
-    if (role === 1) continue
+  for (const [t, d, pitch, velocity, , role, program] of notes) {
+    if (role === 1 || (instrument === 'batterie' && typeof program !== 'number')) continue
     const voice = voiceOf(typeof program === 'number' ? program : 0)
     if (!voice) continue
     const id = `${voice.key}-${voice.sound}`
     const group = groups.get(id) ?? { ...voice, notes: [] }
     groups.set(id, group)
-    group.notes.push({ t, d, pitch, velocity })
+    group.notes.push({ t, d: voice.key === 'piano' && pedals ? soundingEnd({ t, d }, pedals) - t : d, pitch, velocity })
   }
   return [...groups.values()].map(g => track(g.key, g.sound, g.notes))
 }

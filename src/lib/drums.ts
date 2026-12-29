@@ -52,8 +52,7 @@ export class DrumPlayer {
   }
 
   async load(): Promise<void> {
-    void this.band.load()
-    await Promise.all([this.sampler.load(), this.sampler.add(CLICK, CLICK_SAMPLE)])
+    await Promise.all([this.sampler.load(), this.sampler.add(CLICK, CLICK_SAMPLE), this.band.load()])
   }
 
   /** Autre kit ; les coups suivants le prennent. */

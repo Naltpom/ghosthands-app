@@ -43,7 +43,11 @@ const KITS: Record<string, Record<number, number>> = {
     51: require('../../assets/sounds/drums-brush/51.mp3'),
   },
 }
-const FALLBACK: Record<number, number> = { 35: 36, 40: 38, 41: 43, 45: 47, 50: 48, 57: 49, 59: 51 }
+/** Élément le plus proche dans le kit ; les percussions (mains, tambourin, grelots, congas) ne servent qu'à l'accompagnement. */
+const FALLBACK: Record<number, number> = {
+  35: 36, 40: 38, 41: 43, 45: 47, 50: 48, 57: 49, 59: 51,
+  39: 38, 52: 49, 53: 51, 54: 42, 55: 49, 60: 48, 61: 47, 62: 48, 63: 48, 64: 47, 69: 42, 70: 42, 82: 42, 83: 42,
+}
 
 /** Batterie : un échantillon par élément, joué en entier. */
 export class KitSampler implements Sampler {

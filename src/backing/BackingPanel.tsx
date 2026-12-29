@@ -24,6 +24,7 @@ export function BackingPanel({ keys, onPreview }: Props) {
   if (!keys.length) return <Text style={styles.none}>{t('backing.none')}</Text>
 
   const shown = draft ?? saved
+  const only = keys.length === 1 ? keys[0] : null
   const line = (name: string, value: number, change: (v: number) => Mix, small = false) => (
     <View style={styles.line}>
       <View style={styles.head}>
@@ -37,15 +38,16 @@ export function BackingPanel({ keys, onPreview }: Props) {
 
   return (
     <View>
-      {line(t('backing.title'), shown.backing, v => setAll(saved, v))}
-      {keys.length > 1 && (
+      {only ? line(t(BACKING_LABELS[only]), volumeOf(shown, only), v => setOne(saved, only, v))
+        : line(t('backing.title'), shown.backing, v => setAll(saved, v))}
+      {!only && (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)}
           style={({ pressed }) => [styles.more, pressed && { opacity: 0.7 }]}>
           <Text style={styles.moreText}>{t('backing.each')}</Text>
           <View style={!open && styles.down}><Icon name="chevron" size={18} color={colors.accent} /></View>
         </Pressable>
       )}
-      {open && keys.length > 1 && keys.map(k => (
+      {open && !only && keys.map(k => (
         <View key={k}>{line(t(BACKING_LABELS[k]), volumeOf(shown, k), v => setOne(saved, k, v), true)}</View>
       ))}
     </View>

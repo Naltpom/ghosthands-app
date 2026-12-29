@@ -122,7 +122,7 @@ lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).
   calculé par le modèle quand il manque.
 - Accompagnement (`src/backing/`) : les notes hors de la partie de l'élève, chacune avec le son de son instrument
   (programme General MIDI donné par l'API ; au piano s'il manque). `Band` les joue dans le contexte audio et sur l'horloge
-  du lecteur, 24 voix au plus. Volumes gardés dans les préférences, 30 % par défaut quand l'instrument de l'élève est à
+  du lecteur, 24 voix et 10 percussions au plus. Volumes gardés dans les préférences, 30 % par défaut quand l'instrument de l'élève est à
   100 % : un curseur commun et un par instrument, onglet Son de l'entraînement. Ils valent aussi pour le jeu, le fil et les
   pistes d'une composition. Le mode attente coupe l'accompagnement, que le micro prendrait pour l'élève.
 - Réglages d'entraînement : cinq onglets (passage, vitesse, ma partie, son, vue) dans la feuille du lecteur. Passage
