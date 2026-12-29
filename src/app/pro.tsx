@@ -18,7 +18,7 @@ import { adsAvailable } from '../ads/sdk'
 const TIERS: Tier[] = ['player', 'creator']
 const PERKS: Record<Tier, Key[]> = {
   player: ['pro.perk1', 'pro.perk6', 'pro.perk2', 'pro.perk3', 'pro.perk5', 'pro.perk4'],
-  creator: ['tier.creatorPerk1', 'tier.creatorPerk2', 'tier.creatorPerk3', 'tier.creatorPerk4'],
+  creator: ['tier.creatorPerk1', 'tier.creatorPerk2', 'tier.creatorPerk3', 'tier.creatorPerk5', 'tier.creatorPerk4'],
 }
 const SOURCE = { google: 'pro.manageGoogle', apple: 'pro.manageApple', web: 'pro.fromWeb', gift: 'pro.gift' } as const
 
@@ -26,9 +26,10 @@ const SOURCE = { google: 'pro.manageGoogle', apple: 'pro.manageApple', web: 'pro
 const WHY: Record<string, Key> = {
   song: 'pro.why.song', remix: 'pro.why.remix', game: 'pro.why.game', practice: 'pro.why.practice',
   share: 'pro.why.share', import: 'pro.why.import', stats: 'pro.why.stats', midi: 'pro.why.midi', songstats: 'pro.why.songstats',
+  backdrop: 'pro.why.backdrop',
 }
 const TIER_FOR: Record<string, Tier> = {
-  remix: 'creator', import: 'creator', share: 'player', song: 'player', game: 'player', practice: 'player', stats: 'player', midi: 'creator', songstats: 'creator',
+  remix: 'creator', import: 'creator', share: 'player', song: 'player', game: 'player', practice: 'player', stats: 'player', midi: 'creator', songstats: 'creator', backdrop: 'creator',
 }
 
 /** Abonnements Joueur et Créateur : onglets et prix en haut, avantages du niveau affiché dessous, bouton fixé en bas

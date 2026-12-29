@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, AppState, Image, StyleSheet, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
+import type { Decor } from '../game/slide/decors'
 import { isInstrument, isPitched, partsFor, PITCHED } from '../instruments'
 import type { Clock } from '../instruments/common/useSongNow'
 import { createPlayer, type Player } from '../instruments/players'
@@ -13,6 +14,8 @@ import { useSession } from '../lib/session'
 import { usePrefs } from '../lib/usePrefs'
 import { previewStart, windowEnd } from '../listen/logic'
 import { postNotes } from '../listen/sources'
+import { RideStage } from '../ride/RideStage'
+import { useRideArt } from '../ride/useRideArt'
 import { getPost } from '../social/api'
 import { Highway } from '../ui/Highway'
 import { colors } from '../ui/theme'
@@ -25,15 +28,18 @@ interface Props {
   paused: boolean
   width: number
   height: number
+  /** Décor de la vue parcours ; null = la vue du lecteur de l'instrument. */
+  decor: Decor | null
   onClock: (clock: Clock, from: number, to: number) => void
   onLoop: () => void
 }
 
 const LOOP_CHECK_MS = 250
 
-/** Les mains fantômes qui jouent la carte : la vue du lecteur de l'instrument, et son son tant que la carte est à
- * l'écran. Les cartes voisines chargent leurs notes et restent immobiles. */
-export function FeedStage({ card, active, paused, width, height, onClock, onLoop }: Props) {
+/** Les mains fantômes qui jouent la carte : la vue parcours dans son décor, ou la vue du lecteur de l'instrument, et son
+ * son tant que la carte est à l'écran. Les cartes voisines chargent leurs notes et restent immobiles ; le décor (une
+ * trentaine de Mo décodé) n'est chargé que pour la carte à l'écran, les voisines montrent sa miniature. */
+export function FeedStage({ card, active, paused, width, height, decor, onClock, onLoop }: Props) {
   const { entitlement } = useSession()
   const prefs = usePrefs()
   const playAll = canPlayAll(entitlement)
@@ -55,6 +61,7 @@ export function FeedStage({ card, active, paused, width, height, onClock, onLoop
   }, [card.kind, card.id, playAll])
 
   const key = data && isInstrument(data.instrument) ? data.instrument : 'batterie'
+  const rideArt = useRideArt(key, active && data ? decor : null)
   const pitched = isPitched(key) ? key : null
   const notes = useMemo(() => (data && pitched ? PITCHED[pitched].notes(data.notes) : []), [data, pitched])
   const hits = useMemo(() => (data && !pitched ? buildHits(data.notes) : []), [data, pitched])
@@ -110,6 +117,13 @@ export function FeedStage({ card, active, paused, width, height, onClock, onLoop
   }, [ready, paused, range.from, range.to])
 
   if (!data || width <= 0) return <View style={styles.wait}><ActivityIndicator color={colors.accent} /></View>
+  if (decor) {
+    return rideArt
+      ? <RideStage instrument={key} art={rideArt} notes={notes} hits={hits} duration={data.duration} beats={beats}
+          beatsPerBar={beatsPerBar(data.time_signature)} clock={clock} hold={hold} active={parts as string[]} viewRate={1}
+          width={width} height={height} bare />
+      : <Image source={decor.thumb} style={{ width, height }} resizeMode="cover" blurRadius={4} fadeDuration={0} accessibilityIgnoresInvertColors />
+  }
   const look = panelStyleOf(prefs, key)
   return pitched
     ? <PitchedStage instrument={pitched} data={data} notes={notes} beats={beats} beatsPerBar={beatsPerBar(data.time_signature)}

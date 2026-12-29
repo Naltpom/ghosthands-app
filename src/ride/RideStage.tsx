@@ -34,11 +34,13 @@ interface Props {
   viewRate: number
   width: number
   height: number
+  /** Sans cadre : la vue remplit tout l'espace, comme dans le feed. */
+  bare?: boolean
 }
 
 /** Vue parcours : l'instrument descend une piste dans le décor du morceau, les notes arrivent sur la ligne de jeu, comme
  * dans les vidéos « parcours ». */
-export function RideStage({ instrument, art, notes, hits, duration, beats, beatsPerBar, clock, hold, active, viewRate, width, height }: Props) {
+export function RideStage({ instrument, art, notes, hits, duration, beats, beatsPerBar, clock, hold, active, viewRate, width, height, bare }: Props) {
   const { t } = useT()
   const palette = usePalette()
   const now = useSongNow(clock, hold)
@@ -75,7 +77,7 @@ export function RideStage({ instrument, art, notes, hits, duration, beats, beats
   }, [now, track, instrument, look, viewRate, width, height, art, font])
 
   return (
-    <View style={[stageStyle, { width, height }]}>
+    <View style={[bare ? styles.bare : stageStyle, { width, height }]}>
       {art
         ? <Canvas style={{ width, height }}><Picture picture={picture} /></Canvas>
         : <ActivityIndicator style={styles.wait} color={ui.strong} />}
@@ -83,4 +85,4 @@ export function RideStage({ instrument, art, notes, hits, duration, beats, beats
   )
 }
 
-const styles = StyleSheet.create({ wait: { flex: 1 } })
+const styles = StyleSheet.create({ wait: { flex: 1 }, bare: { overflow: 'hidden', backgroundColor: ui.bg } })

@@ -44,6 +44,8 @@ export function setCompositionImage(id: number, uri: string, slot: ImageSlot = '
   body.append('file', filePart(uri, `${slot}.jpg`, 'image/jpeg'))
   return call<Record<ImageSlot, string | null>>(`${BASE}/${id}/${slot}`, { method: 'PUT', body }).then(d => d[slot])
 }
+export const setFeedBackdrop = (id: number, backdrop: string | null) =>
+  call<{ backdrop: string | null }>(`${BASE}/${id}/backdrop`, json('PUT', { backdrop })).then(d => d.backdrop)
 export const removeCompositionImage = (id: number, slot: ImageSlot = 'image') =>
   call<Record<ImageSlot, null>>(`${BASE}/${id}/${slot}`, { method: 'DELETE' })
 export const withdrawSubmission = (id: number) => call<void>(`${BASE}/${id}/submission`, { method: 'DELETE' })
