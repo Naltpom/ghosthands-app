@@ -48,6 +48,8 @@ export interface CompositionSummary extends Omit<Draft, 'notes' | 'instrument'> 
   image: string | null
   /** Photo de fond verticale, montrée derrière les mains dans le feed. */
   background?: string | null
+  /** Fond dans le feed choisi par un créateur : `basic`, `photo` ou un décor de Glisse ; null = décor choisi par l'app. */
+  backdrop?: string | null
 }
 
 export interface Composition extends CompositionSummary {

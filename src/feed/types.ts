@@ -20,6 +20,9 @@ export interface FeedCard {
   style: string | null
   image: string | null
   background: string | null
+  /** Fond dans le feed : `ride` = vue parcours dans le décor `decor` (null = tiré depuis l'id). */
+  backdrop?: 'ride' | 'photo' | 'basic'
+  decor?: string | null
   piece: string | null
   likes: number
   liked: boolean

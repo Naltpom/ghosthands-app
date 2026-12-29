@@ -1,9 +1,10 @@
 import { router } from 'expo-router'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tap } from '../ui/Tap'
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
 import { FavoriteButton } from '../favorites/FavoriteButton'
+import { decorFor, rideDecor } from '../game/slide/decors'
 import type { Clock } from '../instruments/common/useSongNow'
 import { useSongNow } from '../instruments/common/useSongNow'
 import type { Key } from '../lib/i18n'
@@ -95,18 +96,22 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
   const overlay = useAnimatedStyle(() => ({ opacity: chrome.value }))
   const dimmed = useAnimatedStyle(() => ({ opacity: chrome.value * caption.value }))
   const stageH = Math.round(height * 0.62)
+  const stageTop = topInset + 56
+  const decor = useMemo(() => ((card.backdrop ?? 'ride') === 'ride' ? rideDecor(card.decor) ?? decorFor(card.id) : null),
+    [card.backdrop, card.decor, card.id])
+  const frame = decor ? { top: 0, height: stageTop + stageH } : { top: stageTop, height: stageH }
   const author = card.author
   const meta = [card.instrument_label ?? t(`instrument.${card.instrument}` as Key), card.style ? t(`style.${card.style}` as Key) : null,
     card.bpm ? t('feed.bpm', { n: card.bpm }) : null].filter(Boolean).join(' · ')
 
   return (
     <View style={{ width, height, backgroundColor: colors.bg }}>
-      <SongBackdrop seed={card.id} background={card.background} image={card.image} sharp={clean} />
+      {!decor && <SongBackdrop seed={card.id} background={card.background} image={card.image} sharp={clean} />}
       <Tap style={StyleSheet.absoluteFill} onPress={onPress} delayLongPress={280} onLongPress={() => setClean(true)}
         onPressOut={() => setClean(false)} accessibilityRole="button" accessibilityLabel={t(paused ? 'play.play' : 'play.pause')}
         accessibilityHint={t('feed.holdHint')}>
-        <View style={[styles.stage, { top: topInset + 56, height: stageH }]} pointerEvents="none">
-          <FeedStage card={card} active={active && focused} paused={paused} width={width} height={stageH}
+        <View style={[styles.stage, frame]} pointerEvents="none">
+          <FeedStage card={card} active={active && focused} paused={paused} width={width} height={frame.height} decor={decor}
             onClock={(clock, from, to) => setTime({ clock, from, to })} onLoop={() => actions.loop(card)} />
         </View>
         {paused && (
@@ -119,7 +124,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
         </Animated.View>
       </Tap>
 
-      <Animated.View style={[styles.shade, { top: topInset + 56 + stageH }, overlay]} pointerEvents="none" />
+      <Animated.View style={[styles.shade, { top: stageTop + stageH }, overlay]} pointerEvents="none" />
       <Animated.View style={[styles.bottom, dimmed]} pointerEvents={clean ? 'none' : 'box-none'}>
         <View style={styles.top} pointerEvents="box-none">
           <View style={styles.caption} pointerEvents="box-none">

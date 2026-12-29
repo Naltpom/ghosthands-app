@@ -13,6 +13,7 @@ import { SwitchRow } from '../../ui/SwitchRow'
 import { colors } from '../../ui/theme'
 import { levelKey } from '../../listen/Difficulty'
 import { ImageField } from '../../listen/ImageField'
+import { LookPicker } from '../../feed/LookPicker'
 import { creatorLevels } from '../../listen/logic'
 
 const STATUS = {
@@ -93,6 +94,8 @@ export default function Submit() {
             <ImageField id={comp.id} image={comp.image} onChange={image => setComp(c => (c ? { ...c, image } : c))} />
             <ImageField id={comp.id} slot="background" image={comp.background ?? null}
               onChange={background => setComp(c => (c ? { ...c, background } : c))} />
+            <LookPicker id={comp.id} value={comp.backdrop ?? null} photo={comp.background ?? null}
+              onChange={backdrop => setComp(c => (c ? { ...c, backdrop } : c))} />
 
             {canSend && (
               <>
