@@ -4,8 +4,8 @@ import { byDay, duration, level, matches, percent } from './insights.ts'
 
 const now = Date.parse('2026-12-21T12:00:00Z')
 const at = (days: number) => new Date(now - days * 86_400_000).toISOString()
-const member = (o: Partial<{ beta: boolean; status: 'active' | 'blocked'; days: number | null }>) => ({
-  beta: o.beta ?? false, status: o.status ?? 'active',
+const member = (o: Partial<{ plan: 'player' | 'creator'; beta: boolean; status: 'active' | 'blocked'; days: number | null }>) => ({
+  plan: o.plan ?? null, beta: o.beta ?? false, status: o.status ?? 'active',
   activity: o.days == null ? [] : [{ app: 'ghosthands', platform: 'android', last_seen_at: at(o.days) }],
 })
 
@@ -22,13 +22,20 @@ test('percent : groupe vide à 0', () => {
 })
 
 test('matches : bêta, déjà venus sur l’app, inactifs de l’app, bloqués', () => {
-  assert.ok(matches(member({ beta: true }), 'beta', now))
-  assert.ok(matches(member({ days: 30 }), 'app', now))
-  assert.ok(!matches(member({ days: null }), 'app', now))
-  assert.ok(!matches(member({ days: 2 }), 'idle', now))
-  assert.ok(matches(member({ days: 9 }), 'idle', now))
-  assert.ok(!matches(member({ days: null }), 'idle', now))
-  assert.ok(matches(member({ status: 'blocked' }), 'blocked', now))
+  assert.ok(matches(member({ beta: true }), 'beta', 'any', now))
+  assert.ok(matches(member({ days: 30 }), 'app', 'any', now))
+  assert.ok(!matches(member({ days: null }), 'app', 'any', now))
+  assert.ok(!matches(member({ days: 2 }), 'idle', 'any', now))
+  assert.ok(matches(member({ days: 9 }), 'idle', 'any', now))
+  assert.ok(!matches(member({ days: null }), 'idle', 'any', now))
+  assert.ok(matches(member({ status: 'blocked' }), 'blocked', 'any', now))
+})
+
+test('matches : le forfait se combine avec le filtre', () => {
+  assert.ok(matches(member({ days: 2 }), 'app', 'free', now))
+  assert.ok(!matches(member({ days: 2, plan: 'creator' }), 'app', 'free', now))
+  assert.ok(matches(member({ days: 2, plan: 'creator' }), 'app', 'creator', now))
+  assert.ok(!matches(member({ days: null, plan: 'creator' }), 'app', 'creator', now))
 })
 
 test('level : actif sans entraînement compte pour 1', () => {

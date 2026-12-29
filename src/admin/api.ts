@@ -11,7 +11,7 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 
 export interface Page<T> { items: T[]; next_offset: number | null }
 
-export interface Todo { reports: number; checks: number; appeals: number; beta: number; feedback: number }
+export interface Todo { reports: number; checks: number; appeals: number; feedback: number }
 export const getTodo = () => call<Todo>('/api/music/app/admin/todo')
 export const unlock = (code: string, kind: 'totp' | 'recovery') =>
   send<void>('POST', '/api/music/app/admin/unlock', { code, kind })
@@ -49,6 +49,7 @@ export interface Member {
   id: number; email: string; name: string; handle: string | null; created_at: string | null; last_login: string | null
   status: 'active' | 'blocked'; role: 'member' | 'admin'; owner: boolean; orders: number
   gift: { plan: GiftPlan; ends_at: string | null } | null
+  plan: GiftPlan | null
   signup_app: string | null; activity: Activity[]; beta: boolean; app_versions: Record<string, string>
 }
 export const getMembers = (q: string) =>
@@ -63,17 +64,16 @@ export interface MemberModeration {
 }
 export const getMemberModeration = (id: number) => call<MemberModeration>(`${S}/members/${id}`)
 
-export type BetaStatus = 'pending' | 'invited'
 export interface BetaSignup {
-  id: number; email: string; name: string; platform: 'android' | 'ios'; play_email: string | null; status: BetaStatus
+  id: number; email: string; name: string; platform: 'android' | 'ios'; play_email: string | null;
   lang: string; created_at: string | null; notified_at: string | null; reminded_at: string | null; connected: boolean
   email_failed_at: string | null; mails: BetaMail[]
 }
 export interface BetaEmail { to: string; subject: string; text: string }
 export interface BetaMail extends BetaEmail { kind: 'notify' | 'remind' | 'move'; at: string }
 export type BetaPlatform = BetaSignup['platform']
-export const getBeta = (o: { status: BetaStatus; platform?: BetaPlatform; q?: string }, offset: number) => {
-  const qs = new URLSearchParams({ status: o.status, offset: String(offset), limit: '50' })
+export const getBeta = (o: { platform?: BetaPlatform; q?: string }, offset: number) => {
+  const qs = new URLSearchParams({ offset: String(offset), limit: '50' })
   if (o.platform) qs.set('platform', o.platform)
   if (o.q) qs.set('q', o.q)
   return call<Page<BetaSignup>>(`${A}/beta?${qs}`)
