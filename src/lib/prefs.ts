@@ -10,6 +10,9 @@ export type PanelStyle = Exclude<VisualStyle, typeof RIDE>
 /** Fond du morceau à l'écran de jeu : derrière la page, aussi derrière les notes, ou aucun. */
 export type BackdropPref = 'page' | 'notes' | 'off'
 
+/** Écrit sur les notes de violon : numéro du doigt (0 à vide) ou nom de la note. */
+export type ViolinLabels = 'fingers' | 'notes'
+
 /** `styles` : par clé d'instrument de l'API ('batterie', 'piano'…) ; `instrument` : dernier onglet du catalogue ;
  * `instruments` : instruments cochés à l'accueil guidé (vide : jamais choisis), goûts de départ du fil ;
  * `latencyMs` : retard entre le son joué et le toucher de l'élève, mesuré par le réglage du jeu (null = jamais mesuré) ;
@@ -19,15 +22,17 @@ export interface Prefs extends Mix {
   metronome: boolean; tempo: number; lang: LangPref; styles: Record<string, VisualStyle>; instrument: string
   instruments: string[]
   latencyMs: number | null; level: number | null; onboardingVersion: number; countIn: boolean; colorBlind: boolean; backdrop: BackdropPref
+  violinLabels: ViolinLabels
 }
 
 export const TEMPOS = [50, 75, 100] as const
 export const LANG_PREFS: LangPref[] = ['system', 'en', 'fr']
 export const VISUAL_STYLES: VisualStyle[] = [1, 2, RIDE]
 export const BACKDROPS: BackdropPref[] = ['page', 'notes', 'off']
+export const VIOLIN_LABELS: ViolinLabels[] = ['fingers', 'notes']
 export const MAX_LATENCY_MS = 400
 export const MAX_INSTRUMENTS = 8
-export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false, backdrop: 'notes', backing: DEFAULT_BACKING, mix: {} }
+export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false, backdrop: 'notes', violinLabels: 'fingers', backing: DEFAULT_BACKING, mix: {} }
 
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[a-z]{2,40}$/.test(v)
 
@@ -49,6 +54,7 @@ export function parsePrefs(raw: string | null): Prefs {
       countIn: typeof v.countIn === 'boolean' ? v.countIn : DEFAULT_PREFS.countIn,
       colorBlind: v.colorBlind === true,
       backdrop: BACKDROPS.includes(v.backdrop as BackdropPref) ? (v.backdrop as BackdropPref) : DEFAULT_PREFS.backdrop,
+      violinLabels: v.violinLabels === 'notes' ? 'notes' : DEFAULT_PREFS.violinLabels,
       ...readMix(v.backing, v.mix),
     }
   } catch {

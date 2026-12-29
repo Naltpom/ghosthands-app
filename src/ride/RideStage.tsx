@@ -13,7 +13,7 @@ import { cameraTrack, handId, MAX_HANDS } from '../instruments/piano/model'
 import { violinSpec } from '../instruments/violin/model'
 import type { Key } from '../lib/i18n'
 import { LIMBS, type Hit } from '../lib/practice'
-import { useT } from '../lib/usePrefs'
+import { usePrefs, useT } from '../lib/usePrefs'
 import { usePalette } from '../ui/palette'
 import { colors as ui } from '../ui/theme'
 import { drawRide } from './draw'
@@ -43,6 +43,7 @@ interface Props {
 export function RideStage({ instrument, art, notes, hits, duration, beats, beatsPerBar, clock, hold, active, viewRate, width, height, bare }: Props) {
   const { t } = useT()
   const palette = usePalette()
+  const fingers = usePrefs().violinLabels === 'fingers'
   const now = useSongNow(clock, hold)
   const fail = useDrawFailure('ride')
   const [, redraw] = useState(0)
@@ -60,10 +61,10 @@ export function RideStage({ instrument, art, notes, hits, duration, beats, beats
     const parts = instrument === 'batterie' ? LIMBS
       : instrument === 'piano' ? Array.from({ length: MAX_HANDS }, (_, i) => handId(i)) : PITCHED[instrument].parts.map(p => p.id)
     const camera = instrument === 'piano' ? cameraTrack(notes, duration) : []
-    const track = instrument === 'batterie' ? drumRide(hits) : instrument === 'piano' ? pianoRide(notes) : stringRide(notes, parts, instrument === 'guitare')
+    const track = instrument === 'batterie' ? drumRide(hits) : instrument === 'piano' ? pianoRide(notes) : stringRide(notes, parts, instrument === 'guitare', fingers)
     return { ...track, beats, beatsPerBar, active: parts.map(p => active.includes(p)),
       camT: camera.map(c => c[0]), camLo: camera.map(c => c[1]), camHi: camera.map(c => c[2]) }
-  }, [instrument, notes, hits, duration, beats, beatsPerBar, active])
+  }, [instrument, notes, hits, duration, beats, beatsPerBar, active, fingers])
   const track = useSharedValue(song)
   useEffect(() => { track.value = song }, [song, track])
 
