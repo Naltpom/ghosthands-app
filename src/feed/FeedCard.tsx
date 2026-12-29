@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tap } from '../ui/Tap'
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated'
 import { FavoriteButton } from '../favorites/FavoriteButton'
 import { decorFor, rideDecor } from '../game/slide/decors'
 import type { Clock } from '../instruments/common/useSongNow'
@@ -30,10 +30,8 @@ export interface CardActions {
 
 interface Props { card: Card; active: boolean; focused: boolean; width: number; height: number; topInset: number; actions: CardActions }
 
-const CAPTION_MS = 5000
 /** La légende se lit aussi sur un décor clair, sans voile qui couvrirait la vue parcours. */
 const SHADOW = { textShadowColor: 'rgba(0, 0, 0, 0.7)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }
-const CAPTION_DIM = 0.2
 const DOUBLE_TAP_MS = 260
 
 function RailButton({ icon, label, count, on, onPress, onCount }: { icon: IconName; label: string; count?: number; on?: boolean
@@ -71,14 +69,10 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
   const single = useRef<ReturnType<typeof setTimeout> | null>(null)
   const burst = useSharedValue(0)
   const chrome = useSharedValue(1)
-  const caption = useSharedValue(1)
 
   useEffect(() => { if (!active) setPaused(false) }, [active])
   useEffect(() => () => { if (single.current) clearTimeout(single.current) }, [])
   useEffect(() => { chrome.value = withTiming(clean ? 0 : 1, { duration: 180 }) }, [clean, chrome])
-  useEffect(() => {
-    caption.value = active && !paused ? withDelay(CAPTION_MS, withTiming(CAPTION_DIM, { duration: 400 })) : withTiming(1, { duration: 180 })
-  }, [active, paused, caption])
 
   const onPress = () => {
     const now = Date.now()
@@ -96,7 +90,6 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
 
   const heart = useAnimatedStyle(() => ({ opacity: burst.value, transform: [{ scale: 0.6 + burst.value * 0.6 }] }))
   const overlay = useAnimatedStyle(() => ({ opacity: chrome.value }))
-  const dimmed = useAnimatedStyle(() => ({ opacity: chrome.value * caption.value }))
   const stageH = Math.round(height * 0.62)
   const stageTop = topInset + 56
   const decor = useMemo(() => ((card.backdrop ?? 'ride') === 'ride' ? rideDecor(card.decor) ?? decorFor(card.id) : null),
@@ -129,7 +122,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
       {!decor && <Animated.View style={[styles.shade, { top: stageTop + stageH }, overlay]} pointerEvents="none" />}
       <Animated.View style={[styles.bottom, overlay]} pointerEvents={clean ? 'none' : 'box-none'}>
         <View style={styles.top} pointerEvents="box-none">
-          <Animated.View style={[styles.caption, dimmed]} pointerEvents="box-none">
+          <View style={styles.caption} pointerEvents="box-none">
             <Tap accessibilityRole="link" disabled={!author || author.official} hitSlop={4}
               onPress={() => author && router.push(`/u/${author.handle}`)}>
               <Text style={styles.handle}>@{author?.handle ?? 'ghosthands'}{author?.official ? '  ✓' : ''}</Text>
@@ -141,7 +134,7 @@ function FeedCardView({ card, active, focused, width, height, topInset, actions 
               <Text style={styles.sub} numberOfLines={1}>{meta}</Text>
             </View>
             {card.likes_today !== undefined && <Text style={styles.today}>{t('feed.todayLikes', { n: card.likes_today })}</Text>}
-          </Animated.View>
+          </View>
           <View style={styles.rail} pointerEvents="box-none">
             <RailButton icon={card.liked ? 'heartFill' : 'heart'} on={card.liked} label={t(card.liked ? 'feed.unlike' : 'feed.like')}
               count={card.likes} onPress={() => actions.like(card, !card.liked)} onCount={() => actions.likers(card)} />
