@@ -1,5 +1,5 @@
 import { Canvas, createPicture, matchFont, Picture } from '@shopify/react-native-skia'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated'
 import { ink } from '../game/slide/world'
@@ -45,6 +45,7 @@ export function RideStage({ instrument, art, notes, hits, duration, beats, beats
   const palette = usePalette()
   const now = useSongNow(clock, hold)
   const fail = useDrawFailure('ride')
+  const [, setLaidOut] = useState(false)
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontSize: 16, fontWeight: 'bold' }), [])
 
   const song = useMemo(() => {
@@ -79,7 +80,9 @@ export function RideStage({ instrument, art, notes, hits, duration, beats, beats
   return (
     <View style={[bare ? styles.bare : stageStyle, { width, height }]}>
       {art
-        ? <Canvas style={{ width, height }}><Picture picture={picture} /></Canvas>
+        // Monté hors d'un rendu en cours (images arrivées pendant la lecture du feed), le canevas Android reste vide
+        // jusqu'au rendu suivant : sa première mise en page en provoque un.
+        ? <Canvas style={{ width, height }} onLayout={() => setLaidOut(true)}><Picture picture={picture} /></Canvas>
         : <ActivityIndicator style={styles.wait} color={ui.strong} />}
     </View>
   )
