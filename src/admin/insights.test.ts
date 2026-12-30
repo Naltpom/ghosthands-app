@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { byDay, duration, level, matches, peak, percent } from './insights.ts'
+import { byDay, duration, level, matches, peak, percent, sortMembers } from './insights.ts'
 
 const now = Date.parse('2026-12-21T12:00:00Z')
 const at = (days: number) => new Date(now - days * 86_400_000).toISOString()
@@ -28,20 +28,35 @@ test('percent : groupe vide à 0', () => {
 })
 
 test('matches : bêta, déjà venus sur l’app, inactifs de l’app, bloqués', () => {
-  assert.ok(matches(member({ beta: true }), 'beta', 'any', now))
-  assert.ok(matches(member({ days: 30 }), 'app', 'any', now))
-  assert.ok(!matches(member({ days: null }), 'app', 'any', now))
-  assert.ok(!matches(member({ days: 2 }), 'idle', 'any', now))
-  assert.ok(matches(member({ days: 9 }), 'idle', 'any', now))
-  assert.ok(!matches(member({ days: null }), 'idle', 'any', now))
-  assert.ok(matches(member({ status: 'blocked' }), 'blocked', 'any', now))
+  assert.ok(matches(member({ beta: true }), 'beta', 'any', 'any', now))
+  assert.ok(matches(member({ days: 30 }), 'app', 'any', 'any', now))
+  assert.ok(!matches(member({ days: null }), 'app', 'any', 'any', now))
+  assert.ok(!matches(member({ days: 2 }), 'idle', 'any', 'any', now))
+  assert.ok(matches(member({ days: 9 }), 'idle', 'any', 'any', now))
+  assert.ok(!matches(member({ days: null }), 'idle', 'any', 'any', now))
+  assert.ok(matches(member({ status: 'blocked' }), 'blocked', 'any', 'any', now))
 })
 
 test('matches : le forfait se combine avec le filtre', () => {
-  assert.ok(matches(member({ days: 2 }), 'app', 'free', now))
-  assert.ok(!matches(member({ days: 2, plan: 'creator' }), 'app', 'free', now))
-  assert.ok(matches(member({ days: 2, plan: 'creator' }), 'app', 'creator', now))
-  assert.ok(!matches(member({ days: null, plan: 'creator' }), 'app', 'creator', now))
+  assert.ok(matches(member({ days: 2 }), 'app', 'free', 'any', now))
+  assert.ok(!matches(member({ days: 2, plan: 'creator' }), 'app', 'free', 'any', now))
+  assert.ok(matches(member({ days: 2, plan: 'creator' }), 'app', 'creator', 'any', now))
+  assert.ok(!matches(member({ days: null, plan: 'creator' }), 'app', 'creator', 'any', now))
+})
+
+test('matches : iPhone ou Android selon la dernière app utilisée, le site ne compte pas', () => {
+  const ios = { ...member({}), activity: [{ app: 'ghosthands', platform: 'web', last_seen_at: at(0) }, { app: 'ghosthands', platform: 'ios', last_seen_at: at(1) },
+    { app: 'ghosthands', platform: 'android', last_seen_at: at(5) }] }
+  assert.ok(matches(ios, 'all', 'any', 'ios', now))
+  assert.ok(!matches(ios, 'all', 'any', 'android', now))
+  assert.ok(matches(member({ days: 1 }), 'app', 'any', 'android', now))
+  assert.ok(!matches(member({ days: null }), 'all', 'any', 'android', now))
+})
+
+test('sortMembers : dernière visite d’abord, jamais venus à la fin dans l’ordre reçu', () => {
+  const items = [null, 3, 0, null, 1].map((days, id) => ({ ...member({ days }), id }))
+  assert.deepEqual(sortMembers(items, 'seen').map(m => m.id), [2, 4, 1, 0, 3])
+  assert.deepEqual(sortMembers(items, 'signup').map(m => m.id), [0, 1, 2, 3, 4])
 })
 
 test('level : actif sans entraînement compte pour 1', () => {

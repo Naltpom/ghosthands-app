@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSeenLabel } from '../../admin/ActivityLines'
 import { appActivity, appVersion, displayName, isOnline, PLATFORM_NAMES, seen } from '../../admin/activity'
 import { getMembers, type Member } from '../../admin/api'
-import { matches, type MemberFilter, type PlanFilter } from '../../admin/insights'
+import { matches, sortMembers, type MemberFilter, type MemberSort, type PhoneFilter, type PlanFilter } from '../../admin/insights'
 import { usePlanLabel } from '../../admin/MemberActions'
 import { MemberRow } from '../../admin/MemberRow'
 import { AdminList, AdminScreen, useAdminList } from '../../admin/ui'
@@ -23,6 +23,23 @@ const PLANS: { key: PlanFilter; label: Key }[] = [
   { key: 'any', label: 'admin.filter.anyPlan' }, { key: 'free', label: 'admin.free' }, { key: 'player', label: 'admin.player' },
   { key: 'creator', label: 'admin.creator' },
 ]
+
+const PHONES: { key: PhoneFilter; label: Key }[] = [
+  { key: 'any', label: 'admin.filter.anyPhone' }, { key: 'ios', label: 'admin.iphone' }, { key: 'android', label: 'admin.android' },
+]
+
+const SORTS: { key: MemberSort; label: Key }[] = [
+  { key: 'seen', label: 'admin.sort.seen' }, { key: 'signup', label: 'admin.sort.signup' },
+]
+
+function Chips<K extends string>({ options, value, onChange }: { options: { key: K; label: Key }[]; value: K; onChange: (k: K) => void }) {
+  const { t } = useT()
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {options.map(o => <Button key={o.key} kind={value === o.key ? 'chipOn' : 'chip'} label={t(o.label)} onPress={() => onChange(o.key)} />)}
+    </ScrollView>
+  )
+}
 
 /** Seule l'app mobile compte : pastille plateforme et dernière visite (plus vive si récente), sinon « jamais sur l'app ». */
 function useRow() {
@@ -50,6 +67,8 @@ export default function Members() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<MemberFilter>('all')
   const [plan, setPlan] = useState<PlanFilter>('any')
+  const [phone, setPhone] = useState<PhoneFilter>('any')
+  const [sort, setSort] = useState<MemberSort>('seen')
   const [total, setTotal] = useState<number | null>(null)
   useEffect(() => { const id = setTimeout(() => setQuery(q.trim()), 350); return () => clearTimeout(id) }, [q])
   const load = useCallback(async () => {
@@ -59,19 +78,18 @@ export default function Members() {
   }, [query])
   const list = useAdminList(load)
   const now = Date.now()
-  const shown = useMemo(() => list.items?.filter(m => matches(m, filter, plan, Date.now())) ?? null, [list.items, filter, plan])
+  const shown = useMemo(() => list.items && sortMembers(list.items.filter(m => matches(m, filter, plan, phone, Date.now())), sort),
+    [list.items, filter, plan, phone, sort])
   return (
     <AdminScreen title={total === null ? t('admin.members') : `${t('admin.members')} · ${total}`}>
       <AdminList dense list={{ ...list, items: shown }} header={
         <View style={{ gap: 10, paddingBottom: 4 }}>
           <Field label={t('admin.search')} value={q} onChangeText={setQ} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-            {FILTERS.map(f => <Button key={f.key} kind={filter === f.key ? 'chipOn' : 'chip'} label={t(f.label)} onPress={() => setFilter(f.key)} />)}
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-            {PLANS.map(p => <Button key={p.key} kind={plan === p.key ? 'chipOn' : 'chip'} label={t(p.label)} onPress={() => setPlan(p.key)} />)}
-          </ScrollView>
-          {shown && (filter !== 'all' || plan !== 'any') && <Text style={styles.count}>{shown.length}</Text>}
+          <Chips options={FILTERS} value={filter} onChange={setFilter} />
+          <Chips options={PLANS} value={plan} onChange={setPlan} />
+          <Chips options={PHONES} value={phone} onChange={setPhone} />
+          <Chips options={SORTS} value={sort} onChange={setSort} />
+          {shown && (filter !== 'all' || plan !== 'any' || phone !== 'any') && <Text style={styles.count}>{shown.length}</Text>}
         </View>
       } render={m => {
         const r = row(m, now)

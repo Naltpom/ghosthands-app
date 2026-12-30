@@ -65,12 +65,15 @@ export const peak = (values: number[]) => {
 
 export type MemberFilter = 'all' | 'app' | 'beta' | 'idle' | 'blocked'
 export type PlanFilter = 'any' | 'free' | 'player' | 'creator'
+export type PhoneFilter = 'any' | 'ios' | 'android'
+export type MemberSort = 'seen' | 'signup'
 const WEEK = 7 * 86_400_000
 
 interface Filterable { plan: 'player' | 'creator' | null; beta: boolean; status: 'active' | 'blocked'; activity: Activity[] }
 
-export function matches(m: Filterable, f: MemberFilter, plan: PlanFilter, now: number): boolean {
+export function matches(m: Filterable, f: MemberFilter, plan: PlanFilter, phone: PhoneFilter, now: number): boolean {
   if (plan !== 'any' && (m.plan ?? 'free') !== plan) return false
+  if (phone !== 'any' && appActivity(m.activity)?.platform !== phone) return false
   switch (f) {
     case 'all': return true
     case 'beta': return m.beta
@@ -81,6 +84,13 @@ export function matches(m: Filterable, f: MemberFilter, plan: PlanFilter, now: n
       return !!app && now - Date.parse(app.last_seen_at) >= WEEK
     }
   }
+}
+
+/** Dernière visite de l'app d'abord, jamais venus à la fin ; à égalité (et pour `signup`), l'ordre d'inscription de l'API reste. */
+export function sortMembers<T extends Pick<Filterable, 'activity'>>(items: T[], sort: MemberSort): T[] {
+  if (sort === 'signup') return items
+  const at = (m: T) => Date.parse(appActivity(m.activity)?.last_seen_at ?? '') || 0
+  return [...items].sort((a, b) => at(b) - at(a))
 }
 
 /** Intensité d'une case du calendrier (0 = rien, 3 = au moins 25 min). */
