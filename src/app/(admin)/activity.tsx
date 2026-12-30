@@ -4,30 +4,13 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { useSeenLabel } from '../../admin/ActivityLines'
 import { displayName, PLATFORM_NAMES, seen } from '../../admin/activity'
 import { getOverview } from '../../admin/api'
+import { DayBars } from '../../admin/DayBars'
 import { duration, percent, type Overview, type Scope } from '../../admin/insights'
 import { MemberRow } from '../../admin/MemberRow'
 import { useScreenLabel } from '../../admin/useScreenLabel'
 import { AdminScreen, adminStyles, Kpis, Section, Segments } from '../../admin/ui'
 import { useT } from '../../lib/usePrefs'
 import { colors } from '../../ui/theme'
-
-
-function Bars({ days }: { days: Overview['by_day'] }) {
-  const { t } = useT()
-  const max = Math.max(1, ...days.map(d => d.users))
-  return (
-    <>
-      <View style={styles.bars} accessible accessibilityLabel={days.map(d => `${d.day} ${d.users}`).join(', ')}>
-        {days.map((d, i) => (
-          <View key={d.day} style={[styles.bar, { height: `${Math.max(4, (d.users / max) * 100)}%`,
-            backgroundColor: i === days.length - 1 ? colors.accent : colors.border }]} />
-        ))}
-      </View>
-      <View style={styles.barLegend}><Text style={adminStyles.meta}>{days[0]?.day.slice(5).split('-').reverse().join('/')}</Text>
-        <Text style={adminStyles.meta}>{t('admin.today')}</Text></View>
-    </>
-  )
-}
 
 export default function Activity() {
   const { t } = useT()
@@ -73,7 +56,11 @@ export default function Activity() {
               { label: t('admin.kpiGames'), value: String(data.games),
                 hint: active ? t('admin.kpiPerActive', { v: Math.round(data.games / active) }) : undefined },
             ]} />
-            <Section title={t('admin.perDay')} hint={t('admin.daysShort', { n: data.days })}><Bars days={data.by_day} /></Section>
+            {([['perDay', 'users'], ['signupsPerDay', 'signups'], ['firstLoginsPerDay', 'first_logins']] as const).map(([title, key]) => (
+              <Section key={key} title={t(`admin.${title}`)} hint={t('admin.daysShort', { n: data.days })}>
+                <DayBars days={data.by_day.map(d => ({ day: d.day, count: d[key] }))} />
+              </Section>
+            ))}
             <Section title={t('admin.funnel')}>
               {data.funnel.map(f => {
                 const pct = percent(f.users, data.size)
@@ -140,9 +127,6 @@ const styles = StyleSheet.create({
   list: { gap: 14, paddingBottom: 40 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
   error: { color: colors.danger, fontSize: 14 },
-  bars: { height: 96, flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  bar: { flex: 1, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  barLegend: { flexDirection: 'row', justifyContent: 'space-between' },
   between: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   text: { color: colors.text, fontSize: 14 },
   strong: { color: colors.strong, fontWeight: '700' },
