@@ -55,11 +55,13 @@ export function duration(seconds: number): string {
 export const percent = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0)
 
 export type MemberFilter = 'all' | 'app' | 'beta' | 'idle' | 'blocked'
+export type PlanFilter = 'any' | 'free' | 'player' | 'creator'
 const WEEK = 7 * 86_400_000
 
-interface Filterable { beta: boolean; status: 'active' | 'blocked'; activity: Activity[] }
+interface Filterable { plan: 'player' | 'creator' | null; beta: boolean; status: 'active' | 'blocked'; activity: Activity[] }
 
-export function matches(m: Filterable, f: MemberFilter, now: number): boolean {
+export function matches(m: Filterable, f: MemberFilter, plan: PlanFilter, now: number): boolean {
+  if (plan !== 'any' && (m.plan ?? 'free') !== plan) return false
   switch (f) {
     case 'all': return true
     case 'beta': return m.beta

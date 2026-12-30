@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSeenLabel } from '../../admin/ActivityLines'
 import { appActivity, appVersion, displayName, isOnline, PLATFORM_NAMES, seen } from '../../admin/activity'
 import { getMembers, type Member } from '../../admin/api'
-import { matches, type MemberFilter } from '../../admin/insights'
+import { matches, type MemberFilter, type PlanFilter } from '../../admin/insights'
 import { usePlanLabel } from '../../admin/MemberActions'
 import { MemberRow } from '../../admin/MemberRow'
 import { AdminList, AdminScreen, useAdminList } from '../../admin/ui'
@@ -17,6 +17,11 @@ import { colors } from '../../ui/theme'
 const FILTERS: { key: MemberFilter; label: Key }[] = [
   { key: 'all', label: 'admin.all' }, { key: 'app', label: 'admin.filter.app' }, { key: 'beta', label: 'admin.beta' },
   { key: 'idle', label: 'admin.filter.idle' }, { key: 'blocked', label: 'admin.blocked' },
+]
+
+const PLANS: { key: PlanFilter; label: Key }[] = [
+  { key: 'any', label: 'admin.filter.anyPlan' }, { key: 'free', label: 'admin.free' }, { key: 'player', label: 'admin.player' },
+  { key: 'creator', label: 'admin.creator' },
 ]
 
 /** Seule l'app mobile compte : pastille plateforme et dernière visite (plus vive si récente), sinon « jamais sur l'app ». */
@@ -32,7 +37,7 @@ function useRow() {
         ...(s.kind === 'online' ? { bg: colors.free, fg: colors.bg }
           : s.kind === 'minutes' || s.kind === 'hours' ? { bg: colors.accent, fg: colors.bg } : { bg: '#1E3A52', fg: '#BAE6FD' }) }
     const tag = m.status === 'blocked' ? { label: t('admin.blocked'), bg: colors.danger, fg: colors.bg }
-      : m.gift ? { label: planLabel(m.gift.plan), bg: m.gift.plan === 'creator' ? colors.pro : colors.accent, fg: colors.bg }
+      : m.plan ? { label: planLabel(m.plan), bg: m.plan === 'creator' ? colors.pro : colors.accent, fg: colors.bg }
       : { label: t('admin.free'), bg: colors.line, fg: colors.mute }
     return { badge, tag, online: isOnline(app, now) }
   }
@@ -44,6 +49,7 @@ export default function Members() {
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<MemberFilter>('all')
+  const [plan, setPlan] = useState<PlanFilter>('any')
   const [total, setTotal] = useState<number | null>(null)
   useEffect(() => { const id = setTimeout(() => setQuery(q.trim()), 350); return () => clearTimeout(id) }, [q])
   const load = useCallback(async () => {
@@ -53,7 +59,7 @@ export default function Members() {
   }, [query])
   const list = useAdminList(load)
   const now = Date.now()
-  const shown = useMemo(() => list.items?.filter(m => matches(m, filter, Date.now())) ?? null, [list.items, filter])
+  const shown = useMemo(() => list.items?.filter(m => matches(m, filter, plan, Date.now())) ?? null, [list.items, filter, plan])
   return (
     <AdminScreen title={total === null ? t('admin.members') : `${t('admin.members')} · ${total}`}>
       <AdminList dense list={{ ...list, items: shown }} header={
@@ -62,7 +68,10 @@ export default function Members() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
             {FILTERS.map(f => <Button key={f.key} kind={filter === f.key ? 'chipOn' : 'chip'} label={t(f.label)} onPress={() => setFilter(f.key)} />)}
           </ScrollView>
-          {shown && filter !== 'all' && <Text style={styles.count}>{shown.length}</Text>}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+            {PLANS.map(p => <Button key={p.key} kind={plan === p.key ? 'chipOn' : 'chip'} label={t(p.label)} onPress={() => setPlan(p.key)} />)}
+          </ScrollView>
+          {shown && (filter !== 'all' || plan !== 'any') && <Text style={styles.count}>{shown.length}</Text>}
         </View>
       } render={m => {
         const r = row(m, now)
