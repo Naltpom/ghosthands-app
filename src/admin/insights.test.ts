@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { byDay, duration, level, matches, percent } from './insights.ts'
+import { byDay, duration, level, matches, peak, percent } from './insights.ts'
 
 const now = Date.parse('2026-12-21T12:00:00Z')
 const at = (days: number) => new Date(now - days * 86_400_000).toISOString()
@@ -14,6 +14,12 @@ test('duration : minutes puis heures', () => {
   assert.equal(duration(47 * 60), '47 min')
   assert.equal(duration(3600), '1 h')
   assert.equal(duration(11 * 3600 + 5 * 60), '11 h 05')
+})
+
+test('peak : premier maximum, rien si tout est à zéro', () => {
+  assert.equal(peak([0.2, 3, 3]), 1)
+  assert.equal(peak([0, 0]), -1)
+  assert.equal(peak([]), -1)
 })
 
 test('percent : groupe vide à 0', () => {
