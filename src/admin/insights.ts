@@ -10,6 +10,9 @@ export interface Overview {
   scope: Scope; days: number; size: number; online: number; active_today: number; active: number
   practice_seconds: number; games: number
   by_day: { day: string; users: number; signups: number; first_logins: number }[]
+  /** Moyennes par plage horaire (heure de Paris) et par jour, lundi d'abord ; un jour jamais vécu est null. */
+  habits?: { days: number; slot_hours: number; slots: number[]; weekdays: (number | null)[] }
+  countries?: { code: string; users: number }[]
   funnel: { step: Step; users: number }[]
   features: { name: Feature; users: number }[]
   songs: { id: number; title: string; users: number; seconds: number }[]
@@ -53,6 +56,12 @@ export function duration(seconds: number): string {
 }
 
 export const percent = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0)
+
+/** Rang de la plus grande valeur, -1 si tout est à zéro. */
+export const peak = (values: number[]) => {
+  const max = Math.max(0, ...values)
+  return max ? values.indexOf(max) : -1
+}
 
 export type MemberFilter = 'all' | 'app' | 'beta' | 'idle' | 'blocked'
 export type PlanFilter = 'any' | 'free' | 'player' | 'creator'
