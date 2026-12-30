@@ -9,7 +9,7 @@ export type Feature = 'play_start' | 'game_start' | 'feed' | 'favorite' | 'post'
 export interface Overview {
   scope: Scope; days: number; size: number; online: number; active_today: number; active: number
   practice_seconds: number; games: number
-  by_day: { day: string; users: number }[]
+  by_day: { day: string; users: number; signups: number; first_logins: number }[]
   funnel: { step: Step; users: number }[]
   features: { name: Feature; users: number }[]
   songs: { id: number; title: string; users: number; seconds: number }[]
