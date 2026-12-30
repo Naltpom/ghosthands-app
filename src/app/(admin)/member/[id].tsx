@@ -59,7 +59,7 @@ function Header({ m, info }: { m: Member; info: MemberInsights }) {
   const tags = [
     online && { label: t('admin.online.tag'), bg: colors.free, fg: colors.bg },
     info.beta && { label: `${t('admin.beta')} ${PLATFORM_NAMES[info.beta.platform]}`, bg: colors.raised, fg: colors.text },
-    m.gift && { label: planLabel(m.gift.plan), bg: colors.pro, fg: colors.bg },
+    m.plan && { label: planLabel(m.plan), bg: colors.pro, fg: colors.bg },
     info.app && { label: t('admin.appVersion', { v: info.app.version }), bg: colors.raised, fg: colors.text },
     m.status === 'blocked' && { label: t('admin.blocked'), bg: colors.danger, fg: colors.bg },
   ].filter(Boolean) as TagSpec[]

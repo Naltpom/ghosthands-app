@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { getBeta, getBetaMove, type BetaMail, type BetaPlatform, type BetaSignup, type BetaStatus } from '../../admin/api'
+import { getBeta, getBetaMove, type BetaMail, type BetaPlatform, type BetaSignup } from '../../admin/api'
 import { PLATFORM_NAMES } from '../../admin/activity'
-import { useTodo } from '../../admin/AdminGate'
 import { AdminList, AdminScreen, adminStyles, Card, Segments, useAdminList, useDay } from '../../admin/ui'
 import { LOCALES } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
@@ -49,7 +48,7 @@ function SignupCard({ b }: { b: BetaSignup }) {
       <Text style={adminStyles.strong} numberOfLines={1}>{b.name || b.email}</Text>
       <Text style={adminStyles.meta} numberOfLines={1}>{PLATFORM_NAMES[b.platform]} · {b.play_email || b.email}</Text>
       <Text style={adminStyles.meta}>
-        {t(b.status === 'invited' ? 'admin.invited' : 'admin.pending')} · {t('admin.joined', { day: day(b.created_at) })} · {b.lang.toUpperCase()}
+        {t('admin.joined', { day: day(b.created_at) })} · {b.lang.toUpperCase()}
       </Text>
       {b.connected && <Text style={[adminStyles.tag, adminStyles.tagOk]}>{t('admin.connected')}</Text>}
       {b.mails.map(m => <Mail key={m.kind} m={m} />)}
@@ -62,8 +61,6 @@ function SignupCard({ b }: { b: BetaSignup }) {
 
 export default function Beta() {
   const { t } = useT()
-  const { todo } = useTodo()
-  const [status, setStatus] = useState<BetaStatus>('invited')
   const [platform, setPlatform] = useState<BetaPlatform | 'all'>('all')
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
@@ -71,16 +68,12 @@ export default function Beta() {
   useEffect(() => { const id = setTimeout(() => setQuery(q.trim()), 350); return () => clearTimeout(id) }, [q])
   useEffect(() => { getBetaMove().then(m => setMoveLeft(m.count), () => setMoveLeft(0)) }, [])
   const load = useCallback((offset: number) =>
-    getBeta({ status, platform: platform === 'all' ? undefined : platform, q: query || undefined }, offset), [status, platform, query])
+    getBeta({ platform: platform === 'all' ? undefined : platform, q: query || undefined }, offset), [platform, query])
   const list = useAdminList(load)
   const header = (
     <View style={{ gap: 10, paddingBottom: 4 }}>
       <Text style={adminStyles.meta}>{t('admin.betaAuto')}</Text>
       {moveLeft > 0 && <Text style={adminStyles.meta} accessibilityLiveRegion="polite">{t('admin.moveLeft', { n: moveLeft })}</Text>}
-      <Segments value={status} onChange={setStatus} options={[
-        { key: 'invited', label: t('admin.invited') },
-        { key: 'pending', label: t('admin.pending') + (todo?.beta ? ` · ${todo.beta}` : '') },
-      ]} />
       <Segments value={platform} onChange={setPlatform} options={[
         { key: 'all', label: t('admin.all') }, { key: 'android', label: 'Android' }, { key: 'ios', label: 'iPhone' },
       ]} />
