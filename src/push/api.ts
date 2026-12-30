@@ -1,6 +1,6 @@
 import { call } from '../lib/api.ts'
 
-export const KINDS = ['likes', 'comments', 'friends', 'messages', 'requests', 'daily', 'songday', 'streak', 'scores', 'offers'] as const
+export const KINDS = ['likes', 'comments', 'friends', 'messages', 'requests', 'daily', 'songday', 'streak', 'scores', 'comeback', 'offers'] as const
 export type Kind = typeof KINDS[number]
 export type Kinds = Record<Kind, boolean>
 
