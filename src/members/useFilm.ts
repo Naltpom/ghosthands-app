@@ -1,0 +1,101 @@
+import { AlphaType, ColorType, Skia, type SkImage, type Video } from '@shopify/react-native-skia'
+import { Asset } from 'expo-asset'
+import { createAudioPlayer } from 'expo-audio'
+import { useCallback, useEffect, useState } from 'react'
+import { Platform } from 'react-native'
+import { useFrameCallback, useReducedMotion, useSharedValue, type FrameInfo } from 'react-native-reanimated'
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets'
+import { reportError } from '../telemetry'
+import { END, FPS, frameOf, MARK, STILL } from './show'
+
+const FILM = require('../../assets/joined/film.mp4')
+const SOUND = require('../../assets/joined/sound.m4a')
+/** Sans image au bout de ce délai, l'annonce s'affiche sur l'image fixe. */
+const PATIENCE = 3000
+const ANDROID = Platform.OS === 'android'
+/** Images d'avance décodées au plus par affichage, pour rattraper un retard. */
+const CATCH_UP = 4
+const MARK_INFO = { width: MARK.cell * MARK.bits, height: 1, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Opaque }
+
+const drop = (image: SkImage | null, video: Video | null) => {
+  'worklet'
+  image?.dispose()
+  video?.dispose()
+}
+
+/** Image suivante sur Android : son lecteur décode à chaque appel, sans tenir compte de l'heure, et réutilise la mémoire
+ * de l'image rendue ; on l'appelle jusqu'à l'image due et on la copie. */
+const pull = (video: Video, shown: number, due: number): { image: SkImage; at: number } | null => {
+  'worklet'
+  let found = null
+  for (let i = 0; i < CATCH_UP && (found?.at ?? shown) < due; i++) {
+    const raw = video.nextImage()
+    const image = raw?.makeNonTextureImage()
+    raw?.dispose()
+    if (!image) break
+    const mark = image.readPixels(0, MARK.row, MARK_INFO)
+    found?.image.dispose()
+    found = { image, at: mark ? frameOf(mark) : shown + 1 }
+  }
+  return found
+}
+
+/** Lit le film de l'annonce et son son : image en cours, heure en secondes ; `still` : montrer l'image fixe à la place. */
+export function useFilm() {
+  const calm = useReducedMotion()
+  const [video, setVideo] = useState<Video | null>(null)
+  const [still, setStill] = useState(calm)
+  const [sound] = useState(() => calm ? null : createAudioPlayer(SOUND))
+  const image = useSharedValue<SkImage | null>(null)
+  const time = useSharedValue(calm ? STILL : 0)
+  const shown = useSharedValue(-1)
+  const origin = useSharedValue(-1)
+
+  useEffect(() => {
+    if (!sound) return
+    let gone = false
+    let opened: Video | null = null
+    Asset.fromModule(FILM).downloadAsync().then(async file => {
+      const film = await Skia.Video(file.localUri ?? file.uri)
+      if (gone) return scheduleOnUI(drop, null, film)
+      opened = film
+      film.setVolume(0)
+      film.play()
+      setVideo(film)
+    }).catch(e => { reportError(e); if (!gone) setStill(true) })
+    const timer = setTimeout(() => { if (shown.value < 0) setStill(true) }, PATIENCE)
+    return () => {
+      gone = true
+      clearTimeout(timer)
+      sound.remove()
+      scheduleOnUI(drop, null, opened)
+    }
+  }, [sound, shown])
+
+  const begin = useCallback(() => sound?.play(), [sound])
+  useFrameCallback(useCallback(({ timestamp }: FrameInfo) => {
+    if (still) {
+      if (origin.value < 0) origin.value = timestamp - STILL * 1000
+      if (!calm) time.value = (timestamp - origin.value) / 1000
+      return
+    }
+    if (!video) return
+    const clock = origin.value < 0 ? 0 : (timestamp - origin.value) / 1000
+    if (clock < END) {
+      const next = ANDROID ? pull(video, shown.value, Math.floor(clock * FPS)) : { image: video.nextImage(), at: video.currentTime() / 1000 * FPS }
+      if (next?.image) {
+        image.value?.dispose()
+        image.value = next.image
+        if (shown.value < 0) {
+          origin.value = timestamp
+          scheduleOnRN(begin)
+        }
+        shown.value = next.at
+      }
+    }
+    // Tant que la caméra bouge, le numéro suit l'image affichée ; ensuite, l'horloge.
+    time.value = shown.value < STILL * FPS ? Math.max(0, shown.value / FPS) : Math.max(time.value, clock)
+  }, [video, still, calm, begin, image, time, shown, origin]))
+
+  return { image, time, still }
+}

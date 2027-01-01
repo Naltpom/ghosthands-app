@@ -83,8 +83,9 @@ morceaux) si la version en cours (`ONBOARDING_VERSION`) n'a été vue ni par le 
 sur l'API) ; sans compte, la version vue est gardée sur le téléphone. Sans compte, chaque lancement propose d'abord de
 se connecter (`/welcome?launch=1` : Apple, Google, e-mail), après la fenêtre du store s'il y en a une ; « Plus tard » la
 ferme et laisse place à l'accueil. Une fois ces étapes passées, le numéro d'inscrit du compte (`src/members/`, `member`
-de `/me`) est annoncé une seule fois (`/joined`, animation dans
-`src/members/show.ts`), puis reste affiché dans les Réglages avec le rang sur la plateforme du téléphone. Monter la version remontre
+de `/me`) est annoncé une seule fois sur `/joined`, puis reste affiché dans les Réglages avec
+le rang sur la plateforme du téléphone. L'annonce est un film 3D rendu d'avance (`assets/joined/`), où le numéro est
+dessiné en direct, chiffre par chiffre, à la place calculée avec le film (`src/members/track.ts`). Monter la version remontre
 l'accueil à tous.
 
 Tout changement se voit aussitôt sur l'écran ouvert et sur les autres : likes, commentaires, amis, blocages et @pseudo
