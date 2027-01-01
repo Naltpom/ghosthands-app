@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildTaps, lanesOf, parseBests, switchTo, type GameEvent } from '../model.ts'
 import { buildCalls, callAt } from './calls.ts'
-import { bendAt, dropAt, EYE, FAR, FOCAL, frameOf, HIT_Z, noteZ, pick } from './track.ts'
+import { bendAt, dropAt, EYE, FAR, FOCAL, frameOf, HIT_Z, LANES, noteZ, pick } from './track.ts'
 
 const note = (t: number, pitch: number, d = 0.2, weight = pitch): GameEvent => ({ t, pitch, velocity: 80, d, weight, src: 0 })
 
@@ -57,6 +57,18 @@ test('the frame fits phones and tablets, the sled always reaches the bottom', ()
     assert.ok(f.w >= 389.9 && f.h - f.horizon <= 491, `${w}x${h}`)
   }
   assert.ok(Array.from({ length: 200 }, (_, i) => pick(i, 2)).every(x => x >= 0 && x < 1))
+})
+
+test('in landscape, each target sits over the middle of its touch strip and above the bottom edge', () => {
+  for (const [w, h] of [[667, 375], [844, 390], [932, 430], [1024, 768]]) {
+    const f = frameOf(w, h)
+    const pad = (f.horizon + dropAt(HIT_Z, 0, f.eye)) * f.unit
+    assert.ok(pad > h * 0.7 && pad < h * 0.85, `${w}x${h}`)
+    for (const lanes of [2, 3, 4] as const) LANES[lanes].x.forEach((x, i) => {
+      const at = (f.w / 2 + (x * FOCAL) / HIT_Z) * f.unit
+      assert.equal(Math.floor((at / w) * lanes), i)
+    })
+  }
 })
 
 test('switching game keeps the difficulty', () => {

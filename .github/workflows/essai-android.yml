@@ -1,8 +1,10 @@
-# Ouvre la fenêtre « Bravo » dans la vraie app, sur un émulateur Android : voir tools/android/README.md.
+# Ouvre la fenêtre « Bravo » ou le jeu en paysage dans la vraie app, sur un émulateur Android : voir tools/android/README.md.
 name: Essai Android
 
 on:
   workflow_dispatch:
+    inputs:
+      essai: { type: choice, options: [film, jeu], default: film }
   push:
     branches: ['claude/**']
     paths: ['.github/workflows/essai-android.yml', 'tools/android/**', 'src/members/**', 'src/app/joined.tsx', 'assets/joined/**']
@@ -18,6 +20,8 @@ jobs:
   essai:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    env:
+      ESSAI: ${{ inputs.essai || 'film' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,7 +58,7 @@ jobs:
           yes | $S/sdkmanager --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' > /dev/null
           echo no | $S/avdmanager create avd -n essai -k 'system-images;android-34;google_apis;x86_64' -d pixel_6
           nohup $ANDROID_HOME/emulator/emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulateur.log 2>&1 &
-      - run: timeout 600 bash tools/android/film.sh /tmp/essai.apk /tmp/essai || { tail -40 /tmp/emulateur.log; exit 1; }
+      - run: timeout 600 bash "tools/android/$ESSAI.sh" /tmp/essai.apk /tmp/essai || { tail -40 /tmp/emulateur.log; exit 1; }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: essai, path: /tmp/essai, retention-days: 5 }

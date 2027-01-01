@@ -2,7 +2,15 @@ import { PaintStyle, Skia, TileMode, type SkCanvas, type SkPaint } from '@shopif
 import { colors } from '../ui/theme'
 import { GOOD, LANE_COUNT } from './model'
 
-export const HIT_SHARE = 0.74
+/** Hauteur de la ligne de frappe et part de l'écran prise au plus par les zones de tap ; en paysage, un tiers, ligne au milieu. */
+const HIT_SHARE = 0.74
+const WIDE_HIT_SHARE = 0.83
+const WIDE_PAD_MAX = 1 / 3
+
+export const hitLine = (width: number, height: number): number => {
+  'worklet'
+  return height * (width > height ? WIDE_HIT_SHARE : HIT_SHARE)
+}
 const BURST = 0.28
 const PRESS = 0.18
 
@@ -46,9 +54,10 @@ type Frame = Pick<GameScene, 'width' | 'height' | 'span' | 'colors' | 'alpha'>
 function layout({ width, height, span }: Pick<Frame, 'width' | 'height' | 'span'>) {
   'worklet'
   const laneW = width / LANE_COUNT
-  const hitY = height * HIT_SHARE
-  const headH = Math.min(laneW * 0.58, 60)
-  return { laneW, hitY, headH, tileW: laneW * 0.78, ringR: Math.min(laneW * 0.32, 34), padTop: hitY - (GOOD / span) * hitY - headH / 2 }
+  const hitY = hitLine(width, height)
+  const headH = Math.min(laneW * 0.58, 60, height * 0.11)
+  const reach = hitY - (GOOD / span) * hitY - headH / 2
+  return { laneW, hitY, headH, tileW: laneW * 0.78, glowR: Math.min(laneW * 0.32, 34), padTop: width > height ? Math.max(reach, height * (1 - WIDE_PAD_MAX)) : reach }
 }
 
 const padOf = (l: number, laneW: number, padTop: number, height: number) => {
@@ -56,11 +65,18 @@ const padOf = (l: number, laneW: number, padTop: number, height: number) => {
   return Skia.RRectXY(Skia.XYWHRect(l * laneW + 4, padTop, laneW - 8, height - padTop - 6), 18, 18)
 }
 
-/** Fond, couloirs, zones de tap au repos, ligne de frappe et anneaux : tout ce qui ne bouge pas. */
+/** Forme d'un fantôme centré en (`cx`, `y`), agrandie de `grow` de chaque côté : la cible a la même, un Parfait la recouvre. */
+const ghostAt = (cx: number, y: number, tileW: number, headH: number, grow = 0) => {
+  'worklet'
+  const h = headH + grow * 2
+  return Skia.RRectXY(Skia.XYWHRect(cx - tileW / 2 - grow, y - h / 2, tileW + grow * 2, h), h / 2, h / 2)
+}
+
+/** Fond, couloirs, zones de tap au repos, ligne de frappe et cibles : tout ce qui ne bouge pas. */
 function drawUnder(canvas: SkCanvas, f: Frame, { fill, stroke, fx }: Paints): void {
   'worklet'
   const { width, height, colors: laneColors } = f
-  const { laneW, hitY, ringR, padTop } = layout(f)
+  const { laneW, hitY, headH, tileW, padTop } = layout(f)
   fx.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, height),
     [Skia.Color('#070B14'), Skia.Color(colors.highway), Skia.Color('#101A30')], [0, 0.7, 1], TileMode.Clamp))
   fx.setAlphaf(f.alpha)
@@ -85,7 +101,7 @@ function drawUnder(canvas: SkCanvas, f: Frame, { fill, stroke, fx }: Paints): vo
   for (let l = 0; l < LANE_COUNT; l++) {
     stroke.setColor(Skia.Color(laneColors[l]))
     stroke.setAlphaf(0.5)
-    canvas.drawCircle(l * laneW + laneW / 2, hitY, ringR, stroke)
+    canvas.drawRRect(ghostAt(l * laneW + laneW / 2, hitY, tileW, headH), stroke)
   }
 }
 
@@ -108,7 +124,7 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
   const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height, colors: laneColors } = s
   const paints = makePaints()
   const { fill, stroke, fx } = paints
-  const { laneW, hitY, headH, tileW, ringR, padTop } = layout(s)
+  const { laneW, hitY, headH, tileW, glowR, padTop } = layout(s)
   const ghostTrail = Math.min(laneW * 1.3, height * 0.22)
   const yOf = (at: number) => hitY - ((at - t) / span) * hitY
   drawUnder(canvas, s, paints)
@@ -158,10 +174,10 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
         canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - w / 2, top, w, from - top), w / 2, w / 2), fx)
       }
       if (hit) {
-        fx.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), ringR * 2,
+        fx.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), glowR * 2,
           [Skia.Color(laneColors[lane]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
         fx.setAlphaf(0.5 + 0.2 * Math.sin(t * 18))
-        canvas.drawCircle(cx, hitY, ringR * 2, fx)
+        canvas.drawCircle(cx, hitY, glowR * 2, fx)
         continue
       }
     }
@@ -176,14 +192,14 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
       const age = t - ts[i]
       if (age < -0.15 || age > BURST) continue
       const f = Math.min(1, Math.max(0, age / BURST))
-      fx.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), ringR * 2.4,
+      fx.setShader(Skia.Shader.MakeRadialGradient(Skia.Point(cx, hitY), glowR * 2.4,
         [Skia.Color(laneColors[lane]), Skia.Color('rgba(0,0,0,0)')], null, TileMode.Clamp))
       fx.setAlphaf(0.7 * (1 - f))
-      canvas.drawCircle(cx, hitY, ringR * 2.4, fx)
+      canvas.drawCircle(cx, hitY, glowR * 2.4, fx)
       stroke.setStrokeWidth(mark === 1 ? 3 : 2)
       stroke.setColor(Skia.Color(mark === 1 ? '#FFFFFF' : laneColors[lane]))
       stroke.setAlphaf(1 - f)
-      canvas.drawCircle(cx, hitY, ringR * (1 + f * 0.9), stroke)
+      canvas.drawRRect(ghostAt(cx, hitY, tileW, headH, f * glowR * 0.5), stroke)
       continue
     }
     const y = yOf(ts[i])
@@ -199,7 +215,7 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
     }
     fill.setColor(Skia.Color(color))
     fill.setAlphaf(missed ? 0.5 : 1)
-    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - tileW / 2, y - headH / 2, tileW, headH), headH / 2, headH / 2), fill)
+    canvas.drawRRect(ghostAt(cx, y, tileW, headH), fill)
     if (!missed) {
       fill.setColor(Skia.Color('rgba(255,255,255,0.85)'))
       canvas.drawCircle(cx - tileW * 0.14, y - headH * 0.06, headH * 0.09, fill)

@@ -17,7 +17,7 @@ const MAX_LANES = 7
 const VEIL = [ink('rgba(8,10,30,0.45)'), ink('rgba(8,10,30,0)')]
 
 /** Piste : bord clair, puis un couloir teinté par élément ou corde ; au piano, un trait à chaque do et chaque fa. */
-const GROUND = groundShader(RIDE_EYE, `uniform float3 floorColor;\nuniform float3 edge;\nuniform float lanes;\nuniform float2 keys;\nuniform float3 tints[${MAX_LANES}];`, `
+const GROUND = groundShader(`uniform float3 floorColor;\nuniform float3 edge;\nuniform float lanes;\nuniform float2 keys;\nuniform float3 tints[${MAX_LANES}];`, `
   const float H = ${HALF.toFixed(3)};
   float3 deck = floorColor;
   if (lanes > 0.0) {
@@ -62,7 +62,7 @@ export function drawRide(canvas: SkCanvas, instrument: InstrumentKey, scene: Rid
     const c = colors[drums ? i : Math.max(0, colors.length - 1 - i)]
     tints.push(c[0], c[1], c[2])
   }
-  drawGround(canvas, GROUND, art.world, b.s, b.cx, horizon, w, h,
+  drawGround(canvas, GROUND, art.world, b.s, b.cx, horizon, w, h, RIDE_EYE,
     [art.ground[0], art.ground[1], art.ground[2], art.edge[0], art.edge[1], art.edge[2], piano ? 0 : lanes, lo, hi, ...tints])
   drawObjects(canvas, art.world, b.s, b.cx, horizon, w, RIDE_EYE, img)
   drawWeather(canvas, art.world, now / b.slow, b.s, b.cx, horizon, RIDE_EYE, fill)

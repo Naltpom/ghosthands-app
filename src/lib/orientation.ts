@@ -9,6 +9,10 @@ export function isTablet(): boolean {
   return Math.min(width, height) >= TABLET_MIN_DP
 }
 
+export function lockLandscape(): Promise<void> {
+  return ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
+}
+
 export function lockDefault(): Promise<void> {
   return isTablet() ? ScreenOrientation.unlockAsync() : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
 }

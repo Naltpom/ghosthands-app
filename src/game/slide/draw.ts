@@ -25,7 +25,7 @@ const CHEER = 1.5
 const HAND_REST = 20
 const ROLL = 230
 
-const GROUND = groundShader(EYE, 'uniform float4 lanes;\nuniform float size;\nuniform float3 tints[4];', `
+const GROUND = groundShader('uniform float4 lanes;\nuniform float size;\nuniform float3 tints[4];', `
   for (int i = 0; i < 4; i++) {
     float e = abs(x - lanes[i]) - size;
     c = mix(c, tints[i], smoothstep(w, -w, e) * 0.3);
@@ -80,7 +80,9 @@ function drawCheer(canvas: SkCanvas, age: number, seed: number, w: number, horiz
 export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): void {
   'worklet'
   const { now, time, struck, ts, ls, ms, ds, maxD, pressed, cheer } = scene
-  const { unit, w, h, horizon } = frameOf(scene.width, scene.height)
+  const { unit, w, h, horizon, eye } = frameOf(scene.width, scene.height)
+  const low = eye / EYE
+  const squash = Math.min(1, 0.45 + 0.55 * low)
   const cx = w / 2
   const s = now * SPEED
   const { fill, stroke, fx: img } = makePaints()
@@ -89,7 +91,7 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
   canvas.scale(unit, unit)
 
   const turn = heading(s)
-  const padY = horizon + dropAt(HIT_Z, 0.1, EYE)
+  const padY = horizon + dropAt(HIT_Z, 0.1, eye)
   const { x: laneX, half, hues, sled } = LANES[scene.lanes]
   const size = half / LANES[2].half
   const padX = laneX.map(x => cx + (x * FOCAL) / HIT_Z)
@@ -100,13 +102,13 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
 
   const at = [0, 1, 2, 3].map(i => laneX[i] ?? OFF_ROAD)
   const tints = [0, 1, 2, 3].flatMap(i => { const c = TINT[hues[i] ?? 0]; return [c[0], c[1], c[2]] })
-  drawGround(canvas, GROUND, art, s, cx, horizon, w, h, [...at, half, ...tints])
-  drawObjects(canvas, art, s, cx, horizon, w, EYE, img)
-  drawWeather(canvas, art, time, s, cx, horizon, EYE, fill)
+  drawGround(canvas, GROUND, art, s, cx, horizon, w, h, eye, [...at, half, ...tints])
+  drawObjects(canvas, art, s, cx, horizon, w, eye, img)
+  drawWeather(canvas, art, time, s, cx, horizon, eye, fill)
   canvas.restore()
 
-  piece(canvas, art.rig, art.decor.hands.rig, cx - 195, horizon + RIG_TOP + sled, 1 / RIG_PPU, 1 / RIG_PPU, img)
-  for (let lane = 0; lane < padX.length; lane++) piece(canvas, art.pucks, COMMON.pads[HUES[hues[lane]]], padX[lane], horizon + dropAt(HIT_Z, 0, EYE), size / RIG_PPU, size / RIG_PPU, img)
+  piece(canvas, art.rig, art.decor.hands.rig, cx - 195, horizon + (RIG_TOP + sled) * low, 1 / RIG_PPU, 1 / RIG_PPU, img)
+  for (let lane = 0; lane < padX.length; lane++) piece(canvas, art.pucks, COMMON.pads[HUES[hues[lane]]], padX[lane], horizon + dropAt(HIT_Z, 0, eye), size / RIG_PPU, (size / RIG_PPU) * squash, img)
 
   const lo = lowerBound(ts, now - 0.6 - maxD)
   let end = lo
@@ -124,9 +126,9 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
       const to = Math.min(NOTE_FAR, noteZ(ts[i] + ds[i], now))
       if (to > from) {
         fill.setColor(lost ? MISSED : CREAM)
-        drawRibbon(canvas, from, to, side, 0.44 * size, s, cx, horizon, EYE, fill)
+        drawRibbon(canvas, from, to, side, 0.44 * size, s, cx, horizon, eye, fill)
         fill.setColor(lost ? MISSED : TINT[hues[lane]])
-        drawRibbon(canvas, from, to, side, 0.36 * size, s, cx, horizon, EYE, fill)
+        drawRibbon(canvas, from, to, side, 0.36 * size, s, cx, horizon, eye, fill)
       }
       if (hit) held[lane] = 1
     }
@@ -134,7 +136,7 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
     const ppm = FOCAL / z
     const bend = bendAt(s, z)
     const x = cx + (side + bend) * ppm
-    const y = horizon + dropAt(z, 0.12, EYE)
+    const y = horizon + dropAt(z, 0.12, eye)
     if (i > 0 && ts[i - 1] === ts[i] && !lost && !ms[i - 1]) {
       fill.setColor(CREAM)
       canvas.drawRect(Skia.XYWHRect(cx + (bend + Math.min(side, laneX[ls[i - 1]])) * ppm, y - 0.07 * ppm, Math.abs(side - laneX[ls[i - 1]]) * ppm, 0.14 * ppm), fill)
@@ -144,7 +146,7 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
     canvas.drawOval(Skia.XYWHRect(x - r * 1.08, y - 0.1 * ppm, r * 2.16, r * 0.95), fill)
     const k = r / PUCK_PPM
     img.setAlphaf(mark === 3 ? 0.35 : Math.min(1, (NOTE_FAR - z) / 14))
-    piece(canvas, art.pucks, COMMON.pucks[HUES[hues[lane]]], x, y, k, k * (0.6 + 0.4 * Math.min(1.2, (EYE / z) * 2.8)), img)
+    piece(canvas, art.pucks, COMMON.pucks[HUES[hues[lane]]], x, y, k, k * squash * (0.6 + 0.4 * Math.min(1.2, (EYE / z) * 2.8)), img)
   }
   img.setAlphaf(1)
 
@@ -166,8 +168,9 @@ export function drawSlide(canvas: SkCanvas, scene: SlideScene, art: SlideArt): v
     piece(canvas, art.rig, art.decor.hands[HUES[hues[lane]]], padX[lane], padY + HAND_REST - 26 * push + 1.6 * Math.sin(time * 2.4 + lane * 2), k, k, img)
   }
 
+  const veilH = Math.min(190, h * 0.35)
   const veil = Skia.Paint()
-  veil.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, 190), VEIL, null, TileMode.Clamp))
-  canvas.drawRect(Skia.XYWHRect(0, 0, w, 190), veil)
+  veil.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, veilH), VEIL, null, TileMode.Clamp))
+  canvas.drawRect(Skia.XYWHRect(0, 0, w, veilH), veil)
   canvas.restore()
 }

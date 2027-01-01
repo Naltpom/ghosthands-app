@@ -36,6 +36,10 @@ séries (jusqu'à ×4), étoiles, record sur le téléphone, classement par morc
 (Réglages et menu du jeu, `/settings/latency`) : 12 clics à suivre au toucher, la médiane des écarts
 (`src/game/calibrate.ts`) décale le temps du jeu et le dessin des tuiles du retard du téléphone et des écouteurs.
 
+Sens de l'écran (`gameScreen` des préférences, `ScreenSwitch` du menu) : vertical ou horizontal, retenu pour tous les
+morceaux. En horizontal, la partie et son score passent en paysage, le menu reste en portrait ; les tuiles prennent toute
+la hauteur sous le bandeau du score, et l'œil de la Glisse descend pour garder chaque cible au-dessus de sa zone de tap.
+
 Widgets (série, morceau du jour, ma semaine ; série aussi sur l'écran verrouillé de l'iPhone) : l'app écrit un état
 déjà traduit avec les 14 prochains jours calculés (`src/widget/model.ts`), le module `modules/home-widgets` le range, les
 vues sont en Kotlin (`modules/home-widgets/android`) et en SwiftUI (`targets/widget`, extension ajoutée par
