@@ -5,6 +5,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, type SharedValue } fro
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { call } from '../lib/api'
+import type { Lang } from '../lib/i18n'
 import { useSession } from '../lib/session'
 import { useT } from '../lib/usePrefs'
 import { Crowd } from '../members/Crowd'
@@ -19,25 +20,34 @@ function Rise({ t, at, style, ...props }: ViewProps & { t: SharedValue<number>; 
   return <Animated.View style={[style, rise]} {...props} />
 }
 
+/** Le numéro monte pendant le décompte, puis tombe à sa taille. */
+function Count({ t, target, lang }: { t: SharedValue<number>; target: number; lang: Lang }) {
+  const [shown, setShown] = useState(Math.round(counted(t.value) * target))
+  useAnimatedReaction(() => Math.round(counted(t.value) * target), (now, before) => {
+    if (now !== before) scheduleOnRN(setShown, now)
+  })
+  const drop = useAnimatedStyle(() => ({
+    opacity: t.value < DROP ? 0.45 * ease(t.value, FIRST_BEAT, 0.2) : 1,
+    transform: [{ scale: numberScale(t.value) }],
+  }))
+  const text = (n: number) => memberVars({ number: n, total: 0 }, lang).n
+  return (
+    <Animated.Text style={[styles.number, { fontSize: Math.min(168, 600 / text(target).length) }, drop]} numberOfLines={1} adjustsFontSizeToFit>
+      {text(shown)}
+    </Animated.Text>
+  )
+}
+
 /** Numéro d'inscrit du compte, ouvert une fois par `useMemberWelcome`. */
 export default function Joined() {
   const { t, lang } = useT()
   const live = useSession().member
   const [member] = useState(live)
-  const { t: clock, start, still } = useShowClock()
-  const target = member?.number ?? 0
-  const [shown, setShown] = useState(still ? target : 0)
+  const { t: clock, start } = useShowClock()
   useEffect(() => {
     if (!member) return router.back()
     void call('/api/music/app/member/seen', { method: 'POST' }).catch(() => {})
   }, [member])
-  useAnimatedReaction(() => Math.round(counted(clock.value) * target), (now, before) => {
-    if (now !== before) scheduleOnRN(setShown, now)
-  })
-  const drop = useAnimatedStyle(() => ({
-    opacity: clock.value < DROP ? 0.45 * ease(clock.value, FIRST_BEAT, 0.2) : 1,
-    transform: [{ scale: numberScale(clock.value) }],
-  }))
   if (!member) return null
   const vars = memberVars(member, lang)
   const platform = member.platform && t('member.platform', platformVars(member.platform, lang))
@@ -47,9 +57,7 @@ export default function Joined() {
       <SafeAreaView style={styles.content}>
         <View accessible accessibilityRole="header" accessibilityLabel={`${t('member.title')} ${vars.n} ${t('member.total', vars)}. ${platform ?? ''}`}>
           <Rise t={clock} at={FIRST_BEAT}><Text style={styles.line}>{t('member.title')}</Text></Rise>
-          <Animated.Text style={[styles.number, { fontSize: Math.min(168, 600 / vars.n.length) }, drop]} numberOfLines={1} adjustsFontSizeToFit>
-            {memberVars({ number: shown, total: 0 }, lang).n}
-          </Animated.Text>
+          <Count t={clock} target={member.number} lang={lang} />
           <Rise t={clock} at={DROP + 0.45}><Text style={styles.line}>{t('member.total', vars)}</Text></Rise>
           {platform && <Rise t={clock} at={DROP + 0.7}><Text style={styles.platform}>{platform}</Text></Rise>}
         </View>
