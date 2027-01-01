@@ -12,7 +12,7 @@ import { APPLE_SUBSCRIPTIONS_URL, CONTACT_EMAIL, playSubscriptionsUrl, SITE_URL 
 import { LOCALES, type Lang, type Translate } from '../../lib/i18n'
 import { useSession } from '../../lib/session'
 import { useT } from '../../lib/usePrefs'
-import { memberVars } from '../../members/model'
+import { memberVars, platformVars } from '../../members/model'
 import { RING_COLORS } from '../../progress/rings'
 import { useProgress } from '../../progress/store'
 import { listSanctions, myProfile } from '../../social/api'
@@ -85,6 +85,7 @@ export default function Settings() {
               <Text style={styles.name} numberOfLines={1}>{handle ? `@${handle}` : t('me.noHandle')}</Text>
               <Text style={styles.sub} numberOfLines={1}>{profile?.display_name ?? user.email ?? ''}</Text>
               {member && <Text style={styles.member}>{t('member.row', memberVars(member, lang))}</Text>}
+              {member?.platform && <Text style={styles.memberPlatform}>{t('member.platform', platformVars(member.platform, lang))}</Text>}
             </View>
             {!!entitlement.plan && <Text style={styles.pro}>{t(`tier.badge.${entitlement.plan}`)}</Text>}
           </View>
@@ -182,6 +183,7 @@ const styles = StyleSheet.create({
   name: { color: colors.strong, fontSize: 18, fontWeight: '600' },
   sub: { color: colors.mute, fontSize: 14, lineHeight: 20 },
   member: { color: colors.accent, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  memberPlatform: { color: colors.mute, fontSize: 13, lineHeight: 18 },
   pro: { color: colors.pro, fontWeight: '700', letterSpacing: 1 },
   note: { color: colors.text, backgroundColor: colors.line, borderRadius: 12, padding: 12, fontSize: 14 },
   badge: { color: colors.bg, backgroundColor: colors.danger, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3,
