@@ -35,6 +35,10 @@ toucher() {
 }
 
 essai normal
+# Filmer l'écran occupe l'émulateur : la cadence se mesure sans.
+adb shell am force-stop $APP; adb logcat -c
+adb shell am start -a android.intent.action.VIEW -d ghosthands:///joined $APP > /dev/null
+sleep 20; echo '== cadence'; adb logcat -d | grep FILM
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell settings put global window_animation_scale 0
