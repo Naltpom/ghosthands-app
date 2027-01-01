@@ -2,7 +2,15 @@ import { PaintStyle, Skia, TileMode, type SkCanvas, type SkPaint } from '@shopif
 import { colors } from '../ui/theme'
 import { GOOD, LANE_COUNT } from './model'
 
-export const HIT_SHARE = 0.74
+/** Hauteur de la ligne de frappe et part de l'écran prise au plus par les zones de tap ; en paysage, un tiers, ligne au milieu. */
+const HIT_SHARE = 0.74
+const WIDE_HIT_SHARE = 0.83
+const WIDE_PAD_MAX = 1 / 3
+
+export const hitLine = (width: number, height: number): number => {
+  'worklet'
+  return height * (width > height ? WIDE_HIT_SHARE : HIT_SHARE)
+}
 const BURST = 0.28
 const PRESS = 0.18
 
@@ -46,9 +54,10 @@ type Frame = Pick<GameScene, 'width' | 'height' | 'span' | 'colors' | 'alpha'>
 function layout({ width, height, span }: Pick<Frame, 'width' | 'height' | 'span'>) {
   'worklet'
   const laneW = width / LANE_COUNT
-  const hitY = height * HIT_SHARE
+  const hitY = hitLine(width, height)
   const headH = Math.min(laneW * 0.58, 60, height * 0.11)
-  return { laneW, hitY, headH, tileW: laneW * 0.78, ringR: Math.min(laneW * 0.32, 34), padTop: hitY - (GOOD / span) * hitY - headH / 2 }
+  const reach = hitY - (GOOD / span) * hitY - headH / 2
+  return { laneW, hitY, headH, tileW: laneW * 0.78, ringR: Math.min(laneW * 0.32, 34), padTop: width > height ? Math.max(reach, height * (1 - WIDE_PAD_MAX)) : reach }
 }
 
 const padOf = (l: number, laneW: number, padTop: number, height: number) => {

@@ -11,7 +11,7 @@ import { track } from '../../telemetry'
 import { songKey } from '../../telemetry/queue'
 import { formatScore, type Board } from '../../game/board'
 import { loadBests, saveBest } from '../../game/bests'
-import { HIT_SHARE } from '../../game/draw'
+import { hitLine } from '../../game/draw'
 import { autoPart, gameEvents, scoreOf } from '../../game/events'
 import { GameStage } from '../../game/GameStage'
 import { BoardHints, BoardShort } from '../../game/Leaderboard'
@@ -697,7 +697,7 @@ export default function Game() {
           width={stage.w} height={stage.h} alpha={lanes} />
       )}
       {phase === 'play' && !sliding && (
-        <View style={[styles.feedback, { top: stage.h * HIT_SHARE * 0.22 }]} pointerEvents="none">
+        <View style={[styles.feedback, { top: hitLine(stage.w, stage.h) * 0.22 }]} pointerEvents="none">
           {hud.grade && <Text key={hud.seq} style={[styles.grade, { color: GRADE_COLOR[hud.grade] }]}>{t(`game.${hud.grade}`)}</Text>}
           {hud.combo >= 5 && <Text style={styles.combo}>{t('game.combo', { n: hud.combo })}</Text>}
         </View>
