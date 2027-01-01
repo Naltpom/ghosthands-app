@@ -60,7 +60,7 @@ const SPAN: Record<Level, number> = { slide: 2.6, slide3: 2.6, slide4: 2.6, slid
 const TICK_MS = 40
 /** Silence avant la partie (s) quand l'écran bascule : le temps de tourner le téléphone. */
 const TURN_S = 1.5
-/** Les boutons de fin tombent sous les zones de tap : les derniers touchers de la partie relanceraient aussitôt. */
+/** Ignorer les touchers à la fin (ms) : les boutons tombent sous les zones de tap, le dernier geste de la partie en lancerait un. */
 const END_GUARD_MS = 700
 /** Glisse : un feu d'artifice toutes les tant de touches réussies d'affilée. */
 const CHEER_EVERY = 20
@@ -549,7 +549,7 @@ export default function Game() {
     const rm = r ? MODE[r.level] : mode
     const total = r ? r.perfect + r.good + r.miss : 0
     return (
-      <SafeAreaView style={styles.screen}>
+      <SafeAreaView style={styles.screen} onStartShouldSetResponderCapture={() => Date.now() - endedAt.current < END_GUARD_MS}>
         {backdrop}
         <View style={styles.top}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('game.close')} onPress={() => enter('menu')} hitSlop={8} style={styles.round}>
@@ -632,7 +632,7 @@ export default function Game() {
             </View>
           </ScrollView>
         )}
-        <View style={styles.actions} onStartShouldSetResponderCapture={() => Date.now() - endedAt.current < END_GUARD_MS}>
+        <View style={styles.actions}>
           <Pressable accessibilityRole="button" onPress={() => enter('menu')} style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.8 }]}>
             <Text style={styles.secondaryText}>{t('game.modes')}</Text>
           </Pressable>
