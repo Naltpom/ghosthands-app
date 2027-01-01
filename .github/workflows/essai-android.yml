@@ -27,7 +27,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node tools/android/preparer.mjs
       - id: natif
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: /tmp/natif.apk
           key: natif-${{ hashFiles('package-lock.json', 'app.json', 'tools/android/preparer.mjs') }}
@@ -37,12 +37,18 @@ jobs:
           npx expo prebuild -p android --no-install
           cd android && ./gradlew --no-daemon -q assembleRelease -PreactNativeArchitectures=x86_64 -x lintVitalRelease
           cp app/build/outputs/apk/release/app-release.apk /tmp/natif.apk
+      - if: steps.natif.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/natif.apk
+          key: ${{ steps.natif.outputs.cache-primary-key }}
       - name: JavaScript du jour
         run: bash tools/android/empaqueter.sh /tmp/natif.apk /tmp/essai.apk
       - name: Émulateur
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           S=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $S/sdkmanager --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' > /dev/null
           echo no | $S/avdmanager create avd -n essai -k 'system-images;android-34;google_apis;x86_64' -d pixel_6

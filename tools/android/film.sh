@@ -2,6 +2,7 @@
 # film.sh <app> <dossier> : ouvre la fenêtre « Bravo » avec puis sans animations du système, et la filme.
 set -uo pipefail
 APK=$1; OUT=$2; APP=fr.chapote.ghosthands; mkdir -p "$OUT"
+command -v adb > /dev/null || { echo 'adb introuvable'; exit 1; }
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
 adb install -r "$APK"
