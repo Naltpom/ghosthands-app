@@ -22,4 +22,5 @@ edit('src/app/joined.tsx',
 edit('src/app/_layout.tsx', ['<Gates />', ''])
 edit('src/members/useFilm.ts',
   ['reportError(new Error(`joined film: ${reason}`))', "console.warn('FILM arrêt', reason)"],
-  ['began.current = true;', "began.current = true; console.warn('FILM commence');"])
+  ['if (due !== shown) scheduleOnUI', "if (due !== shown && ++drawn % 30 === 0) console.warn('FILM', drawn, 'images en', t.toFixed(2), 's')\n        if (due !== shown) scheduleOnUI"],
+  ['let shown = -1', 'let shown = -1, drawn = 0'])

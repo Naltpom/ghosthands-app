@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/essai-android.yml', 'tools/android/**', 'src/members/**', 'src/app/joined.tsx']
+    paths: ['.github/workflows/essai-android.yml', 'tools/android/**', 'src/members/**', 'src/app/joined.tsx', 'assets/joined/**']
 
 concurrency:
   group: essai-android-${{ github.ref }}
