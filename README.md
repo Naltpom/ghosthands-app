@@ -80,7 +80,9 @@ plus, contenu dans `SheetScroll` pour qu'il défile.
 Accueil guidé et pseudo (`src/onboarding/`, écrans `/handle` et `/onboarding`) : un compte connecté sans @pseudo doit
 d'abord le choisir (pas de « Plus tard », seule sortie : se déconnecter), puis voit l'accueil (instrument, niveau, trois
 morceaux) si la version en cours (`ONBOARDING_VERSION`) n'a été vue ni par le compte (`onboarding_version` du profil
-sur l'API) ; sans compte, la version vue est gardée sur le téléphone. Monter la version remontre
+sur l'API) ; sans compte, la version vue est gardée sur le téléphone. Sans compte, chaque lancement propose d'abord de
+se connecter (`/welcome?launch=1` : Apple, Google, e-mail), après la fenêtre du store s'il y en a une ; « Plus tard » la
+ferme et laisse place à l'accueil. Monter la version remontre
 l'accueil à tous.
 
 Tout changement se voit aussitôt sur l'écran ouvert et sur les autres : likes, commentaires, amis, blocages et @pseudo

@@ -15,6 +15,10 @@ async function openStore(): Promise<void> {
   await Linking.openURL(app).catch(() => Linking.openURL(web))
 }
 
+/** Au-delà, la fenêtre attend le prochain lancement : elle ne doit ni retarder la connexion ni couper une partie. */
+const RELEASE_WAIT_MS = 3000
+const noAnswer = () => new Promise<null>(resolve => { setTimeout(() => resolve(null), RELEASE_WAIT_MS) })
+
 const open = (url: string) => { void Linking.openURL(url).catch(() => {}) }
 
 /** À chaque ouverture de l'app : un build plus récent est sur le store, on propose d'y aller. Android, pendant la
@@ -24,13 +28,20 @@ export function StoreUpdate() {
   const [show, setShow] = useState(false)
 
   useEffect(() => {
-    call<Releases>('/api/music/app/release')
-      .then(r => isOutdated(Application.nativeBuildVersion, STORE, r), () => false)
-      .then(outdated => { setShow(outdated); launchChecked('store', outdated) })
+    Promise.race([call<Releases>('/api/music/app/release'), noAnswer()])
+      .then(r => !!r && isOutdated(Application.nativeBuildVersion, STORE, r), () => false)
+      .then(outdated => { if (outdated) setShow(true); else launchChecked('store', false) })
   }, [])
 
+  const closed = () => launchChecked('store', true)
+  // iOS n'ouvre pas d'autre écran modal tant que celui-ci se ferme : `onDismiss` prévient à sa disparition.
+  const close = () => {
+    setShow(false)
+    if (Platform.OS !== 'ios') closed()
+  }
+
   return (
-    <Modal visible={show} transparent animationType="fade" onRequestClose={() => setShow(false)}>
+    <Modal visible={show} transparent animationType="fade" onRequestClose={close} onDismiss={closed}>
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityViewIsModal>
           {STORE === 'android' ? (
@@ -46,10 +57,10 @@ export function StoreUpdate() {
             <>
               <Text style={styles.title} accessibilityRole="header">{t('storeUpdate.title')}</Text>
               <Text style={styles.body}>{t('storeUpdate.bodyIos')}</Text>
-              <Button label={t('storeUpdate.update')} onPress={() => { setShow(false); void openStore() }} />
+              <Button label={t('storeUpdate.update')} onPress={() => { close(); void openStore() }} />
             </>
           )}
-          <Button label={t('storeUpdate.later')} kind="ghost" onPress={() => setShow(false)} />
+          <Button label={t('storeUpdate.later')} kind="ghost" onPress={close} />
         </View>
       </View>
     </Modal>
