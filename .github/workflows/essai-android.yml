@@ -30,7 +30,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /tmp/natif.apk
-          key: natif-${{ hashFiles('package-lock.json', 'app.json', 'tools/android/preparer.mjs') }}
+          key: natif-${{ hashFiles('package-lock.json', 'app.json', 'assets/**') }}
       - name: App native
         if: steps.natif.outputs.cache-hit != 'true'
         run: |
