@@ -11,7 +11,8 @@ function edit(file, ...changes) {
 
 const app = JSON.parse(readFileSync('app.json', 'utf8'))
 app.expo.updates = { enabled: false }
-app.expo.extra = { ...app.expo.extra, apiUrl: 'http://127.0.0.1:9' }
+// Le jeu a besoin d'un vrai morceau : sans compte, l'app ne fait que lire le catalogue public.
+if (process.env.ESSAI !== 'jeu') app.expo.extra = { ...app.expo.extra, apiUrl: 'http://127.0.0.1:9' }
 for (const plugin of app.expo.plugins) if (plugin[0] === 'expo-build-properties') plugin[1].android.buildArchs = ['x86_64']
 writeFileSync('app.json', JSON.stringify(app, null, 2))
 
