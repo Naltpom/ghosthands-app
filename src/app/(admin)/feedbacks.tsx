@@ -1,12 +1,14 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
+import { displayName, seen } from '../../admin/activity'
+import { useSeenLabel } from '../../admin/ActivityLines'
 import { useTodo } from '../../admin/AdminGate'
 import { Actions, AdminList, AdminScreen, adminStyles, Card, Failed, Segments, useAct, useAdminList, useDay } from '../../admin/ui'
 import { useScreenLabel } from '../../admin/useScreenLabel'
 import { answerFeedback, capturePath, listFeedback, ratingAverages, STATUSES, type AdminFeedback, type Status } from '../../feedback/api'
 import { QUESTIONS } from '../../feedback/model'
-import { Stars, TextArea } from '../../feedback/ui'
+import { Conversation, Stars, TextArea } from '../../feedback/ui'
 import { authHeaders } from '../../lib/api'
 import { API_URL } from '../../lib/config'
 import { useT } from '../../lib/usePrefs'
@@ -34,6 +36,8 @@ function FeedbackCard({ f, onAnswer }: { f: AdminFeedback; onAnswer: (f: AdminFe
   const { t } = useT()
   const day = useDay()
   const screenLabel = useScreenLabel()
+  const seenLabel = useSeenLabel()
+  const last = f.last_seen_at ? seen(f.last_seen_at, Date.now()) : null
   const { busy, failed, run } = useAct()
   const [reply, setReply] = useState<string | null>(null)
   const act = (body: { status?: Status; reply?: string }) => run(async () => {
@@ -45,8 +49,9 @@ function FeedbackCard({ f, onAnswer }: { f: AdminFeedback; onAnswer: (f: AdminFe
   return (
     <Card>
       <View style={styles.line}>
-        <Tap accessibilityRole="link" hitSlop={8} onPress={() => router.push(`/(admin)/member/${f.user_id}`)}>
-          <Text style={adminStyles.strong}>{f.handle ? `@${f.handle}` : f.name}</Text>
+        <Tap accessibilityRole="link" hitSlop={8} style={styles.author} onPress={() => router.push(`/(admin)/member/${f.user_id}`)}>
+          <Text style={[adminStyles.strong, { flexShrink: 1 }]} numberOfLines={1}>{displayName(f)}</Text>
+          {last && <Text style={[adminStyles.meta, last.kind === 'online' && styles.online]}>{seenLabel(last)}</Text>}
         </Tap>
         <Text style={[adminStyles.tag, { backgroundColor: TAG[f.kind] }]}>{t(`feedback.${f.kind}`)}</Text>
       </View>
@@ -57,10 +62,10 @@ function FeedbackCard({ f, onAnswer }: { f: AdminFeedback; onAnswer: (f: AdminFe
       })}
       <Text style={adminStyles.meta}>{meta.filter(Boolean).join(' · ')}</Text>
       {f.image && <Capture id={f.id} />}
-      {!!f.reply && reply === null && <Text style={styles.reply}>{f.reply}</Text>}
+      <Conversation messages={f.messages} team={t('feedback.you')} author={displayName(f)} />
       {reply === null ? (
         <Actions>
-          <Button kind="chip" label={t('admin.feedback.reply')} disabled={busy} onPress={() => setReply(f.reply ?? '')} />
+          <Button kind="chip" label={t('feedback.reply')} disabled={busy} onPress={() => setReply('')} />
           {STATUSES.filter(s => s !== f.status && s !== 'new').map(s => (
             <Button key={s} kind="chip" label={t(`feedback.${s}`)} disabled={busy} onPress={() => act({ status: s })} />
           ))}
@@ -118,7 +123,8 @@ export default function Feedbacks() {
 const styles = StyleSheet.create({
   header: { gap: 10, paddingBottom: 12 },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  author: { flexDirection: 'row', alignItems: 'baseline', gap: 8, flexShrink: 1 },
+  online: { color: colors.free, fontWeight: '700' },
   thumb: { width: 90, height: 160, borderRadius: 12, backgroundColor: colors.line },
   large: { width: '100%', aspectRatio: 9 / 19, borderRadius: 12, backgroundColor: colors.line },
-  reply: { color: colors.text, fontSize: 14, lineHeight: 20, padding: 12, borderRadius: 12, backgroundColor: colors.raised },
 })

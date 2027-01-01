@@ -2,8 +2,8 @@ import * as ImagePicker from 'expo-image-picker'
 import { useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
-import { attachCapture, context, KINDS, myFeedback, sendFeedback, type Feedback, type Kind } from '../../feedback/api'
-import { TextArea } from '../../feedback/ui'
+import { attachCapture, context, KINDS, myFeedback, sendFeedback, writeBack, type Feedback, type Kind } from '../../feedback/api'
+import { Conversation, TextArea } from '../../feedback/ui'
 import { LOCALES } from '../../lib/i18n'
 import { useT } from '../../lib/usePrefs'
 import { originScreen } from '../../telemetry/ScreenTracker'
@@ -13,16 +13,19 @@ import { SheetScroll } from '../../ui/SheetPanel'
 import { SheetScreen } from '../../ui/SheetScreen'
 import { colors, fonts } from '../../ui/theme'
 
-/** Bug, idée ou autre, avec une capture facultative ; dessous, ses avis passés et les réponses. */
+/** Bug, idée ou autre, avec une capture facultative ; dessous, ses avis passés et leur discussion, placés en tête
+ * si `mine` (ouverture par la notification d'une réponse). */
 export default function FeedbackSheet() {
   const { t } = useT()
-  const { song } = useLocalSearchParams<{ song?: string }>()
+  const { song, mine: mineFirst } = useLocalSearchParams<{ song?: string; mine?: string }>()
   const [screen] = useState(originScreen)
   const [kind, setKind] = useState<Kind>('bug')
   const [text, setText] = useState('')
   const [capture, setCapture] = useState<ImagePicker.ImagePickerAsset | null>(null)
   const [note, setNote] = useState<{ title?: string; text: string } | null>(null)
   const [mine, setMine] = useState<Feedback[]>([])
+  const [drafts, setDrafts] = useState<Record<number, string | null>>({})
+  const setDraft = (id: number, text: string | null) => setDrafts(d => ({ ...d, [id]: text }))
   const load = useCallback(() => myFeedback().then(setMine, () => {}), [])
   useEffect(() => { void load() }, [load])
 
@@ -42,10 +45,18 @@ export default function FeedbackSheet() {
       await load()
     } catch { setNote({ text: t('common.error') }) }
   }
+  const past = mine.length > 0 && (
+    <>
+      <Text style={styles.section} accessibilityRole="header">{t('feedback.mine')}</Text>
+      {mine.map(f => <Mine key={f.id} f={f} draft={drafts[f.id] ?? null} onDraft={v => setDraft(f.id, v)}
+        onSent={next => { setDraft(next.id, null); setMine(list => list.map(x => (x.id === next.id ? next : x))) }} />)}
+    </>
+  )
 
   return (
-    <KeyboardRoom><SheetScreen dirty={!!text.trim()}>
+    <KeyboardRoom><SheetScreen dirty={[text, ...Object.values(drafts)].some(s => s?.trim())}>
       <SheetScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {mineFirst && past}
         <Text style={styles.h1} accessibilityRole="header">{t('feedback.title')}</Text>
         <View style={styles.kinds}>
           {KINDS.map(k => <Button key={k} style={{ flex: 1 }} label={t(`feedback.${k}`)} kind={k === kind ? 'chipOn' : 'chip'} onPress={() => setKind(k)} />)}
@@ -61,15 +72,19 @@ export default function FeedbackSheet() {
           </View>
         )}
         <Button label={t('feedback.send')} disabled={!text.trim()} onPress={() => send()} />
-        {mine.length > 0 && <Text style={styles.section} accessibilityRole="header">{t('feedback.mine')}</Text>}
-        {mine.map(f => <Mine key={f.id} f={f} />)}
+        {!mineFirst && past}
       </SheetScroll>
     </SheetScreen></KeyboardRoom>
   )
 }
 
-function Mine({ f }: { f: Feedback }) {
+function Mine({ f, draft, onDraft, onSent }: { f: Feedback; draft: string | null; onDraft: (text: string | null) => void; onSent: (f: Feedback) => void }) {
   const { t, lang } = useT()
+  const [failed, setFailed] = useState(false)
+  const send = async (body: string) => {
+    setFailed(false)
+    try { onSent(await writeBack(f.id, body)) } catch { setFailed(true) }
+  }
   const day = new Date(f.created_at).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'short' })
   const scores = Object.values(f.ratings ?? {}).map(n => `${n}/5`).join(' · ')
   return (
@@ -79,11 +94,18 @@ function Mine({ f }: { f: Feedback }) {
         <Text style={[styles.status, f.status === 'done' && { color: colors.free }]}>{t(`feedback.${f.status}`)}</Text>
       </View>
       <Text style={styles.body}>{[scores, f.body].filter(Boolean).join('\n')}</Text>
-      {!!f.reply && (
-        <View style={styles.reply}>
-          <Text style={styles.status}>{t('feedback.team')}</Text>
-          <Text style={styles.body}>{f.reply}</Text>
-        </View>
+      <Conversation messages={f.messages} team={t('feedback.team')} author={t('feedback.you')} />
+      {draft !== null ? (
+        <>
+          <TextArea label={t('feedback.replyHint')} value={draft} onChangeText={onDraft} autoFocus />
+          {failed && <Text style={styles.error} accessibilityRole="alert">{t('common.error')}</Text>}
+          <View style={styles.actions}>
+            <Button kind="chipOn" label={t('feedback.send')} disabled={!draft.trim()} onPress={() => send(draft.trim())} />
+            <Button kind="ghost" label={t('common.cancel')} onPress={() => onDraft(null)} />
+          </View>
+        </>
+      ) : f.messages.some(m => m.team) && (
+        <View style={styles.actions}><Button kind="chip" label={t('feedback.reply')} onPress={() => onDraft('')} /></View>
       )}
     </View>
   )
@@ -102,5 +124,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   status: { color: colors.text, fontSize: 13, fontWeight: '700' },
   body: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  reply: { gap: 2, padding: 12, borderRadius: 12, backgroundColor: colors.raised },
+  actions: { flexDirection: 'row', gap: 8 },
+  error: { color: colors.danger, fontSize: 14 },
 })
