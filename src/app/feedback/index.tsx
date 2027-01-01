@@ -24,7 +24,8 @@ export default function FeedbackSheet() {
   const [capture, setCapture] = useState<ImagePicker.ImagePickerAsset | null>(null)
   const [note, setNote] = useState<{ title?: string; text: string } | null>(null)
   const [mine, setMine] = useState<Feedback[]>([])
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [drafts, setDrafts] = useState<Record<number, string | null>>({})
+  const setDraft = (id: number, text: string | null) => setDrafts(d => ({ ...d, [id]: text }))
   const load = useCallback(() => myFeedback().then(setMine, () => {}), [])
   useEffect(() => { void load() }, [load])
 
@@ -47,13 +48,13 @@ export default function FeedbackSheet() {
   const past = mine.length > 0 && (
     <>
       <Text style={styles.section} accessibilityRole="header">{t('feedback.mine')}</Text>
-      {mine.map(f => <Mine key={f.id} f={f} draft={draft?.id === f.id ? draft.text : null} onDraft={v => setDraft(v === null ? null : { id: f.id, text: v })}
-        onSent={next => { setDraft(null); setMine(list => list.map(x => (x.id === next.id ? next : x))) }} />)}
+      {mine.map(f => <Mine key={f.id} f={f} draft={drafts[f.id] ?? null} onDraft={v => setDraft(f.id, v)}
+        onSent={next => { setDraft(next.id, null); setMine(list => list.map(x => (x.id === next.id ? next : x))) }} />)}
     </>
   )
 
   return (
-    <KeyboardRoom><SheetScreen dirty={!!(text.trim() || draft?.text.trim())}>
+    <KeyboardRoom><SheetScreen dirty={[text, ...Object.values(drafts)].some(s => s?.trim())}>
       <SheetScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {mineFirst && past}
         <Text style={styles.h1} accessibilityRole="header">{t('feedback.title')}</Text>
@@ -76,8 +77,6 @@ export default function FeedbackSheet() {
     </SheetScreen></KeyboardRoom>
   )
 }
-
-interface Draft { id: number; text: string }
 
 function Mine({ f, draft, onDraft, onSent }: { f: Feedback; draft: string | null; onDraft: (text: string | null) => void; onSent: (f: Feedback) => void }) {
   const { t, lang } = useT()
