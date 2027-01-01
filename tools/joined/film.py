@@ -2,7 +2,7 @@
 import os,sys
 ICI=os.environ.get('ICI') or os.path.dirname(os.path.abspath(__file__));B=os.environ.get('SORTIE','/tmp/joined');MAINS=os.environ['MAINS']
 exec(open(f'{ICI}/scene.py',encoding='utf8').read())
-ROLL=-.45;CLICS=[.3,.8,1.3,1.8];CUT=2.06;BOOM=4.05;L0,L1=6.55,8.55
+ROLL=.2;CLICS=[.3,.8,1.3,1.8];CUT=2.06;BOOM=4.05;L0,L1=6.55,8.55
 FILL=[(2.3,.8,'R'),(2.55,.7,'L'),(2.8,.85,'R'),(2.925,.6,'L'),(3.05,.75,'R'),(3.175,.7,'L'),(3.3,.8,'R'),(3.4,.75,'L'),(3.5,.85,'R'),(3.6,.85,'L'),(3.7,1,'R'),(BOOM,1.5,'R'),(BOOM,1.5,'L')]
 BAR=[(0,.55,'R'),(.25,.28,'R'),(.5,.62,'L'),(.75,.3,'R'),(.875,.25,'L'),(1,.5,'R'),(1.25,.3,'R'),(1.5,.66,'L'),(1.75,.34,'R')]
 GROOVE=[(L0-.5+.25*0,.3,'R')]+[(L0+k*2+a,v,q) for k in range(-1,3) for a,v,q in BAR if L0+k*2+a>5.4]
@@ -54,7 +54,7 @@ def lift(t,q):
     return A*(sm(u/.55) if u<.55 else 1-sm((u-.55)/.45)**1.0*1.0) if u<.55 else A*(1-((u-.55)/.45)**2.2)
 def camB(t):
     u=min(1,max(0,(t-CUT)/(BOOM-CUT)));e=u*u*(3-2*u)
-    p=np.array([2.2,-9.8,2.8])*(1-e)+np.array([0,-14.2,4.3])*e;to=np.array([0,.2,.6])*(1-e)+np.array([0,.2,.86])*e
+    p=np.array([1.1,-10.6,3.6])*(1-e)+np.array([0,-13.8,5.6])*e;to=np.array([0,.2,.6])*(1-e)+np.array([0,.2,.86])*e
     s=t-BOOM
     if s>0:p=p+np.array([0,-1.1,.15])*out_(s/1.1)+np.array([.03*math.sin(s*60),0,.05*math.cos(s*47)])*math.exp(-s*6);
     return p,to
@@ -64,16 +64,16 @@ def pose(t):
     if A:
         c=min(CLICS,key=lambda a:abs(a-t) if t<a+.25 else 9);d=t-c;op=abs(math.sin(math.pi*min(1,abs(d)/.25)*.5)) if abs(d)<.25 else 1
         op=.9*op;w=.05*math.sin(t*2)
-        hold(HR,'R',(.62-.55*op,-.5,3.05+.25*op+w),-.50-.18*op,.50-.16*op);hold(HL,'L',(-.62+.55*op,-.36,3.0+.25*op-w),-.46-.18*op,-.50+.16*op)
-        e=t/CUT;look((1.9-.9*e,-7.4+1.1*e,2.3+.25*e),(0,.9,2.35),50,(0,-.1,2.6),2.2)
+        hold(HR,'R',(-.62+.55*op,.5,3.05+.25*op+w),-.50-.18*op,.50-.16*op,ROLL);hold(HL,'L',(.62-.55*op,.36,3.0+.25*op-w),-.46-.18*op,-.50+.16*op,-ROLL)
+        e=t/CUT;look((.9-.5*e,-9.6+1.0*e,3.0+.2*e),(0,.3,2.35),50,(0,-1.2,2.6),2.6)
     else:
-        for H,q,x in((HR,'R',-.22),(HL,'L',.24)):
-            l=lift(t,q);side=-1 if q=='R' else 1;yw=0.6*(1 if q=='R' else -1)
+        for H,q,x in((HR,'R',.22),(HL,'L',-.24)):
+            l=lift(t,q);side=1 if q=='R' else -1;yw=.36*(1 if q=='R' else -1)
             if l is None:l=0
             b=max([0]+[v*math.exp(-(t-a)*7) for a,v,s in HITS if s==q and a<=t])
             pt=.16-.80*l;L_=4.06-GRIP;yw*=1-.2*l;gz=.055+L_*math.sin(.16)+.95*l
-            hold(H,q,(x+side*.2*l,-.15+.35*l,gz-L_*math.sin(pt)),pt,yw,ROLL*side)
-        p,to=camB(t);look(p,to,62,(0,-.9,.9),2.6)
+            hold(H,q,(x+side*.2*l,.05-.35*l,gz-L_*math.sin(pt)),pt,yw,ROLL*side)
+        p,to=camB(t);look(p,to,62,(0,-1.3,.9),3.2)
     # peau, anneaux, lumières
     z=np.zeros(len(HV));r=np.hypot(HV[:,0],HV[:,1])
     hs=[] if A else [h for h in HITS if 0<=t-h[0]<.7]

@@ -60,7 +60,7 @@ WD=pbsdf('hickory',(.72,.43,.20),.38,0,Coat_Weight=.5,Coat_Roughness=.15)
 def stick():
     L_=4.06;pr=[(0,0),(.05,.012),(.07,.05),(.072,.3),(.072,2.9),(.055,3.45),(.032,3.84),(.030,3.88),(.044,3.93),(.050,3.98),(.040,4.04),(.0,4.06)];o=lathe('baguette',[(r+1e-4,z) for r,z in pr],WD,28);o.data.transform(Matrix.Rotation(-math.pi/2,4,'X'));return o
 STK={'R':stick(),'L':stick()}
-GRIP=1.6
+GRIP=1.35
 def fist(s):
     Q=np.zeros((6,3));Q[1]=[-.10*s,-.62,-.35]
     for f,(y,a,b) in {2:(.02*s,-.95,-1.02),3:(0,-1.12,-1.25),4:(0,-1.18,-1.32),5:(-.03*s,-1.20,-1.30)}.items():Q[f]=[y,a,b]
@@ -79,14 +79,19 @@ def skin(H,QQ,R,w,fw):
     H['ob'].data.vertices.foreach_set('co',(w+V@R.T).astype(np.float32).ravel());H['ob'].data.update()
 nrm=lambda v:np.array(v,float)/np.linalg.norm(v)
 def gripc(H):# centre du poing et axe de la baguette, repère de la main
-    J=H['J'];s=H['s'];a=J['index-phalanx-proximal'];b=J['ring-phalanx-proximal'];return (a+b)/2+np.array([-.05*s,-0.13,-0.29]),nrm((-0.9*s,.90,.06))
-def hold(H,side,tip,pitch,yaw,roll=0,curl=0):# baguette : pointe, montée, direction ; la main suit
-    d=np.array([math.sin(yaw)*math.cos(pitch),-math.cos(yaw)*math.cos(pitch),-math.sin(pitch)]);g=np.array(tip)-d*(4.06-GRIP)
-    fy=yaw*1.3;fd=0.33+.25*max(0,-pitch);fw=np.array([-math.sin(fy)*math.cos(fd),math.cos(fy)*math.cos(fd),-math.sin(fd)])# avant-bras : recule vers le batteur, un peu plus bas que la main
-    c,dl=gripc(H);up=np.array([0,0,1.])+roll*np.array([math.cos(yaw),math.sin(yaw),0]);zt=nrm(up-d*(up@d));z0=np.array([0,0,1.]);zl=nrm(z0-dl*(z0@dl))
+    J=H['J'];s=H['s'];a=J['index-phalanx-proximal'];b=J['ring-phalanx-proximal'];return (a+b)/2+np.array([-.05*s,-.05,-.27]),nrm((-.38*s,.90,.06))
+def hold(H,side,tip,pitch,yaw,roll=0):# baguette : pointe, montée, direction (0 : vers le fond) ; la main suit, vue de dos
+    d=np.array([-math.sin(yaw)*math.cos(pitch),math.cos(yaw)*math.cos(pitch),-math.sin(pitch)]);g=np.array(tip)-d*(4.06-GRIP);s=H['s'];J=H['J']
+    fy=s*.30;fd=.22+.35*max(0,-pitch);fw=np.array([math.sin(fy)*math.cos(fd),-math.cos(fy)*math.cos(fd),-math.sin(fd)])# avant-bras : vers le joueur, coude un peu dehors et plus bas
+    c,dl=gripc(H);up=np.array([0,0,1.])-roll*np.array([math.cos(yaw),math.sin(yaw),0]);zt=nrm(up-d*(up@d));z0=np.array([0,0,1.]);zl=nrm(z0-dl*(z0@dl))
     A=np.array([dl,zl,np.cross(dl,zl)]).T;B=np.array([d,zt,np.cross(d,zt)]).T;R=B@A.T
-    Q=fist(H['s'])
-    Q[1]=ik([H['J'][n] for n in CH[1]],c+dl*0.3+zl*.11+np.array([-.02*H['s'],0,0]),True,H['s'],np.array([-.3*H['s'],-.3,0.]),np.array([-.3*H['s'],-.3,0.]))
+    Q=fist(s);pr=nrm(np.cross(dl,zl))*s
+    if pr[1]>0:pr=-pr
+    for f in(2,3,4,5):# le bout des doigts passe sous la baguette et revient vers la paume
+        b=J[CH[f][0]];p=c+dl*((b[0]-c[0])/dl[0])
+        if p[1]<b[1]-.30:p=p+np.array([0,b[1]-.30-p[1],0])
+        q0=np.array([0,-1.15,-1.25]);Q[f]=ik([J[n] for n in CH[f]],p-zl*.13+pr*.10,False,s,q0,q0)
+    r=np.array([-.3*s,-.3,0.]);Q[1]=ik([J[n] for n in CH[1]],c+dl*.28+pr*.10+zl*-.02,True,s,r,r)
     skin(H,Q,R,g-R@c,fw)
     o=STK[side];x=nrm(np.cross(d,zt));M=np.array([x,d,np.cross(x,d)]).T;o.matrix_world=Matrix([[*M[i],(np.array(tip)-d*4.03)[i]] for i in range(3)]+[[0,0,0,1]])
 # ---- fond : salle floue et guirlande

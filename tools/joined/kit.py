@@ -67,7 +67,7 @@ def fgh(nt,N,o):
     fr=M('ADD',M('MULTIPLY',M('SUBTRACT',1.75,br),.38),M('MULTIPLY',M('SUBTRACT',z,.5),.22));d=M('SUBTRACT',M('MULTIPLY',app,1.9),fr)
     on=N('ShaderNodeMapRange',interpolation_type='SMOOTHSTEP');L(d,on.inputs[0]);on.inputs[1].default_value=0;on.inputs[2].default_value=.16;on=on.outputs[0]
     ed=M('MULTIPLY',on,M('SUBTRACT',1,on))
-    fa=N('ShaderNodeMapRange',interpolation_type='SMOOTHSTEP');sg_=N('ShaderNodeSeparateColor');L(oi.outputs['Color'],sg_.inputs[0]);L(M('ADD',M('ADD',br,M('MULTIPLY',M('SUBTRACT',sg_.outputs[1],1),1.0)),M('MULTIPLY',M('SUBTRACT',z,.5),.9)),fa.inputs[0]);fa.inputs[1].default_value=-2.3;fa.inputs[2].default_value=-.2;fa=fa.outputs[0]
+    fa=N('ShaderNodeMapRange',interpolation_type='SMOOTHSTEP');sg_=N('ShaderNodeSeparateColor');L(oi.outputs['Color'],sg_.inputs[0]);L(M('ADD',M('ADD',br,M('MULTIPLY',M('SUBTRACT',sg_.outputs[1],1),1.0)),M('MULTIPLY',M('SUBTRACT',z,.5),.9)),fa.inputs[0]);fa.inputs[1].default_value=-2.0;fa.inputs[2].default_value=-.2;fa=fa.outputs[0]
     dm=N('ShaderNodeMapRange');L(br,dm.inputs[0]);dm.inputs[1].default_value=1.35;dm.inputs[2].default_value=.55;dm.inputs[3].default_value=.95;dm.inputs[4].default_value=.93;DN=dm.outputs[0]
     al=M('MULTIPLY',M('MULTIPLY',on,fa),M('ADD',DN,M('MULTIPLY',M('POWER',fac,1.7),M('SUBTRACT',1,DN))))
     p=N('ShaderNodeBsdfPrincipled',_Base_Color=(.26,.46,.82,1),_Roughness=.32);p.inputs['Coat Weight'].default_value=.6;p.inputs['Coat Roughness'].default_value=.12
