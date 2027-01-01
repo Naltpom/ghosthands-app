@@ -15,7 +15,7 @@ partie() { # niveau
   for i in $(seq 0 23); do adb shell input tap $((l * (2 * (i % 4) + 1) / 8)) $((h * 85 / 100)); done
   photo "$1-partie"
   adb shell dumpsys window displays | grep -m1 -oE 'rotation=?[ A-Z_0-9]+'
-  adb shell input tap $((l * 6 / 100)) $((h * 10 / 100)); sleep 2; photo "$1-pause"
+  adb shell input tap $((l * 98 / 1000)) $((h * 9 / 100)); sleep 2; photo "$1-pause"
   adb logcat -d > "$OUT/$1.log"
   echo "== $1"; grep -E "ReactNativeJS|AndroidRuntime|RNSkia" "$OUT/$1.log" | sort | uniq -c | sort -rn | head -15
 }
