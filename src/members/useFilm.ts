@@ -1,7 +1,7 @@
 import { AlphaType, ColorType, Skia, type SkImage, type Video } from '@shopify/react-native-skia'
 import { Asset } from 'expo-asset'
 import { createAudioPlayer } from 'expo-audio'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useFrameCallback, useReducedMotion, useSharedValue, type FrameInfo } from 'react-native-reanimated'
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets'
@@ -55,31 +55,38 @@ export function useFilm() {
   const time = useSharedValue(calm ? STILL : 0)
   const shown = useSharedValue(-1)
   const origin = useSharedValue(-1)
+  const lost = useSharedValue(false)
 
-  const begin = useCallback(() => sound?.play(), [sound])
+  const began = useRef(false)
+
+  const begin = useCallback(() => { began.current = true; sound?.play() }, [sound])
+  const giveUp = useCallback((reason: string) => { reportError(new Error(`joined film: ${reason}`)); setStill(true) }, [])
+  // Le plugin des worklets ne transforme pas seul une fonction passée par `useCallback`.
   useFrameCallback(useCallback(({ timestamp }: FrameInfo) => {
-    if (still) {
-      if (origin.value < 0) origin.value = timestamp - STILL * 1000
-      if (!calm) time.value = (timestamp - origin.value) / 1000
-      return
-    }
-    if (!video) return
-    const clock = origin.value < 0 ? 0 : (timestamp - origin.value) / 1000
-    if (clock < END) {
-      const next = ANDROID ? pull(video, shown.value, Math.floor(clock * FPS)) : { image: video.nextImage(), at: video.currentTime() / 1000 * FPS }
-      if (next?.image) {
-        image.value?.dispose()
-        image.value = next.image
-        if (shown.value < 0) {
-          origin.value = timestamp
-          scheduleOnRN(begin)
+    'worklet'
+    if (still || !video || lost.value) return
+    try {
+      const clock = origin.value < 0 ? 0 : (timestamp - origin.value) / 1000
+      if (clock < END) {
+        const next = ANDROID ? pull(video, shown.value, Math.floor(clock * FPS)) : { image: video.nextImage(), at: video.currentTime() / 1000 * FPS }
+        if (next?.image) {
+          image.value?.dispose()
+          image.value = next.image
+          if (shown.value < 0) {
+            origin.value = timestamp
+            scheduleOnRN(begin)
+          }
+          shown.value = next.at
         }
-        shown.value = next.at
       }
+      // Tant que la caméra bouge, le numéro suit l'image affichée ; ensuite, ou si le film traîne, l'horloge.
+      time.value = shown.value < STILL * FPS && clock < STILL + LATE ? Math.max(0, shown.value / FPS) : Math.max(time.value, clock)
+    } catch (e) {
+      // Une erreur qui sort d'ici arrête toute l'app.
+      lost.value = true
+      scheduleOnRN(giveUp, String(e))
     }
-    // Tant que la caméra bouge, le numéro suit l'image affichée ; ensuite, ou si le film traîne, l'horloge.
-    time.value = shown.value < STILL * FPS && clock < STILL + LATE ? Math.max(0, shown.value / FPS) : Math.max(time.value, clock)
-  }, [video, still, calm, begin, image, time, shown, origin]))
+  }, [video, still, begin, giveUp, image, time, shown, origin, lost]))
 
   // Après `useFrameCallback` : au démontage, plus aucune image n'est demandée quand la vidéo est fermée.
   useEffect(() => {
@@ -93,15 +100,21 @@ export function useFilm() {
       film.setVolume(0)
       film.play()
       setVideo(film)
-    }).catch(e => { reportError(e); if (!gone) setStill(true) })
-    const timer = setTimeout(() => { if (shown.value < 0) setStill(true) }, PATIENCE)
+    }).catch(e => { if (!gone) giveUp(String(e)) })
+    const timer = setTimeout(() => { if (!began.current) setStill(true) }, PATIENCE)
     return () => {
       gone = true
       clearTimeout(timer)
       sound.remove()
       scheduleOnUI(close, opened)
     }
-  }, [sound, shown])
+  }, [sound, giveUp])
+
+  useEffect(() => {
+    if (!still) return
+    image.value = null
+    time.value = STILL
+  }, [still, image, time])
 
   return { image, time, still }
 }

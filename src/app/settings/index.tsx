@@ -84,7 +84,7 @@ export default function Settings() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.name} numberOfLines={1}>{handle ? `@${handle}` : t('me.noHandle')}</Text>
               <Text style={styles.sub} numberOfLines={1}>{profile?.display_name ?? user.email ?? ''}</Text>
-              {member && <Text style={styles.member}>{t('member.row', memberVars(member, lang))}</Text>}
+              {member && <Text style={styles.member} onPress={admin ? () => router.push('/joined') : undefined}>{t('member.row', memberVars(member, lang))}</Text>}
               {member?.platform && <Text style={styles.memberPlatform}>{t('member.platform', platformVars(member.platform, lang))}</Text>}
             </View>
             {!!entitlement.plan && <Text style={styles.pro}>{t(`tier.badge.${entitlement.plan}`)}</Text>}
