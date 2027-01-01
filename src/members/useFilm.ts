@@ -14,12 +14,11 @@ const SOUND = require('../../assets/joined/sound.m4a')
 const PATIENCE = 3000
 const ANDROID = Platform.OS === 'android'
 /** Images d'avance décodées au plus par affichage, pour rattraper un retard. */
-const CATCH_UP = 4
+const CATCH_UP = 2
 const MARK_INFO = { width: MARK.cell * MARK.bits, height: 1, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Opaque }
 
-const drop = (image: SkImage | null, video: Video | null) => {
+const close = (video: Video | null) => {
   'worklet'
-  image?.dispose()
   video?.dispose()
 }
 
@@ -32,10 +31,14 @@ const pull = (video: Video, shown: number, due: number): { image: SkImage; at: n
     const raw = video.nextImage()
     const image = raw?.makeNonTextureImage()
     raw?.dispose()
-    if (!image) break
-    const mark = image.readPixels(0, MARK.row, MARK_INFO)
+    const mark = image?.readPixels(0, MARK.row, MARK_INFO)
+    const at = mark ? frameOf(mark) : -1
+    if (!image || at <= (found?.at ?? shown)) {
+      image?.dispose()
+      break
+    }
     found?.image.dispose()
-    found = { image, at: mark ? frameOf(mark) : shown + 1 }
+    found = { image, at }
   }
   return found
 }
@@ -57,7 +60,7 @@ export function useFilm() {
     let opened: Video | null = null
     Asset.fromModule(FILM).downloadAsync().then(async file => {
       const film = await Skia.Video(file.localUri ?? file.uri)
-      if (gone) return scheduleOnUI(drop, null, film)
+      if (gone) return scheduleOnUI(close, film)
       opened = film
       film.setVolume(0)
       film.play()
@@ -68,7 +71,7 @@ export function useFilm() {
       gone = true
       clearTimeout(timer)
       sound.remove()
-      scheduleOnUI(drop, null, opened)
+      scheduleOnUI(close, opened)
     }
   }, [sound, shown])
 
