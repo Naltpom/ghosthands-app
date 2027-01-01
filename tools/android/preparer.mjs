@@ -1,0 +1,25 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+
+function edit(file, ...changes) {
+  let text = readFileSync(file, 'utf8')
+  for (const [from, to] of changes) {
+    if (!text.includes(from)) throw new Error(`${file}: « ${from} » introuvable`)
+    text = text.replace(from, to)
+  }
+  writeFileSync(file, text)
+}
+
+const app = JSON.parse(readFileSync('app.json', 'utf8'))
+app.expo.updates = { enabled: false }
+app.expo.extra = { ...app.expo.extra, apiUrl: 'http://127.0.0.1:9' }
+for (const plugin of app.expo.plugins) if (plugin[0] === 'expo-build-properties') plugin[1].android.buildArchs = ['x86_64']
+writeFileSync('app.json', JSON.stringify(app, null, 2))
+
+const member = `{ number: 37, total: 1204, seen: false, platform: { name: 'android', number: 12, total: 418 } }`
+edit('src/app/joined.tsx',
+  ['const live = useSession().member', `const live: Member = ${member}`],
+  ['const { admin } = useSession()', 'const admin = true'])
+edit('src/app/_layout.tsx', ['<Gates />', ''])
+edit('src/members/useFilm.ts',
+  ['reportError(new Error(`joined film: ${reason}`))', "console.warn('FILM arrêt', reason)"],
+  ['began.current = true;', "began.current = true; console.warn('FILM commence');"])

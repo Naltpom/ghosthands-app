@@ -1,0 +1,53 @@
+# Ouvre la fenêtre « Bravo » dans la vraie app, sur un émulateur Android : voir tools/android/README.md.
+name: Essai Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/essai-android.yml', 'tools/android/**', 'src/members/**', 'src/app/joined.tsx']
+
+concurrency:
+  group: essai-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/android/preparer.mjs
+      - id: natif
+        uses: actions/cache@v4
+        with:
+          path: /tmp/natif.apk
+          key: natif-${{ hashFiles('package-lock.json', 'app.json', 'tools/android/preparer.mjs') }}
+      - name: App native
+        if: steps.natif.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild -p android --no-install
+          cd android && ./gradlew --no-daemon -q assembleRelease -PreactNativeArchitectures=x86_64 -x lintVitalRelease
+          cp app/build/outputs/apk/release/app-release.apk /tmp/natif.apk
+      - name: JavaScript du jour
+        run: bash tools/android/empaqueter.sh /tmp/natif.apk /tmp/essai.apk
+      - name: Émulateur
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          S=$ANDROID_HOME/cmdline-tools/latest/bin
+          yes | $S/sdkmanager --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' > /dev/null
+          echo no | $S/avdmanager create avd -n essai -k 'system-images;android-34;google_apis;x86_64' -d pixel_6
+          nohup $ANDROID_HOME/emulator/emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulateur.log 2>&1 &
+      - run: timeout 900 bash tools/android/film.sh /tmp/essai.apk /tmp/essai
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: essai, path: /tmp/essai, retention-days: 5 }
