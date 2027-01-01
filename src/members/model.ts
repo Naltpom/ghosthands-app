@@ -14,3 +14,6 @@ export const memberVars = (m: { number: number; total: number }, lang: Lang) =>
 
 export const platformVars = (p: NonNullable<Member['platform']>, lang: Lang) =>
   ({ ...memberVars(p, lang), platform: p.name === 'ios' ? 'iPhone' : 'Android' })
+
+/** Numéro encore à annoncer ; aux admins seulement tant que le film n'est pas validé sur téléphone. */
+export const toAnnounce = (member: Member | null, admin: boolean) => admin && !!member && !member.seen
