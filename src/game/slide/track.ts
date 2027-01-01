@@ -59,10 +59,21 @@ export function pick(n: number, salt: number): number {
   return x - Math.floor(x)
 }
 
-/** Mise en page : l'échelle suit la largeur, bornée par la hauteur sur une tablette ; la luge touche toujours le bas. */
-export function frameOf(width: number, height: number): { unit: number; w: number; h: number; horizon: number } {
+/** Hauteur de l'œil et horizon (unités), puis échelle et taille de la vue. */
+export interface SlideFrame { unit: number; w: number; h: number; horizon: number; eye: number }
+
+/**
+ * Mise en page : l'échelle suit la largeur, bornée par la hauteur sur une tablette ; la luge touche toujours le bas.
+ * En paysage, les couloirs gardent toute la largeur, chacun au-dessus de sa bande de toucher : c'est l'œil qui descend.
+ */
+export function frameOf(width: number, height: number): SlideFrame {
   'worklet'
+  if (width > height) {
+    const unit = width / 390
+    const h = height / unit
+    return { unit, w: 390, h, horizon: h * 0.3, eye: Math.min(EYE, (h * 0.48 * HIT_Z) / FOCAL) }
+  }
   const unit = Math.min(width / 390, height / 680)
   const h = height / unit
-  return { unit, w: width / unit, h, horizon: Math.max(h * 0.42, h - 490) }
+  return { unit, w: width / unit, h, horizon: Math.max(h * 0.42, h - 490), eye: EYE }
 }

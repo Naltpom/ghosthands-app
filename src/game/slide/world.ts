@@ -30,17 +30,17 @@ const FOG_MAX = 0.82
  * Aucun maillage à recalculer à chaque image, et une perspective exacte. `lanes` dessine la piste : `x` écart à l'axe et
  * `d` sa valeur absolue (m), `w` un pixel et demi (m), `c` la couleur à changer.
  */
-export function groundShader(eye: number, uniforms: string, lanes: string): SkRuntimeEffect | null {
+export function groundShader(uniforms: string, lanes: string): SkRuntimeEffect | null {
   return Skia.RuntimeEffect.Make(`
 uniform shader road;
 uniform float2 origin;
 uniform float2 sines;
 uniform float2 cosines;
 uniform float along;
+uniform float EYE;
 uniform float3 fog;
 ${uniforms}
 const float F = ${FOCAL.toFixed(1)};
-const float EYE = ${eye.toFixed(3)};
 const float K = ${VALLEY.toFixed(6)};
 half4 main(float2 p) {
   float q = (p.y - origin.y) / F;
@@ -100,14 +100,14 @@ export function drawBack(canvas: SkCanvas, art: WorldArt, turn: number, cx: numb
 }
 
 /** `lanes` : valeurs des uniforms propres à la piste, dans l'ordre de leur déclaration. */
-export function drawGround(canvas: SkCanvas, ground: SkRuntimeEffect | null, art: WorldArt, s: number, cx: number, horizon: number, w: number, h: number, lanes: number[]): void {
+export function drawGround(canvas: SkCanvas, ground: SkRuntimeEffect | null, art: WorldArt, s: number, cx: number, horizon: number, w: number, h: number, eye: number, lanes: number[]): void {
   'worklet'
   if (!ground) return
   const [p1, p2] = [s / BENDS[1], s / BENDS[3]]
   const f = art.fog
   const paint = Skia.Paint()
   paint.setShader(ground.makeShaderWithChildren(
-    [cx, horizon, Math.sin(p1), Math.sin(p2), Math.cos(p1), Math.cos(p2), ((s % 24) + 24) % 24, f[0], f[1], f[2], ...lanes], [art.road]))
+    [cx, horizon, Math.sin(p1), Math.sin(p2), Math.cos(p1), Math.cos(p2), ((s % 24) + 24) % 24, eye, f[0], f[1], f[2], ...lanes], [art.road]))
   canvas.drawRect(Skia.XYWHRect(-30, horizon - 12, w + 60, h - horizon + 40), paint)
 }
 

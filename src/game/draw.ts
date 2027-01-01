@@ -47,7 +47,7 @@ function layout({ width, height, span }: Pick<Frame, 'width' | 'height' | 'span'
   'worklet'
   const laneW = width / LANE_COUNT
   const hitY = height * HIT_SHARE
-  const headH = Math.min(laneW * 0.58, 60)
+  const headH = Math.min(laneW * 0.58, 60, height * 0.11)
   return { laneW, hitY, headH, tileW: laneW * 0.78, ringR: Math.min(laneW * 0.32, 34), padTop: hitY - (GOOD / span) * hitY - headH / 2 }
 }
 

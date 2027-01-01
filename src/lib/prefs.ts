@@ -10,6 +10,9 @@ export type PanelStyle = Exclude<VisualStyle, typeof RIDE>
 /** Fond du morceau à l'écran de jeu : derrière la page, aussi derrière les notes, ou aucun. */
 export type BackdropPref = 'page' | 'notes' | 'off'
 
+/** Sens de l'écran pendant une partie. */
+export type GameScreen = 'portrait' | 'landscape'
+
 /** Écrit sur les notes de violon : numéro du doigt (0 à vide) ou nom de la note. */
 export type ViolinLabels = 'fingers' | 'notes'
 
@@ -22,7 +25,7 @@ export interface Prefs extends Mix {
   metronome: boolean; tempo: number; lang: LangPref; styles: Record<string, VisualStyle>; instrument: string
   instruments: string[]
   latencyMs: number | null; level: number | null; onboardingVersion: number; countIn: boolean; colorBlind: boolean; backdrop: BackdropPref
-  violinLabels: ViolinLabels
+  violinLabels: ViolinLabels; gameScreen: GameScreen
 }
 
 export const TEMPOS = [50, 75, 100] as const
@@ -30,9 +33,10 @@ export const LANG_PREFS: LangPref[] = ['system', 'en', 'fr']
 export const VISUAL_STYLES: VisualStyle[] = [1, 2, RIDE]
 export const BACKDROPS: BackdropPref[] = ['page', 'notes', 'off']
 export const VIOLIN_LABELS: ViolinLabels[] = ['fingers', 'notes']
+export const GAME_SCREENS: GameScreen[] = ['portrait', 'landscape']
 export const MAX_LATENCY_MS = 400
 export const MAX_INSTRUMENTS = 8
-export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false, backdrop: 'notes', violinLabels: 'fingers', backing: DEFAULT_BACKING, mix: {} }
+export const DEFAULT_PREFS: Prefs = { metronome: true, tempo: 100, lang: 'system', styles: {}, instrument: 'batterie', instruments: [], latencyMs: null, level: null, onboardingVersion: 0, countIn: true, colorBlind: false, backdrop: 'notes', violinLabels: 'fingers', gameScreen: 'portrait', backing: DEFAULT_BACKING, mix: {} }
 
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[a-z]{2,40}$/.test(v)
 
@@ -55,6 +59,7 @@ export function parsePrefs(raw: string | null): Prefs {
       colorBlind: v.colorBlind === true,
       backdrop: BACKDROPS.includes(v.backdrop as BackdropPref) ? (v.backdrop as BackdropPref) : DEFAULT_PREFS.backdrop,
       violinLabels: v.violinLabels === 'notes' ? 'notes' : DEFAULT_PREFS.violinLabels,
+      gameScreen: v.gameScreen === 'landscape' ? 'landscape' : DEFAULT_PREFS.gameScreen,
       ...readMix(v.backing, v.mix),
     }
   } catch {
