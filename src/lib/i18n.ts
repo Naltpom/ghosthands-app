@@ -13,6 +13,7 @@ import { adsEn, adsFr } from '../ads/strings.ts'
 import { listenEn, listenFr } from '../listen/strings.ts'
 import { updatesEn, updatesFr } from '../updates/strings.ts'
 import { telemetryEn, telemetryFr } from '../telemetry/strings.ts'
+import { membersEn, membersFr } from '../members/strings.ts'
 import { onboardingEn, onboardingFr } from '../onboarding/strings.ts'
 import { progressEn, progressFr } from '../progress/strings.ts'
 import { homeEn, homeFr } from '../home/strings.ts'
@@ -522,7 +523,7 @@ const coreEn = {
   'share.remixPro': "Remix with Creator",
 }
 
-const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...feedbackEn, ...homeEn, ...adminEn, ...libraryEn, ...orchestraEn, ...backingEn, ...practiceEn, ...adsEn, ...widgetEn }
+const en = { ...coreEn, ...socialEn, ...importsEn, ...pushEn, ...gameEn, ...soundsEn, ...createEn, ...favoritesEn, ...listenEn, ...updatesEn, ...telemetryEn, ...onboardingEn, ...progressEn, ...hearEn, ...referralEn, ...feedEn, ...feedbackEn, ...homeEn, ...adminEn, ...libraryEn, ...orchestraEn, ...backingEn, ...practiceEn, ...adsEn, ...widgetEn, ...membersEn }
 
 export type Key = keyof typeof en
 
@@ -1021,7 +1022,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   'share.remixPro': "Remixer avec Créateur",
 }
 
-const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...feedbackFr, ...homeFr, ...adminFr, ...libraryFr, ...orchestraFr, ...backingFr, ...practiceFr, ...adsFr, ...widgetFr }
+const fr: Record<Key, string> = { ...coreFr, ...socialFr, ...importsFr, ...pushFr, ...gameFr, ...soundsFr, ...createFr, ...favoritesFr, ...listenFr, ...updatesFr, ...telemetryFr, ...onboardingFr, ...progressFr, ...hearFr, ...referralFr, ...feedFr, ...feedbackFr, ...homeFr, ...adminFr, ...libraryFr, ...orchestraFr, ...backingFr, ...practiceFr, ...adsFr, ...widgetFr, ...membersFr }
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { en, fr }
 export const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' }
