@@ -12,6 +12,8 @@ const FILM = require('../../assets/joined/film.mp4')
 const SOUND = require('../../assets/joined/sound.m4a')
 /** Sans image au bout de ce délai, l'annonce s'affiche sur l'image fixe. */
 const PATIENCE = 3000
+/** Retard toléré du film, en secondes, avant d'afficher le numéro et le bouton sans l'attendre. */
+const LATE = 2
 const ANDROID = Platform.OS === 'android'
 /** Images d'avance décodées au plus par affichage, pour rattraper un retard. */
 const CATCH_UP = 2
@@ -54,27 +56,6 @@ export function useFilm() {
   const shown = useSharedValue(-1)
   const origin = useSharedValue(-1)
 
-  useEffect(() => {
-    if (!sound) return
-    let gone = false
-    let opened: Video | null = null
-    Asset.fromModule(FILM).downloadAsync().then(async file => {
-      const film = await Skia.Video(file.localUri ?? file.uri)
-      if (gone) return scheduleOnUI(close, film)
-      opened = film
-      film.setVolume(0)
-      film.play()
-      setVideo(film)
-    }).catch(e => { reportError(e); if (!gone) setStill(true) })
-    const timer = setTimeout(() => { if (shown.value < 0) setStill(true) }, PATIENCE)
-    return () => {
-      gone = true
-      clearTimeout(timer)
-      sound.remove()
-      scheduleOnUI(close, opened)
-    }
-  }, [sound, shown])
-
   const begin = useCallback(() => sound?.play(), [sound])
   useFrameCallback(useCallback(({ timestamp }: FrameInfo) => {
     if (still) {
@@ -96,9 +77,31 @@ export function useFilm() {
         shown.value = next.at
       }
     }
-    // Tant que la caméra bouge, le numéro suit l'image affichée ; ensuite, l'horloge.
-    time.value = shown.value < STILL * FPS ? Math.max(0, shown.value / FPS) : Math.max(time.value, clock)
+    // Tant que la caméra bouge, le numéro suit l'image affichée ; ensuite, ou si le film traîne, l'horloge.
+    time.value = shown.value < STILL * FPS && clock < STILL + LATE ? Math.max(0, shown.value / FPS) : Math.max(time.value, clock)
   }, [video, still, calm, begin, image, time, shown, origin]))
+
+  // Après `useFrameCallback` : au démontage, plus aucune image n'est demandée quand la vidéo est fermée.
+  useEffect(() => {
+    if (!sound) return
+    let gone = false
+    let opened: Video | null = null
+    Asset.fromModule(FILM).downloadAsync().then(async file => {
+      const film = await Skia.Video(file.localUri ?? file.uri)
+      if (gone) return scheduleOnUI(close, film)
+      opened = film
+      film.setVolume(0)
+      film.play()
+      setVideo(film)
+    }).catch(e => { reportError(e); if (!gone) setStill(true) })
+    const timer = setTimeout(() => { if (shown.value < 0) setStill(true) }, PATIENCE)
+    return () => {
+      gone = true
+      clearTimeout(timer)
+      sound.remove()
+      scheduleOnUI(close, opened)
+    }
+  }, [sound, shown])
 
   return { image, time, still }
 }
