@@ -2,7 +2,7 @@
 import os,sys
 ICI=os.environ.get('ICI') or os.path.dirname(os.path.abspath(__file__));B=os.environ.get('SORTIE','/tmp/joined');MAINS=os.environ['MAINS']
 exec(open(f'{ICI}/scene.py',encoding='utf8').read())
-ROLL=.2;CLICS=[.3,.8,1.3,1.8];CUT=2.06;BOOM=4.05;L0,L1=6.55,8.55
+ROLL=.05;CLICS=[.3,.8,1.3,1.8];CUT=2.06;BOOM=4.05;L0,L1=6.55,8.55
 FILL=[(2.3,.8,'R'),(2.55,.7,'L'),(2.8,.85,'R'),(2.925,.6,'L'),(3.05,.75,'R'),(3.175,.7,'L'),(3.3,.8,'R'),(3.4,.75,'L'),(3.5,.85,'R'),(3.6,.85,'L'),(3.7,1,'R'),(BOOM,1.5,'R'),(BOOM,1.5,'L')]
 BAR=[(0,.55,'R'),(.25,.28,'R'),(.5,.62,'L'),(.75,.3,'R'),(.875,.25,'L'),(1,.5,'R'),(1.25,.3,'R'),(1.5,.66,'L'),(1.75,.34,'R')]
 GROOVE=[(L0-.5+.25*0,.3,'R')]+[(L0+k*2+a,v,q) for k in range(-1,3) for a,v,q in BAR if L0+k*2+a>5.4]

@@ -88,6 +88,7 @@ def hold(H,side,tip,pitch,yaw,roll=0):# baguette : pointe, montée, direction (0
     Q=fist(s);pr=nrm(np.cross(dl,zl))*s
     if pr[1]>0:pr=-pr
     for f in(2,3,4,5):# le bout des doigts passe sous la baguette et revient vers la paume
+        if f>3:Q[f]=np.array([0,-1.25-.1*(f-4),-1.45]);continue
         b=J[CH[f][0]];p=c+dl*((b[0]-c[0])/dl[0])
         if p[1]<b[1]-.30:p=p+np.array([0,b[1]-.30-p[1],0])
         q0=np.array([0,-1.15,-1.25]);Q[f]=ik([J[n] for n in CH[f]],p-zl*.13+pr*.10,False,s,q0,q0)
