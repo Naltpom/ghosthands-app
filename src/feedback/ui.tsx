@@ -6,6 +6,7 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Tap } from '../ui/Tap'
 import { colors } from '../ui/theme'
+import type { Message } from './api'
 
 const FIVE = [1, 2, 3, 4, 5]
 
@@ -45,6 +46,16 @@ export function TextArea({ label, style, ...input }: TextInputProps & { label: s
   )
 }
 
+/** Suite d'un avis ; `team` et `author` nomment les deux côtés selon qui regarde. */
+export function Conversation({ messages, team, author }: { messages: Message[]; team: string; author: string }) {
+  return messages.map(m => (
+    <View key={m.id} style={[styles.message, m.team && styles.team]}>
+      <Text style={styles.from}>{m.team ? team : author}</Text>
+      <Text style={styles.said} selectable>{m.body}</Text>
+    </View>
+  ))
+}
+
 /** Entrée du formulaire ; `song` (`s<id>` ou `p<id>`) part avec l'avis. */
 export function useFeedback() {
   const { user, signIn } = useSession()
@@ -72,6 +83,10 @@ const styles = StyleSheet.create({
   small: { flexDirection: 'row' },
   area: { minHeight: 84, maxHeight: 200, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card,
     color: colors.strong, padding: 14, fontSize: 16, lineHeight: 22, textAlignVertical: 'top' },
+  message: { gap: 2, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.line },
+  team: { backgroundColor: colors.raised },
+  from: { color: colors.mute, fontSize: 13, fontWeight: '700' },
+  said: { color: colors.text, fontSize: 15, lineHeight: 21 },
   song: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   hint: { color: colors.mute, fontSize: 14 },
 })

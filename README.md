@@ -110,7 +110,7 @@ fatal est gardé sur le téléphone et envoyé au lancement suivant) et événem
 `/api/music/app/telemetry` ; lus dans l'onglet « Santé de l'app » de music.chapote.fr/admin.
 
 Avis des testeurs (`src/feedback/`) : « Donner mon avis » dans les Réglages et sur la fiche d'un morceau (bug, idée ou autre,
-capture facultative ; version, téléphone, écran et morceau joints), avec ses avis passés et les réponses ; onglet Avis du
+capture facultative ; version, téléphone, écran et morceau joints), avec ses avis passés et leur discussion avec l'équipe ; onglet Avis du
 mode admin. Après une heure d'utilisation (comptée par l'API), trois notes sont demandées une seule fois, à un
 lancement où rien d'autre ne s'ouvre (`src/lib/launch.ts`).
 

@@ -12,8 +12,9 @@ export const KINDS = ['bug', 'idea', 'other'] as const
 export type Kind = (typeof KINDS)[number]
 export const STATUSES = ['new', 'doing', 'done'] as const
 export type Status = (typeof STATUSES)[number]
+export interface Message { id: number; team: boolean; body: string; created_at: string }
 export interface Feedback {
-  id: number; kind: Kind | 'rating'; status: Status; body: string; ratings: Scores | null; reply: string | null; created_at: string
+  id: number; kind: Kind | 'rating'; status: Status; body: string; ratings: Scores | null; messages: Message[]; created_at: string
 }
 
 /** Joint à chaque avis : version de l'app, modèle et système du téléphone. */
@@ -26,6 +27,7 @@ export const context = {
 export const myFeedback = () => call<{ items: Feedback[] }>(APP).then(d => d.items)
 export const sendFeedback = (f: { kind: Kind; body: string; screen: string; song?: string }) =>
   call<{ id: number }>(APP, json('POST', { ...f, ...context })).then(d => d.id)
+export const writeBack = (id: number, body: string) => call<Feedback>(`${APP}/${id}/messages`, json('POST', { body }))
 export function attachCapture(id: number, uri: string, type: string): Promise<void> {
   const body = new FormData()
   body.append('file', filePart(uri, 'capture', type))
@@ -37,7 +39,7 @@ export const sendRating = (scores: Scores, body: string) => call<void>(`${APP}/r
 
 export interface AdminFeedback extends Feedback {
   user_id: number; name: string; handle: string | null; screen: string | null; song: string | null; platform: 'android' | 'ios'
-  version: string; device: string; image: boolean
+  version: string; device: string; image: boolean; last_seen_at: string | null
 }
 export const listFeedback = (status: Status, offset: number) =>
   call<{ items: AdminFeedback[]; next_offset: number | null }>(`${ADMIN}?status=${status}&offset=${offset}`)
