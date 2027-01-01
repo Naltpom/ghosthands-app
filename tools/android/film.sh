@@ -3,8 +3,12 @@
 set -uo pipefail
 APK=$1; OUT=$2; APP=fr.chapote.ghosthands; mkdir -p "$OUT"
 command -v adb > /dev/null || { echo 'adb introuvable'; exit 1; }
-adb wait-for-device
-until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+for i in $(seq 1 80); do
+  [ "$(timeout 5 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+  pgrep -f 'avd essai' > /dev/null || { echo 'émulateur arrêté'; exit 1; }
+  [ "$i" = 80 ] && { echo 'émulateur trop lent'; exit 1; }
+  sleep 3
+done
 adb install -r "$APK"
 adb shell settings put secure immersive_mode_confirmations confirmed
 
