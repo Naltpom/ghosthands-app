@@ -1,9 +1,10 @@
 import { router, useRootNavigationState, useSegments } from 'expo-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { hasSession } from '../lib/api'
 import { launchChecked, storeDone } from '../lib/launch'
 import { useSession } from '../lib/session'
 import { loadPrefs } from '../lib/usePrefs'
+import { useMemberWelcome } from '../members/useMemberWelcome'
 import { myProfile } from '../social/api'
 import type { Profile } from '../social/types'
 import { screenName } from '../telemetry/queue'
@@ -35,13 +36,15 @@ async function openAsGuest(calm: () => boolean): Promise<boolean> {
 
 /** Pseudo obligatoire d'abord pour un compte qui n'en a pas, puis accueil guidé versionné par compte (et par
  * téléphone sans compte) ; sans compte au lancement, la connexion passe devant. Vérifié une
- * fois par ouverture de l'app et par compte. */
+ * fois par ouverture de l'app et par compte. L'annonce du numéro d'inscrit passe en dernier. */
 export function Gates() {
-  const { user, ready } = useSession()
+  const { user, member, ready } = useSession()
   const mounted = !!useRootNavigationState()?.key
   const screen = useRef<string | null>(null)
   screen.current = screenName(useSegments())
   const asked = useRef<number | 'guest' | null>(null)
+  const [passed, setPassed] = useState<number | 'guest' | null>(null)
+  useMemberWelcome(!!user && passed === user.id, screen.current)
 
   useEffect(() => {
     if (!mounted || !ready) return
@@ -51,7 +54,9 @@ export function Gates() {
     asked.current = who
     const opened = user ? myProfile().then(p => continueOnboarding(p, true))
       : launching ? openAsGuest(() => canInterrupt(screen.current)) : continueOnboarding(null, false)
-    opened.then(shown => launchChecked('gates', shown), () => launchChecked('gates', true))
+    const announcing = !!member && !member.seen
+    opened.then(shown => launchChecked('gates', shown || announcing), () => launchChecked('gates', true))
+    Promise.all([opened, storeDone]).then(() => setPassed(who), () => {})
   }, [mounted, ready, user])
 
   return null
