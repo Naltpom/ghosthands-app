@@ -1,11 +1,12 @@
 import { PaintStyle, Skia, TileMode, type SkCanvas, type SkPaint } from '@shopify/react-native-skia'
 import { colors } from '../ui/theme'
-import { GOOD, LANE_COUNT } from './model'
+import { LANE_COUNT } from './model'
 
-/** Hauteur de la ligne de frappe et part de l'écran prise au plus par les zones de tap ; en paysage, un tiers, ligne au milieu. */
+/** Hauteur de la ligne de frappe, au milieu des zones de tap, et part de l'écran que prennent ces zones. */
 const HIT_SHARE = 0.74
 const WIDE_HIT_SHARE = 0.83
-const WIDE_PAD_MAX = 1 / 3
+const PAD_SHARE = 0.2
+const WIDE_PAD_SHARE = 0.31
 
 export const hitLine = (width: number, height: number): number => {
   'worklet'
@@ -51,18 +52,18 @@ export function makePaints(): Paints {
 
 type Frame = Pick<GameScene, 'width' | 'height' | 'span' | 'colors' | 'alpha'>
 
-function layout({ width, height, span }: Pick<Frame, 'width' | 'height' | 'span'>) {
+function layout({ width, height }: Pick<Frame, 'width' | 'height'>) {
   'worklet'
   const laneW = width / LANE_COUNT
   const hitY = hitLine(width, height)
   const headH = Math.min(laneW * 0.58, 60, height * 0.11)
-  const reach = hitY - (GOOD / span) * hitY - headH / 2
-  return { laneW, hitY, headH, tileW: laneW * 0.78, glowR: Math.min(laneW * 0.32, 34), padTop: width > height ? Math.max(reach, height * (1 - WIDE_PAD_MAX)) : reach }
+  const padH = height * (width > height ? WIDE_PAD_SHARE : PAD_SHARE)
+  return { laneW, hitY, headH, tileW: laneW * 0.78, glowR: Math.min(laneW * 0.32, 34), padTop: hitY - padH / 2, padH }
 }
 
-const padOf = (l: number, laneW: number, padTop: number, height: number) => {
+const padOf = (l: number, laneW: number, padTop: number, padH: number) => {
   'worklet'
-  return Skia.RRectXY(Skia.XYWHRect(l * laneW + 4, padTop, laneW - 8, height - padTop - 6), 18, 18)
+  return Skia.RRectXY(Skia.XYWHRect(l * laneW + 4, padTop, laneW - 8, padH), 18, 18)
 }
 
 /** Forme d'un fantôme centré en (`cx`, `y`), agrandie de `grow` de chaque côté : la cible a la même, un Parfait la recouvre. */
@@ -76,7 +77,7 @@ const ghostAt = (cx: number, y: number, tileW: number, headH: number, grow = 0) 
 function drawUnder(canvas: SkCanvas, f: Frame, { fill, stroke, fx }: Paints): void {
   'worklet'
   const { width, height, colors: laneColors } = f
-  const { laneW, hitY, headH, tileW, padTop } = layout(f)
+  const { laneW, hitY, headH, tileW, padTop, padH } = layout(f)
   fx.setShader(Skia.Shader.MakeLinearGradient(Skia.Point(0, 0), Skia.Point(0, height),
     [Skia.Color('#070B14'), Skia.Color(colors.highway), Skia.Color('#101A30')], [0, 0.7, 1], TileMode.Clamp))
   fx.setAlphaf(f.alpha)
@@ -86,7 +87,7 @@ function drawUnder(canvas: SkCanvas, f: Frame, { fill, stroke, fx }: Paints): vo
   for (let l = 1; l < LANE_COUNT; l++) canvas.drawRect(Skia.XYWHRect(l * laneW - 0.5, 0, 1, height), fill)
   stroke.setStrokeWidth(1.5)
   for (let l = 0; l < LANE_COUNT; l++) {
-    const pad = padOf(l, laneW, padTop, height)
+    const pad = padOf(l, laneW, padTop, padH)
     fill.setColor(Skia.Color(laneColors[l]))
     fill.setAlphaf(0.07)
     canvas.drawRRect(pad, fill)
@@ -117,14 +118,14 @@ function drawOver(canvas: SkCanvas, f: Frame): void {
 
 /**
  * Couloirs où tombent les fantômes : une traîne qui s'efface vers le haut, une tête lumineuse, un éclat quand on la touche.
- * En bas, une grande zone de tap par couloir, de la fenêtre de jugement jusqu'au bord : on touche n'importe où dedans.
+ * En bas, une zone de tap par couloir, centrée sur la cible : elle guide le doigt, tout le couloir se touche.
  */
 export function drawGame(canvas: SkCanvas, s: GameScene): void {
   'worklet'
   const { now: t, ts, ls, ms, ds, maxD, pressed, span, width, height, colors: laneColors } = s
   const paints = makePaints()
   const { fill, stroke, fx } = paints
-  const { laneW, hitY, headH, tileW, glowR, padTop } = layout(s)
+  const { laneW, hitY, headH, tileW, glowR, padTop, padH } = layout(s)
   const ghostTrail = Math.min(laneW * 1.3, height * 0.22)
   const yOf = (at: number) => hitY - ((at - t) / span) * hitY
   drawUnder(canvas, s, paints)
@@ -134,7 +135,7 @@ export function drawGame(canvas: SkCanvas, s: GameScene): void {
     const age = t - pressed[l]
     const lit = age >= 0 && age <= PRESS ? 1 - age / PRESS : 0
     if (!lit) continue
-    const pad = padOf(l, laneW, padTop, height)
+    const pad = padOf(l, laneW, padTop, padH)
     fill.setColor(Skia.Color(laneColors[l]))
     fill.setAlphaf(0.2 * lit)
     canvas.drawRRect(pad, fill)
