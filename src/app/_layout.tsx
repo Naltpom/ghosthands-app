@@ -40,7 +40,7 @@ function RootStack() {
       <Stack.Screen name="game/challenge" options={SHEET} />
       <Stack.Screen name="welcome" options={SHEET} />
       <Stack.Screen name="moment" options={SHEET} />
-      <Stack.Screen name="joined" options={SHEET} />
+      <Stack.Screen name="joined" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="feedback/index" options={SHEET} />
       <Stack.Screen name="feedback/rate" options={SHEET} />
       <Stack.Screen name="twofa" options={SHEET} />
