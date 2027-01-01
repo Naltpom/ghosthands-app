@@ -4,6 +4,7 @@ import { hasSession } from '../lib/api'
 import { launchChecked, storeDone } from '../lib/launch'
 import { useSession } from '../lib/session'
 import { loadPrefs } from '../lib/usePrefs'
+import { toAnnounce } from '../members/model'
 import { useMemberWelcome } from '../members/useMemberWelcome'
 import { myProfile } from '../social/api'
 import type { Profile } from '../social/types'
@@ -38,7 +39,7 @@ async function openAsGuest(calm: () => boolean): Promise<boolean> {
  * téléphone sans compte) ; sans compte au lancement, la connexion passe devant. Vérifié une
  * fois par ouverture de l'app et par compte. L'annonce du numéro d'inscrit passe en dernier. */
 export function Gates() {
-  const { user, member, ready } = useSession()
+  const { user, member, admin, ready } = useSession()
   const mounted = !!useRootNavigationState()?.key
   const screen = useRef<string | null>(null)
   screen.current = screenName(useSegments())
@@ -54,7 +55,7 @@ export function Gates() {
     asked.current = who
     const opened = user ? myProfile().then(p => continueOnboarding(p, true))
       : launching ? openAsGuest(() => canInterrupt(screen.current)) : continueOnboarding(null, false)
-    const announcing = !!member && !member.seen
+    const announcing = toAnnounce(member, admin)
     opened.then(shown => launchChecked('gates', shown || announcing), () => launchChecked('gates', true))
     Promise.all([opened, storeDone]).then(() => setPassed(who), () => {})
   }, [mounted, ready, user])
