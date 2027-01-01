@@ -1,10 +1,12 @@
 import * as AppleAuthentication from 'expo-apple-authentication'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { hasSession } from '../lib/api'
 import { appleAvailable } from '../lib/apple'
 import { googleAvailable } from '../lib/google'
 import { useSession, type SignInMethod } from '../lib/session'
+import { continueOnboarding } from '../onboarding/Gates'
 import { useT } from '../lib/usePrefs'
 import { SheetScroll } from '../ui/SheetPanel'
 import { SheetScreen } from '../ui/SheetScreen'
@@ -13,12 +15,18 @@ import { colors, fonts } from '../ui/theme'
 
 const PERKS = ['welcome.perk1', 'welcome.perk2', 'welcome.perk3'] as const
 
-/** Inscription : ouverte par l'avatar en haut à droite ou une action qui demande un compte. */
+/** Inscription : ouverte au lancement sans compte (`launch`), par l'avatar en haut à droite ou une
+ * action qui demande un compte. */
 export default function Welcome() {
   const { t } = useT()
   const { signIn } = useSession()
   const [apple, setApple] = useState(false)
   useEffect(() => { void appleAvailable().then(setApple) }, [])
+
+  const { launch } = useLocalSearchParams<{ launch?: string }>()
+  useEffect(() => () => {
+    if (launch) void hasSession().then(has => { if (!has) void continueOnboarding(null, false) })
+  }, [launch])
 
   const go = async (method: SignInMethod) => {
     if (await signIn(method)) router.back()
