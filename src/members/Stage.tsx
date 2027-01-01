@@ -23,7 +23,7 @@ export const Stage = memo(function Stage({ width, height, image, poster, time, g
     return createPicture(canvas => {
       const paint = Skia.Paint()
       const film = image.value ?? poster
-      if (film) canvas.drawImageRectOptions(film, rect(0, 0, FILM.width, FILM.height), rect(left, 0, FILM.width * scale, FILM.height * scale), FilterMode.Linear, MipmapMode.None, paint)
+      if (film) canvas.drawImageRectOptions(film, rect(0, 0, film.width(), film.height()), rect(left, 0, FILM.width * scale, FILM.height * scale), FilterMode.Linear, MipmapMode.None, paint)
       glyphs.forEach((g, i) => {
         const sheet = sheets?.[i]
         const spot = spotAt(time.value, i)

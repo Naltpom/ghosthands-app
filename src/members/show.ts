@@ -4,7 +4,7 @@ import { track } from './track.ts'
  * chiffres sont posés image par image sur la caméra du film (`track.json`, calculé avec lui). Temps en secondes. */
 export const FPS = 60
 export const BOOM = 4.05
-/** À partir d'ici la caméra ne bouge plus et le rythme se répète jusqu'à la fin du fichier, `END`. */
+/** À partir d'ici la caméra ne bouge plus et le rythme se répète jusqu'à la fin du son, `END`. */
 export const STILL = 6.55
 export const END = 14.55
 export const FILM = { width: 720, height: 1558 }
@@ -30,14 +30,11 @@ export function layout(text: string): { glyphs: Glyph[]; width: number } {
   return { glyphs: glyphs.map(g => ({ ...g, x: g.x - x / 2 })), width: x }
 }
 
-/** Numéro de l'image, écrit sous le film au montage, en dix carrés noirs ou blancs, d'après une ligne de
- * points RVBA : le lecteur d'Android ne dit pas laquelle il vient de rendre. */
-export const MARK = { cell: 16, bits: 10, row: 1570 }
-export const frameOf = (pixels: Uint8Array | Float32Array) => {
-  'worklet'
-  let n = 0
-  for (let i = 0; i < MARK.bits; i++) if (pixels[(i + 0.5) * MARK.cell * 4] > 127) n += 1 << i
-  return n
+/** Image du film à l'heure `t` : le rythme, ses `LOOP` dernières images, se répète jusqu'à `END`. */
+export const LOOP = 120
+export const pictureAt = (t: number, count: number) => {
+  const n = Math.max(0, Math.floor(Math.min(t, END) * FPS))
+  return n < count ? n : count - LOOP + (n - count) % LOOP
 }
 
 /** De 0 à 1 entre `from` et `from + length`, en ralentissant. */
