@@ -13,9 +13,10 @@ const SOUND = require('../../assets/joined/sound.m4a')
 /** Sans image au bout de ce délai, l'annonce s'affiche sur l'image fixe. */
 const PATIENCE = 5000
 
-/** Décodée ici : sinon le fil de l'interface la décode en la dessinant. */
+/** Décodée ici : sinon le fil de l'interface la décode en la dessinant. `slice` : Skia lit le tampon depuis son début,
+ * sans regarder où commence la vue. */
 function decode(bytes: Uint8Array): SkImage {
-  const image = Skia.Image.MakeImageFromEncoded(Skia.Data.fromBytes(bytes))
+  const image = Skia.Image.MakeImageFromEncoded(Skia.Data.fromBytes(bytes.slice()))
   const pixels = image?.makeNonTextureImage()
   image?.dispose()
   if (!pixels) throw new Error('unreadable picture')
