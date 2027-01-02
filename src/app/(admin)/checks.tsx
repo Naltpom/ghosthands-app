@@ -26,7 +26,7 @@ function CheckCard({ c, done }: { c: Check; done: () => void }) {
       {!!g.image && <Image source={{ uri: imageUri(g.image) }} style={adminStyles.image} accessibilityLabel={g.title} />}
       <GroovePreview g={g} />
       <Actions>
-        <Button kind="chip" label={t('admin.listen')} onPress={() => router.push(`/play/${c.id}?source=community`)} />
+        <Button kind="chip" label={t('admin.listen')} onPress={() => router.push(`/play/${c.id}?source=review`)} />
         <Button kind="chipOn" label={t('admin.ok')} disabled={busy} onPress={() => act('ok')} />
         <RemoveWith kind="post" label={t('admin.hide')} disabled={busy} onPick={m => void act('hide_post', m)} />
         {!!g.image && <RemoveWith kind="image" label={t('admin.hideImage')} disabled={busy} onPick={m => void act('hide_image', m)} />}
