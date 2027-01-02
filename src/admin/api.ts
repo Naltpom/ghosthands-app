@@ -1,5 +1,6 @@
 import { call, type Entitlement } from '../lib/api'
 import type { Draft } from '../lib/compose'
+import type { CommunityDetail } from '../lib/compositions'
 import type { Motive, ReportKind } from '../social/types'
 import type { Activity } from './activity'
 import type { MemberInsights, Overview, Scope } from './insights'
@@ -35,6 +36,7 @@ export interface Check {
   late: boolean; votes: number; comments: number
 }
 export const getChecks = (offset: number) => call<Page<Check>>(`${S}/reviews?offset=${offset}`)
+export const getCheck = (id: number) => call<CommunityDetail>(`${S}/reviews/${id}`)
 export const postCheck = (id: number, action: 'ok' | 'hide_post' | 'hide_image', motive: Motive = 'other') =>
   send<void>('POST', `${S}/reviews/${id}`, { action, motive })
 

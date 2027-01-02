@@ -59,6 +59,7 @@ export const remix = (from: { token: string } | { submission_id: number }) => ca
 const COMMUNITY = '/api/music/app/community'
 export const listCommunity = (sort: 'top' | 'new', offset = 0) =>
   call<{ items: CommunityGroove[]; next_offset: number | null }>(`${COMMUNITY}?sort=${sort}&offset=${offset}`)
-export const getCommunity = (id: number) => call<CommunityGroove & { notes: Draft['notes'] }>(`${COMMUNITY}/${id}`)
+export type CommunityDetail = CommunityGroove & { notes: Draft['notes'] }
+export const getCommunity = (id: number) => call<CommunityDetail>(`${COMMUNITY}/${id}`)
 export const setVote = (id: number, on: boolean) =>
   call<CommunityGroove>(`${COMMUNITY}/${id}/vote`, { method: on ? 'PUT' : 'DELETE' })
